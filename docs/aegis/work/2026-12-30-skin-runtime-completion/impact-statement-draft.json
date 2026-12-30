@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["aether-skin 协议与只读兼容投影", "GPUI 单一解释器及原文件容器", "原版与外部样包、验收与分发文档"],
+  "owners": ["协议拥有结构与白名单", "skin_tree 拥有展示及局部状态", "Core/Browser/Services 拥有业务和执行"],
+  "invariants": ["同一解释器，不按 ID 绘制", "来源和文件区身份唯一", "旧 UI 预算不放宽", "无效试用保留最后有效定义"],
+  "compatBoundary": "旧 JSON 可安装并投影到相同 Ui，不保留旧窗口绘制器；路径、选区、权限和异步业务不转移给皮肤。",
+  "nonGoals": ["不操作用户预览", "不推送发布", "Windows 实机暂缓"]
+}

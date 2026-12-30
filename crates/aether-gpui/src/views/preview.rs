@@ -377,133 +377,166 @@ impl Explorer {
         };
         let local_file = !entry.is_dir && matches!(entry.key.0, Location::Local(_));
         let app_name = local_file.then(|| self.preview_application_name(entry));
-        div()
+        let metadata = div()
             .flex()
             .flex_col()
-            .gap_3()
-            .child(hero)
-            .child(
-                div()
-                    .text_size(theme::text_size(12.))
-                    .text_color(self.inspector_tokens().secondary)
-                    .child(kind_label(entry)),
+            .gap_1()
+            .border_t_1()
+            .border_color(self.inspector_tokens().divider)
+            .pt_2()
+            .children(self.render_preview_size_status())
+            .children(self.preview_metadata_rows(cx))
+            .children(
+                [
+                    (
+                        "size",
+                        self.t("大小", "Size"),
+                        self.preview_size_value(entry.size_bytes, false),
+                    ),
+                    (
+                        "allocated",
+                        self.t("占用空间", "On disk"),
+                        self.preview_size_value(entry.allocated_bytes, true),
+                    ),
+                    (
+                        "modified",
+                        self.t("修改时间", "Modified"),
+                        format_date(entry.modified),
+                    ),
+                    (
+                        "created",
+                        self.t("创建时间", "Created"),
+                        format_date(entry.created),
+                    ),
+                    (
+                        "added",
+                        self.t("添加时间", "Added"),
+                        format_date(entry.added),
+                    ),
+                    (
+                        "opened",
+                        self.t("上次打开", "Last opened"),
+                        format_date(entry.last_opened),
+                    ),
+                ]
+                .into_iter()
+                .map(|(field, label, value)| self.preview_detail(field, label, value, cx)),
             )
+            .children(self.render_preview_size_contents(cx))
             .child(
                 div()
                     .flex()
                     .flex_col()
                     .gap_1()
-                    .border_t_1()
-                    .border_color(self.inspector_tokens().divider)
-                    .pt_2()
-                    .children(self.render_preview_size_status())
-                    .children(self.preview_metadata_rows(cx))
-                    .children(
-                        [
-                            (
-                                "size",
-                                self.t("大小", "Size"),
-                                self.preview_size_value(entry.size_bytes, false),
-                            ),
-                            (
-                                "allocated",
-                                self.t("占用空间", "On disk"),
-                                self.preview_size_value(entry.allocated_bytes, true),
-                            ),
-                            (
-                                "modified",
-                                self.t("修改时间", "Modified"),
-                                format_date(entry.modified),
-                            ),
-                            (
-                                "created",
-                                self.t("创建时间", "Created"),
-                                format_date(entry.created),
-                            ),
-                            (
-                                "added",
-                                self.t("添加时间", "Added"),
-                                format_date(entry.added),
-                            ),
-                            (
-                                "opened",
-                                self.t("上次打开", "Last opened"),
-                                format_date(entry.last_opened),
-                            ),
-                        ]
-                        .into_iter()
-                        .map(|(field, label, value)| self.preview_detail(field, label, value, cx)),
-                    )
-                    .children(self.render_preview_size_contents(cx))
                     .child(
                         div()
                             .flex()
-                            .flex_col()
-                            .gap_1()
+                            .items_center()
+                            .justify_between()
                             .child(
                                 div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .child(
-                                        div()
-                                            .text_size(theme::text_size(12.))
-                                            .text_color(self.inspector_tokens().secondary)
-                                            .child(self.t("路径", "Path")),
-                                    )
-                                    .child(self.preview_copy_button(
-                                        "path",
-                                        self.t("路径", "Path"),
-                                        Some(entry.path.display().to_string()),
-                                        cx,
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .min_w_0()
                                     .text_size(theme::text_size(12.))
-                                    .line_height(theme::text_size(17.))
-                                    .line_clamp(3)
-                                    .overflow_hidden()
-                                    .child(entry.path.display().to_string()),
+                                    .text_color(self.inspector_tokens().secondary)
+                                    .child(self.t("路径", "Path")),
                             )
-                            .map(|element| crate::ui_test::probe("preview-detail-path", element)),
+                            .child(self.preview_copy_button(
+                                "path",
+                                self.t("路径", "Path"),
+                                Some(entry.path.display().to_string()),
+                                cx,
+                            )),
                     )
-                    .when_some(app_name, |d, name| {
-                        d.child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_2()
-                                .child(
-                                    div()
-                                        .w(theme::text_size(60.))
-                                        .flex_shrink_0()
-                                        .text_size(theme::text_size(12.))
-                                        .text_color(self.inspector_tokens().secondary)
-                                        .child(self.t("打开方式", "Open with")),
-                                )
-                                .child(
-                                    MaterialButton::new("inspector-open-with")
-                                        .variant(ButtonVariant::Outlined)
-                                        .accessibility_label(format!(
-                                            "{}: {name}",
-                                            self.t("打开方式", "Open with")
-                                        ))
-                                        .flex_1()
-                                        .min_w_0()
-                                        .icon(icon("expand_more"))
-                                        .child(name)
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.run_file_action(FileAction::OpenWith, window, cx)
-                                        })),
-                                ),
-                        )
-                    })
-                    .map(|element| crate::ui_test::probe("preview-details", element)),
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_size(theme::text_size(12.))
+                            .line_height(theme::text_size(17.))
+                            .line_clamp(3)
+                            .overflow_hidden()
+                            .child(entry.path.display().to_string()),
+                    )
+                    .map(|element| crate::ui_test::probe("preview-detail-path", element)),
             )
-            .child(self.render_preview_actions(std::slice::from_ref(entry), cx))
-            .into_any_element()
+            .when_some(app_name, |d, name| {
+                d.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .w(theme::text_size(60.))
+                                .flex_shrink_0()
+                                .text_size(theme::text_size(12.))
+                                .text_color(self.inspector_tokens().secondary)
+                                .child(self.t("打开方式", "Open with")),
+                        )
+                        .child(
+                            MaterialButton::new("inspector-open-with")
+                                .variant(ButtonVariant::Outlined)
+                                .accessibility_label(format!(
+                                    "{}: {name}",
+                                    self.t("打开方式", "Open with")
+                                ))
+                                .flex_1()
+                                .min_w_0()
+                                .icon(icon("expand_more"))
+                                .child(name)
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.run_file_action(FileAction::OpenWith, window, cx)
+                                })),
+                        ),
+                )
+            })
+            .map(|element| crate::ui_test::probe("preview-details", element))
+            .into_any_element();
+        let skin = self.appearance.skin.clone();
+        let template = skin
+            .views
+            .as_ref()
+            .and_then(|v| v.preview.as_ref())
+            .unwrap_or_else(|| {
+                aether_core::skin_plugins::default_package()
+                    .contributes
+                    .skin
+                    .views
+                    .as_ref()
+                    .unwrap()
+                    .preview
+                    .as_ref()
+                    .unwrap()
+            });
+        use aether_core::skin_plugins::templates::Field;
+        super::files::surfaces::fields(
+            template,
+            self.inspector_tokens(),
+            1.,
+            "preview",
+            super::skin_templates::ItemState::default(),
+            vec![
+                (Field::Hero, hero),
+                (Field::Metadata, metadata),
+                (
+                    Field::Kind,
+                    div()
+                        .text_size(theme::text_size(12.))
+                        .text_color(self.inspector_tokens().secondary)
+                        .child(kind_label(entry))
+                        .into_any_element(),
+                ),
+                (
+                    Field::Name,
+                    div()
+                        .text_size(theme::text_size(17.))
+                        .child(entry.display_name.clone())
+                        .into_any_element(),
+                ),
+                (
+                    Field::Actions,
+                    self.render_preview_actions(std::slice::from_ref(entry), cx),
+                ),
+            ],
+        )
     }
 
     fn preview_hero(&self, height: f32) -> Div {
@@ -579,23 +612,56 @@ impl Explorer {
         value: String,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(6.))
-            .text_size(theme::text_size(12.))
-            .line_height(theme::text_size(17.))
-            .child(
-                div()
-                    .w(theme::text_size(60.))
-                    .flex_shrink_0()
-                    .text_color(self.inspector_tokens().secondary)
-                    .child(label.clone()),
-            )
-            .child(div().flex_1().min_w_0().line_clamp(2).child(value.clone()))
-            .child(self.preview_copy_button(field, label, (value != "—").then_some(value), cx))
-            .map(|element| crate::ui_test::probe(format!("preview-detail-{field}"), element))
-            .into_any_element()
+        let template = self
+            .appearance
+            .skin
+            .views
+            .as_ref()
+            .and_then(|v| v.detail.as_ref())
+            .unwrap_or_else(|| {
+                aether_core::skin_plugins::default_package()
+                    .contributes
+                    .skin
+                    .views
+                    .as_ref()
+                    .unwrap()
+                    .detail
+                    .as_ref()
+                    .unwrap()
+            });
+        use aether_core::skin_plugins::templates::Field;
+        let copy = self.preview_copy_button(
+            field,
+            label.clone(),
+            (value != "—").then_some(value.clone()),
+            cx,
+        );
+        let body = super::files::surfaces::fields(
+            template,
+            self.inspector_tokens(),
+            1.,
+            &format!("detail-{field}"),
+            super::skin_templates::ItemState::default(),
+            vec![
+                (Field::Title, div().child(label).into_any_element()),
+                (
+                    Field::Value,
+                    div()
+                        .min_w_0()
+                        .line_clamp(2)
+                        .child(value)
+                        .into_any_element(),
+                ),
+                (Field::Copy, copy),
+            ],
+        );
+        crate::ui_test::probe(
+            format!("preview-detail-{field}"),
+            div()
+                .text_size(theme::text_size(12.))
+                .line_height(theme::text_size(17.))
+                .child(body),
+        )
     }
 
     fn preview_application_name(&mut self, entry: &FileEntry) -> String {

@@ -8,6 +8,28 @@ pub enum Source {
     Favorites,
     Devices,
     Tags,
+    Types,
+    Locations,
+    Remote,
+    Tabs,
+    History,
+    Tasks,
+    Tree,
+    Files,
+}
+impl Source {
+    pub fn navigation(self) -> bool {
+        matches!(
+            self,
+            Self::Favorites
+                | Self::Devices
+                | Self::Tags
+                | Self::Types
+                | Self::Locations
+                | Self::Remote
+                | Self::Tree
+        )
+    }
 }
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,6 +61,12 @@ impl Repeat {
         if !(120..=360).contains(&self.width) || self.gap > 16 {
             return Err(invalid("Repeat requires width 120–360 and gap ≤ 16"));
         }
-        self.template.validate(templates::Scope::Navigation)
+        self.template.validate(match self.source {
+            Source::Tabs => templates::Scope::Tab,
+            Source::Files => templates::Scope::File,
+            Source::History => templates::Scope::History,
+            Source::Tasks => templates::Scope::Task,
+            _ => templates::Scope::Navigation,
+        })
     }
 }

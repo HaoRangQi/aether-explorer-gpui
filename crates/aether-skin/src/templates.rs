@@ -40,6 +40,8 @@ fn label_size() -> u8 {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Group {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<crate::canvas::Style>,
     pub children: Vec<Node>,
     #[serde(default)]
     pub gap: u8,
@@ -73,6 +75,17 @@ pub enum Field {
     Created,
     Detail,
     Tags,
+    Path,
+    Status,
+    Progress,
+    Columns,
+    Checkbox,
+    Sort,
+    Value,
+    Copy,
+    Hero,
+    Metadata,
+    Actions,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -132,6 +145,14 @@ pub(crate) enum Scope {
     Tab,
     File,
     Navigation,
+    History,
+    Task,
+    Frame,
+    Heading,
+    Cell,
+    Detail,
+    State,
+    Preview,
 }
 impl Node {
     pub(crate) fn validate(&self, scope: Scope) -> Result<usize> {
@@ -141,10 +162,12 @@ impl Node {
             fields: HashSet::new(),
         };
         check.visit(self, 1, false)?;
-        let primary = if scope == Scope::File {
-            Field::Name
-        } else {
-            Field::Title
+        let primary = match scope {
+            Scope::File => Field::Name,
+            Scope::Frame => Field::Columns,
+            Scope::Cell | Scope::Detail => Field::Value,
+            Scope::Preview => Field::Hero,
+            _ => Field::Title,
         };
         if !check.fields.contains(&primary) {
             return Err(format!("Item template requires {primary:?}"));
@@ -181,6 +204,17 @@ impl Check {
         }
         match node {
             Node::Row(g) | Node::Column(g) => {
+                if let Some(style) = &g.style {
+                    style.validate()?;
+                    if matches!(
+                        style.overflow,
+                        Some(crate::canvas::Overflow::ScrollX | crate::canvas::Overflow::ScrollY)
+                    ) {
+                        return Err(invalid(
+                            "Item templates cannot own scrolling; use a canvas element",
+                        ));
+                    }
+                }
                 if g.children.is_empty()
                     || g.children.len() > 8
                     || g.gap > 16
@@ -203,8 +237,32 @@ impl Check {
                         bind,
                         Field::Title | Field::Icon | Field::Close | Field::Group
                     ),
-                    Scope::File => !matches!(bind, Field::Title | Field::Close | Field::Group),
+                    Scope::File => matches!(
+                        bind,
+                        Field::Name
+                            | Field::Icon
+                            | Field::Size
+                            | Field::Kind
+                            | Field::Modified
+                            | Field::Created
+                            | Field::Detail
+                            | Field::Tags
+                    ),
                     Scope::Navigation => matches!(bind, Field::Title | Field::Icon),
+                    Scope::History => matches!(bind, Field::Title | Field::Icon | Field::Path),
+                    Scope::Task => matches!(
+                        bind,
+                        Field::Title | Field::Icon | Field::Path | Field::Status | Field::Progress
+                    ),
+                    Scope::Frame => matches!(bind, Field::Columns | Field::Checkbox),
+                    Scope::Heading => matches!(bind, Field::Title | Field::Sort),
+                    Scope::Cell => matches!(bind, Field::Value),
+                    Scope::Detail => matches!(bind, Field::Title | Field::Value | Field::Copy),
+                    Scope::State => matches!(bind, Field::Title | Field::Icon | Field::Detail),
+                    Scope::Preview => matches!(
+                        bind,
+                        Field::Hero | Field::Metadata | Field::Actions | Field::Name | Field::Kind
+                    ),
                 };
                 if !allowed {
                     return Err(format!("Field {bind:?} is unavailable in this template"));

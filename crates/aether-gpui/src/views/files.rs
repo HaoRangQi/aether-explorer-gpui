@@ -18,6 +18,7 @@ use gpui_kit_material::prelude::*;
 mod browser;
 mod grid;
 mod list;
+pub(super) mod surfaces;
 mod tags;
 mod templates;
 mod zoom;
@@ -42,15 +43,26 @@ impl Explorer {
         self.row_pitch_for(self.tab().active_pane())
     }
     pub(super) fn row_pitch_for(&self, pane: usize) -> f32 {
+        let metrics = self
+            .appearance
+            .skin
+            .views
+            .as_ref()
+            .map(|v| v.metrics)
+            .unwrap_or_default();
         let base = if self.tab().mode_for(pane) == ViewMode::Columns {
-            self.settings.number("columnHeight") as f32
+            metrics
+                .column_height
+                .map_or(self.settings.number("columnHeight") as f32, f32::from)
         } else {
-            match self.settings.string("listDensity") {
-                "relaxed" => 56.,
-                "compact" => 36.,
-                "ultra" => 28.,
-                _ => 40.,
-            }
+            metrics.row_height.map(f32::from).unwrap_or_else(|| {
+                match self.settings.string("listDensity") {
+                    "relaxed" => 56.,
+                    "compact" => 36.,
+                    "ultra" => 28.,
+                    _ => 40.,
+                }
+            })
         };
         let zoom = self.file_zoom_factor_for(pane);
         (base * zoom)
@@ -75,6 +87,15 @@ impl Explorer {
             )
         };
         let zoom = self.file_zoom_factor_for(pane);
+        let metrics = self
+            .appearance
+            .skin
+            .views
+            .as_ref()
+            .map(|v| v.metrics)
+            .unwrap_or_default();
+        let width = metrics.grid_width.map_or(width, f32::from);
+        let height = metrics.grid_height.map_or(height, f32::from);
         let text_growth = (f32::from(theme::text_size(14. * zoom)) - 14. * zoom).max(0.);
         (width * zoom, (height * zoom).max(84.) + text_growth * 3.)
     }
@@ -245,9 +266,6 @@ impl Explorer {
                         }),
                     )
                     .child(body)
-                    .when(self.sidebar_shell(), |d| {
-                        d.child(self.render_status(window, cx))
-                    })
                     .child(self.file_viewport(cx))
                     .when_some(self.pointer.marquee.as_ref(), |d, m| {
                         d.child(
@@ -263,9 +281,6 @@ impl Explorer {
                         )
                     }),
             )
-            .when(self.show_preview && !self.composed(), |d| {
-                d.child(self.render_preview(window, cx))
-            })
             .into_any_element();
         div()
             .flex()
@@ -357,6 +372,70 @@ impl Explorer {
             }
             _ => return None,
         };
+        let defaults = aether_core::skin_plugins::default_package()
+            .contributes
+            .skin
+            .views
+            .as_ref()
+            .expect("default states");
+        let select = |v: &aether_core::skin_plugins::views::Views| match pane.loading {
+            LoadState::Loading => v.loading.clone(),
+            LoadState::Failed(_) => v.error.clone(),
+            _ => v.empty.clone(),
+        };
+        let template = self
+            .appearance
+            .skin
+            .views
+            .as_ref()
+            .and_then(select)
+            .or_else(|| select(defaults))
+            .expect("default state template");
+        use aether_core::skin_plugins::templates::Field;
+        let id = format!("state-{pane_index}");
+        let body = super::skin_templates::Canvas {
+            state: Default::default(),
+            tokens: theme::tokens(),
+            scale: self.file_zoom_factor_for(pane_index),
+            id: &id,
+        }
+        .draw(&template, |field, size, _| {
+            Some(match field {
+                Field::Icon => div()
+                    .size(px(84.))
+                    .rounded(px(28.))
+                    .bg(color(ColorRole::SECONDARY_CONTAINER))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(if matches!(pane.loading, LoadState::Loading) {
+                        super::expressive::loading_mark(
+                            ("loading-directory", pane_index),
+                            self.t("正在读取文件", "Loading files"),
+                        )
+                        .into_any_element()
+                    } else {
+                        icon(symbol)
+                            .size(px(f32::from(size.unwrap_or(40))))
+                            .color(color(ColorRole::ON_SECONDARY_CONTAINER))
+                            .into_any_element()
+                    })
+                    .into_any_element(),
+                Field::Title => div()
+                    .text_size(theme::text_size(f32::from(size.unwrap_or(22))))
+                    .font_weight(theme::font_weight(FontWeight::MEDIUM))
+                    .child(title.clone())
+                    .into_any_element(),
+                Field::Detail => div()
+                    .max_w(px(400.))
+                    .text_center()
+                    .text_size(theme::text_size(f32::from(size.unwrap_or(13))))
+                    .text_color(theme::tokens().secondary)
+                    .child(detail.clone())
+                    .into_any_element(),
+                _ => return None,
+            })
+        });
         Some(
             div()
                 .flex_1()
@@ -366,41 +445,7 @@ impl Explorer {
                 .justify_center()
                 .gap_4()
                 .p_8()
-                .child(
-                    div()
-                        .size(px(84.))
-                        .rounded(px(28.))
-                        .bg(color(ColorRole::SECONDARY_CONTAINER))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(if matches!(pane.loading, LoadState::Loading) {
-                            super::expressive::loading_mark(
-                                ("loading-directory", pane_index),
-                                self.t("正在读取文件", "Loading files"),
-                            )
-                            .into_any_element()
-                        } else {
-                            icon(symbol)
-                                .size(px(40.))
-                                .color(color(ColorRole::ON_SECONDARY_CONTAINER))
-                                .into_any_element()
-                        }),
-                )
-                .child(
-                    div()
-                        .text_size(theme::text_size(22.))
-                        .font_weight(theme::font_weight(FontWeight::MEDIUM))
-                        .child(title),
-                )
-                .child(
-                    div()
-                        .max_w(px(400.))
-                        .text_center()
-                        .text_size(theme::text_size(13.))
-                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                        .child(detail),
-                )
+                .child(body)
                 .when(matches!(pane.loading, LoadState::Ready), |d| {
                     let searching = !self.tab().browser_for(pane_index).query.is_empty();
                     if !searching
@@ -447,7 +492,8 @@ impl Explorer {
                             .child(self.t("重试", "Try again"))
                             .on_click(
                                 cx.listener(move |this, _, _, cx| this.load_pane(pane_index, cx)),
-                            ),
+                            )
+                            .map(|button| crate::ui_test::probe("retry-directory", button)),
                     )
                 })
                 .into_any_element(),

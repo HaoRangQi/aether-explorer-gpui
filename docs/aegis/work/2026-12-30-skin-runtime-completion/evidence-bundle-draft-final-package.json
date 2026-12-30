@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-package",
+  "type": "artifact",
+  "source": "target/p5-delivery-package.log",
+  "summary": "普通非 visual-test arm64 应用已重建；85.9 MiB ZIP 解压后严格签名、启动器、全部样包内容与 21 个可安装 JSON、全部预装插件资源检查通过",
+  "verifier": "CARGO_NET_OFFLINE=true AETHER_OUTPUT_DIR=target/p5-complete-app ./scripts/build-app.sh --debug；python3 target/p5-finalize-package.py"
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "tab-axis-red",
+  "type": "test",
+  "source": "target/p5-tab-axis-red/skin-scenes.json",
+  "summary": "固定横标签继承无关用户方向的原生 RED；当前以活动树和 TabLayout 能力解析，不按 ID 分派",
+  "verifier": "python3 scripts/check_plugin_ui.py --skin-directory target/p5-collections-final/skins --output target/p5-tab-axis-red"
+}

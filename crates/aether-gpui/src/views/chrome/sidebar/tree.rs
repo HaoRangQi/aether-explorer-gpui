@@ -178,6 +178,13 @@ impl Explorer {
     }
 
     pub(crate) fn render_navigation_tree(&self, cx: &mut Context<Self>) -> AnyElement {
+        self.render_navigation_tree_template(None, cx)
+    }
+    pub(crate) fn render_navigation_tree_template(
+        &self,
+        template: Option<aether_core::skin_plugins::templates::Node>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let rows = Arc::new(self.navigation_tree_rows());
         let count = rows.len();
         let weak = cx.entity().downgrade();
@@ -217,7 +224,9 @@ impl Explorer {
                 uniform_list("navigation-tree", count, move |range, _, cx| {
                     weak.update(cx, |this, cx| {
                         range
-                            .map(|index| this.navigation_tree_row(&rows[index], cx))
+                            .map(|index| {
+                                this.navigation_tree_row(&rows[index], template.as_ref(), cx)
+                            })
                             .collect()
                     })
                     .unwrap_or_default()
@@ -229,7 +238,12 @@ impl Explorer {
             .into_any_element()
     }
 
-    fn navigation_tree_row(&self, row: &TreeRow, cx: &mut Context<Self>) -> AnyElement {
+    fn navigation_tree_row(
+        &self,
+        row: &TreeRow,
+        template: Option<&aether_core::skin_plugins::templates::Node>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let tokens = self.navigation_tokens();
         let path = row.path.clone();
         let key = Location::Local(path.clone()).stable_key();
@@ -265,6 +279,18 @@ impl Explorer {
         let folder = path.clone();
         let identity = row.identity.clone();
         let disclosure = format!("navigation-tree-toggle:{key}");
+        let fields = template.map(|template| {
+            self.navigation_template(
+                &format!("tree-{key}"),
+                &row.label,
+                selected,
+                icon(if expanded { "folder_open" } else { "folder" })
+                    .size(px(18.))
+                    .color(tokens.secondary)
+                    .into_any_element(),
+                template,
+            )
+        });
         div()
             .h(px(36.))
             .w_full()
@@ -312,17 +338,22 @@ impl Explorer {
                     .justify_start()
                     .gap_2()
                     .text_color(tokens.text)
-                    .icon(
-                        icon(if expanded { "folder_open" } else { "folder" })
-                            .size(px(18.))
-                            .color(tokens.secondary),
-                    )
-                    .child(
-                        div()
-                            .truncate()
-                            .text_size(theme::text_size(13.))
-                            .child(row.label.clone()),
-                    )
+                    .when(template.is_none(), |d| {
+                        d.icon(
+                            icon(if expanded { "folder_open" } else { "folder" })
+                                .size(px(18.))
+                                .color(tokens.secondary),
+                        )
+                    })
+                    .when(template.is_none(), |d| {
+                        d.child(
+                            div()
+                                .truncate()
+                                .text_size(theme::text_size(13.))
+                                .child(row.label.clone()),
+                        )
+                    })
+                    .children(fields)
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.sidebar.drawer_open = false;
                         this.navigate(Location::Local(target.clone()), window, cx)

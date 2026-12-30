@@ -51,6 +51,16 @@ impl Explorer {
         compact: bool,
         cx: &Context<Self>,
     ) -> AnyElement {
+        self.render_tab_template(index, vertical, compact, None, cx)
+    }
+    pub(crate) fn render_tab_template(
+        &self,
+        index: usize,
+        vertical: bool,
+        compact: bool,
+        custom: Option<&aether_core::skin_plugins::templates::Node>,
+        cx: &Context<Self>,
+    ) -> AnyElement {
         let tab = &self.tabs[index];
         let id = tab.id;
         let workset = !tab.home && self.shell() == aether_core::skin_plugins::Shell::Workset;
@@ -103,12 +113,14 @@ impl Explorer {
                     }
                 })),
             ));
-        let template = self
-            .appearance
-            .skin
-            .templates
-            .as_ref()
-            .and_then(|t| t.tab.as_ref())
+        let template = custom
+            .or_else(|| {
+                self.appearance
+                    .skin
+                    .templates
+                    .as_ref()
+                    .and_then(|t| t.tab.as_ref())
+            })
             .unwrap_or_else(|| {
                 default_package()
                     .contributes

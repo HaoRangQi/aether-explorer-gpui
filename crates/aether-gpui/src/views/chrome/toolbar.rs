@@ -652,18 +652,15 @@ impl Explorer {
         } else {
             self.settings.number("verticalTabsWidth") as f32 + f32::from(self.geometry().gap)
         };
-        let available = self.appearance.dock.map_or_else(
-            || {
-                f32::from(window.viewport_size().width)
-                    - rail
-                    - if self.sidebar_visible {
-                        f32::from(self.geometry().sidebar_width) + f32::from(self.geometry().gap)
-                    } else {
-                        0.
-                    }
-            },
-            |dock| dock.toolbar_width,
-        ) - 48. * scale;
+        let available = self.skin_ui.toolbar_width.get().unwrap_or_else(|| {
+            f32::from(window.viewport_size().width)
+                - rail
+                - if self.sidebar_visible {
+                    f32::from(self.geometry().sidebar_width) + f32::from(self.geometry().gap)
+                } else {
+                    0.
+                }
+        }) - 48. * scale;
         // 预留标题、四处间距、双栏开关及分隔线；常用动作按组换行。
         let action_count = ToolbarLayout::from_settings(&self.settings).visible().len();
         let has_actions = action_count > 0;

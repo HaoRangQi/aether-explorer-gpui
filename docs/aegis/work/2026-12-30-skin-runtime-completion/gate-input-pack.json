@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md"
+  ],
+  "impactStatement": "docs/aegis/work/2026-12-30-skin-runtime-completion/impact-statement-draft.json",
+  "compatPlan": "旧 JSON 可安装并投影到相同 Ui，不保留旧窗口绘制器；路径、选区、权限和异步业务不转移给皮肤。",
+  "retirementPlan": "旧 Shell、Composition、文件项与缩略图平行绘制已删除；旧 JSON 只读投影保留至未来协议迁移",
+  "evidenceBundle": [
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-final-native.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-final-package.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-final-rust.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-full-window-protocol.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-legacy-visual-red.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-resize-focus-red.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-sample-tone-red.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-tab-axis-red.json",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-visual-regression-red.json"
+  ]
+}

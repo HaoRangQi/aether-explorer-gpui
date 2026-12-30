@@ -1,10 +1,14 @@
 use super::*;
 use aether_core::skin_plugins::{SkinRegistry, default_package};
+mod canvas;
 mod collections;
 mod composition;
 mod controls;
+mod full_window;
 mod interactions;
+mod runtime_collections;
 pub(super) mod scenes;
+mod surfaces;
 mod templates;
 mod tree;
 mod usability;

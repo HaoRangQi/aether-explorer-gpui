@@ -1,15 +1,16 @@
 use crate::{app::Explorer, state::Page, theme};
 use aether_core::{
     Settings,
-    skin_plugins::{Palette, Shell, Skin, SkinRegistry, Slot, Surface},
+    skin_plugins::{Palette, Shell, Skin, SkinRegistry, Surface},
 };
-use gpui_kit::{prelude::*, *};
+use gpui_kit::*;
 use std::sync::Arc;
 pub(crate) struct Appearance {
+    pub id: String,
     pub skin: Arc<Skin>,
+    pub ui: Arc<aether_core::skin_plugins::ui::Ui>,
     pub banner: Option<Arc<Image>>,
     pub vertical: bool,
-    pub(super) dock: Option<super::composition::Dock>,
     follow_theme: bool,
 }
 #[derive(Clone, Copy)]
@@ -58,11 +59,23 @@ impl Appearance {
                 .and_then(|p| p.vertical)
                 .unwrap_or_else(|| skin.layout.stack || settings.bool("verticalTabs")),
         };
+        let ui = Arc::new(
+            skin.resolved_ui(aether_core::skin_plugins::compatibility::Viewport {
+                width: 1280.,
+                height: 800.,
+                tab_rows: 1,
+                vertical,
+                sidebar: true,
+                preview: None,
+                dark: false,
+            }),
+        );
         Self {
+            id: registry.current().id.clone(),
             skin: Arc::new(skin),
+            ui,
             banner,
             vertical,
-            dock: None,
             follow_theme: registry.follow_theme,
         }
     }
@@ -79,13 +92,6 @@ impl Appearance {
             &self.skin.light
         }
         .as_ref()
-    }
-    pub(crate) fn banner_colors(&self, dark: bool) -> Option<SurfaceColors> {
-        self.banner.as_ref()?;
-        self.declared_palette(dark)?
-            .navigation
-            .as_ref()
-            .and_then(SurfaceColors::from_surface)
     }
     pub fn paint_settings(&self, base: &Settings, dark: bool) -> Option<(u32, Settings)> {
         let p = self.palette(dark)?;
@@ -109,7 +115,11 @@ impl Explorer {
         self.appearance.skin.layout.shell
     }
     pub(crate) fn fixed_tabs(&self) -> bool {
-        self.shell() != Shell::Classic || self.composed()
+        self.shell() != Shell::Classic
+            || !self
+                .appearance
+                .ui
+                .has_action(aether_core::skin_plugins::ui::Action::TabLayout)
     }
     pub(crate) fn sidebar_shell(&self) -> bool {
         !self.composed() && matches!(self.shell(), Shell::Sidebar | Shell::Workset)
@@ -174,88 +184,6 @@ impl Explorer {
                 && self.sidebar_visible
                 && self.page != Page::Settings)
     }
-    pub(crate) fn render_navigation(
-        &self,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
-        let layout = self.appearance.skin.layout;
-        let height = f32::from(window.viewport_size().height);
-        let visible = self.sidebar_visible && self.page != Page::Settings;
-        let stacked = self.stacked_nav();
-        let mut children = Vec::new();
-        let banner = self
-            .appearance
-            .banner
-            .clone()
-            .filter(|_| visible && height >= 640.);
-        let width = f32::from(self.geometry().sidebar_width);
-        for slot in layout.navigation {
-            match slot {
-                Slot::Tabs if self.vertical_tabs() => {
-                    let tabs = self.render_vertical_tabs(cx);
-                    if stacked {
-                        children.push(
-                            div()
-                                .w_full()
-                                .flex_shrink_0()
-                                .h(px(stacked_tabs_height(self.vertical_tab_rows(), height)))
-                                .child(tabs)
-                                .into_any_element(),
-                        )
-                    } else {
-                        children.push(tabs)
-                    }
-                }
-                Slot::Sidebar if visible => {
-                    let sidebar = self.render_sidebar(cx);
-                    if stacked {
-                        children.push(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .flex_1()
-                                .min_h_0()
-                                .child(sidebar)
-                                .into_any_element(),
-                        )
-                    } else if let Some(image) = banner.clone() {
-                        children.push(
-                            div()
-                                .w(px(width))
-                                .flex_shrink_0()
-                                .flex()
-                                .flex_col()
-                                .child(scenery(image, width))
-                                .child(div().flex().flex_col().min_h_0().flex_1().child(sidebar))
-                                .into_any_element(),
-                        )
-                    } else {
-                        children.push(sidebar)
-                    }
-                }
-                _ => {}
-            }
-        }
-        if stacked {
-            vec![
-                div()
-                    .w(px(width))
-                    .flex_shrink_0()
-                    .flex()
-                    .flex_col()
-                    .min_h_0()
-                    .rounded(px(self.geometry().panel_radius.into()))
-                    .overflow_hidden()
-                    .bg(self.navigation_tokens().block)
-                    .when_some(banner, |d, image| d.child(scenery(image, width)))
-                    .children(children)
-                    .into_any_element(),
-            ]
-        } else {
-            children
-        }
-    }
 }
 pub(crate) fn follow_theme(settings: &mut Settings, key: &str) -> aether_core::Result<()> {
     if key.starts_with("color")
@@ -272,20 +200,31 @@ pub(crate) fn follow_theme(settings: &mut Settings, key: &str) -> aether_core::R
     }
     Ok(())
 }
-fn stacked_tabs_height(rows: usize, viewport_height: f32) -> f32 {
-    (100. + rows as f32 * 44.).clamp(144., (viewport_height * 0.4).clamp(144., 280.))
-}
-fn scenery(image: Arc<Image>, width: f32) -> impl IntoElement {
-    img(image)
-        .w_full()
-        .h(px(width * 92. / 260.))
-        .flex_shrink_0()
-        .object_fit(ObjectFit::Cover)
-}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[::core::prelude::v1::test]
+    fn structural_samples_use_matching_light_and_dark_seed_tones() {
+        for bytes in [
+            include_bytes!("../../../../examples/skins/arc.json").as_slice(),
+            include_bytes!("../../../../examples/skins/finder.json").as_slice(),
+            include_bytes!("../../../../examples/skins/explorer.json").as_slice(),
+        ] {
+            let p = aether_core::skin_plugins::SkinPackage::parse(bytes).unwrap();
+            let skin = p.contributes.skin;
+            assert!(
+                !theme::palette_is_dark(theme::parse_hex(&skin.light.unwrap().seed).unwrap()),
+                "{} light seed is dark",
+                p.id
+            );
+            assert!(
+                theme::palette_is_dark(theme::parse_hex(&skin.dark.unwrap().seed).unwrap()),
+                "{} dark seed is light",
+                p.id
+            );
+        }
+    }
     fn lan_settings() -> Settings {
         let mut registry = SkinRegistry::default();
         let mut value: serde_json::Value =
@@ -316,9 +255,11 @@ mod tests {
         assert!(appearance.palette(false).is_none());
         assert!(appearance.vertical);
         assert_eq!(settings.string("colorSelectedBg"), "#123456");
-        let colors = appearance.banner_colors(false).unwrap();
-        assert_eq!(colors.ink, rgb(0xEDE7FA));
-        assert!(appearance.banner_colors(true).is_some());
+        assert!(
+            serde_json::to_string(appearance.ui.as_ref())
+                .unwrap()
+                .contains("#EDE7FA")
+        );
     }
 
     #[::core::prelude::v1::test]
@@ -336,15 +277,6 @@ mod tests {
             .unwrap();
         assert!(!Appearance::new(&settings).vertical);
         assert!(!settings.bool("verticalTabs"));
-    }
-
-    #[::core::prelude::v1::test]
-    fn stacked_tabs_grow_with_content_but_leave_room_for_locations() {
-        assert_eq!(stacked_tabs_height(1, 800.), 144.);
-        assert_eq!(stacked_tabs_height(4, 800.), 276.);
-        assert_eq!(stacked_tabs_height(12, 800.), 280.);
-        assert_eq!(stacked_tabs_height(12, 600.), 240.);
-        assert_eq!(stacked_tabs_height(0, 300.), 144.);
     }
 
     #[::core::prelude::v1::test]

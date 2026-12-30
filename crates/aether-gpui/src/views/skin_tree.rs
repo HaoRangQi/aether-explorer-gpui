@@ -11,7 +11,13 @@ use gpui_kit::{prelude::*, *};
 use gpui_kit_material::prelude::*;
 
 mod buttons;
+mod collections;
+mod host;
 mod layout;
+mod resize;
+mod runtime;
+pub(crate) mod state;
+pub(super) mod style;
 use layout::Canvas;
 
 fn bound_value(this: &Explorer, binding: Binding) -> String {
@@ -21,10 +27,51 @@ fn bound_value(this: &Explorer, binding: Binding) -> String {
         Binding::Items => pane.projected.indices.len().to_string(),
         Binding::Selected => pane.selection.selected.len().to_string(),
         Binding::TabCount => this.tabs.len().to_string(),
+        Binding::CurrentPath => pane.location.display(),
+        Binding::SearchQuery => this.tab().browser().query.clone(),
+        Binding::TaskCount => this.services.tasks.active_count().to_string(),
+        Binding::SelectedName => pane
+            .entries
+            .iter()
+            .find(|entry| pane.selection.selected.contains(&entry.key))
+            .map_or_else(String::new, |entry| entry.display_name.clone()),
     }
 }
 
 impl Explorer {
+    pub(super) fn resolve_skin_canvas(&mut self, width: f32) {
+        use aether_core::skin_plugins::collections::Source;
+        let ui = self.appearance.ui.clone();
+        let ui = ui.as_ref();
+        self.skin_ui.sync(&self.appearance.id, ui);
+        let tree = ui.at_width(width);
+        let facts = self.skin_facts();
+        if let Some(vertical) = state::tab_axis(ui, tree, facts, &self.skin_ui.values) {
+            self.appearance.vertical = vertical;
+        }
+        let facts = self.skin_facts();
+        let template = state::source(ui, &tree.body, Source::Files, facts, &self.skin_ui.values)
+            .map(|r| &r.template);
+        if self.skin_ui.file_template.as_ref() != template {
+            self.skin_ui.file_template = template.cloned();
+        }
+        if state::source(ui, &tree.body, Source::Tasks, facts, &self.skin_ui.values).is_none() {
+            self.skin_ui.task_watch = None;
+        }
+    }
+    fn skin_facts(&self) -> state::Facts {
+        state::Facts {
+            selection: !self.tab().pane().selection.selected.is_empty(),
+            files: self.page == Page::Files && !self.plugin_workbench.showing_directory_table(),
+            sidebar: self.sidebar_visible,
+            preview: self.show_preview,
+            vertical: self.vertical_tabs(),
+            loading: self.tab().pane().loading != crate::state::LoadState::Ready,
+            searching: !self.tab().browser().query.is_empty(),
+            drawer: self.sidebar.drawer_open && self.page != Page::Settings,
+            glass: self.wallpaper_glass_mode() && self.page == Page::Files,
+        }
+    }
     pub(super) fn render_skin_tree(
         &mut self,
         tree: &TreeLayout,
@@ -39,13 +86,10 @@ impl Explorer {
         }
         let nav = self.navigation_tokens();
         let selection = !self.tab().pane().selection.selected.is_empty();
-        let canvas = Canvas {
-            scale: 1.,
-            selection,
-            base: theme::tokens(),
-            nav,
-            inspector: self.inspector_tokens(),
-        };
+        let ui = self.appearance.ui.clone();
+        let ui = ui.as_ref();
+        self.skin_ui.sync(&self.appearance.id, ui);
+        let values = self.skin_ui.values.clone();
         let mut panels = layout::Panels {
             sidebar: self.sidebar_visible && self.page != Page::Settings,
             preview: self.show_preview
@@ -58,9 +102,21 @@ impl Explorer {
             selection,
         };
         panels.fit(&tree.body, window.viewport_size().width.into());
+        let mut facts = self.skin_facts();
+        facts.sidebar = panels.sidebar;
+        facts.preview = panels.preview;
+        let canvas = Canvas {
+            scale: 1.,
+            ui: Some(ui),
+            state: Some(&values),
+            facts,
+            base: theme::tokens(),
+            nav,
+            inspector: self.inspector_tokens(),
+        };
         let files = self.file_shortcuts();
         let mut center = Some(center);
-        let (header, body) = canvas.draw(tree, |node, row| {
+        let (header, body) = canvas.draw(tree, |node, row, block| {
             let flex = || {
                 div()
                     .flex()
@@ -72,10 +128,26 @@ impl Explorer {
             let toolbar =
                 |item, cx: &mut Context<Self>| self.render_toolbar_action(item, false, None, cx);
             Some(match node {
+                Node::Element(element) => self.canvas_control(element, block?, window, cx),
+                Node::Graphic(graphic) => self.canvas_graphic(graphic),
+                Node::Repeat(repeat)
+                    if repeat.source == aether_core::skin_plugins::collections::Source::Files =>
+                {
+                    probe("tree-files", center.take()?)
+                }
                 Node::Repeat(repeat) if self.page != Page::Settings => {
-                    self.render_navigation_collection(repeat, cx)
+                    self.render_skin_collection(repeat, window, cx)
                 }
                 Node::Slot { name } => match name {
+                    Widget::Logo
+                    | Widget::WindowControls
+                    | Widget::TabMenu
+                    | Widget::Toolbar
+                    | Widget::SidebarNavigation
+                    | Widget::SidebarFooter
+                    | Widget::NavigationShortcuts
+                    | Widget::Artwork
+                    | Widget::Glass => self.skin_host_widget(*name, row, tools, window, cx)?,
                     Widget::Files => probe("tree-files", center.take()?),
                     Widget::Tabs => probe(
                         "tree-tabs",
@@ -91,7 +163,9 @@ impl Explorer {
                         probe("tree-preview", self.render_preview(window, cx))
                     }
                     Widget::Status if self.page == Page::Files => {
-                        probe("tree-status", self.render_status(window, cx))
+                        let status = self.render_status(window, cx);
+                        let status = self.skin_measured(false, status, cx);
+                        probe("tree-status", status)
                     }
                     Widget::Sidebar | Widget::Preview | Widget::Status => return None,
                     _ if !tools => return None,
@@ -113,8 +187,18 @@ impl Explorer {
                     action,
                     style,
                     square,
-                } if tools => self.tree_button(*action, *style, *square, &files, cx),
-                Node::Label { text, bind, size } if tools => {
+                } if tools
+                    || matches!(
+                        action,
+                        aether_core::skin_plugins::ui::Action::Settings
+                            | aether_core::skin_plugins::ui::Action::TabLayout
+                            | aether_core::skin_plugins::ui::Action::Sidebar
+                            | aether_core::skin_plugins::ui::Action::NewTab
+                    ) =>
+                {
+                    self.tree_button(*action, *style, *square, &files, cx)
+                }
+                Node::Label { text, bind, size } => {
                     let value = text
                         .clone()
                         .or_else(|| bind.map(|b| bound_value(self, b)))?;
@@ -130,59 +214,18 @@ impl Explorer {
                 _ => return None,
             })
         });
-        // 窗口拖动区与设置入口不归第三方皮肤控制，省略侧栏也能切换或卸载。
-        let settings = IconButton::new(
-            "tree-settings",
-            icon("tune").color(nav.text),
-            self.t("设置", "Settings"),
-        )
-        .button_size(ButtonSize::Small)
-        .on_click(cx.listener(|this, _, window, cx| {
-            this.page = Page::Settings;
-            this.workspace_focus.focus(window, cx);
-            cx.notify();
-        }));
-        let header = div()
-            .relative()
-            .h(px(64.))
-            .flex()
-            .items_center()
-            .flex_shrink_0()
-            .overflow_hidden()
-            .bg(nav.block)
-            .text_color(nav.text)
-            .pr_3()
-            .gap_2()
-            .when_some(self.appearance.banner.clone(), |d, art| {
-                d.child(
-                    img(art)
-                        .absolute()
-                        .right_0()
-                        .w(px(650.))
-                        .h_full()
-                        .object_fit(ObjectFit::Fill),
-                )
-            })
-            .child(
-                div()
-                    .w(px(220.))
-                    .flex_shrink_0()
-                    .child(self.render_sidebar_brand(false, window, cx)),
-            )
-            .child(div().min_w_0().flex_1().overflow_hidden().children(header))
-            .child(probe("settings", probe("tree-settings", settings)));
         div()
             .size_full()
             .flex()
             .flex_col()
-            .child(header)
+            .children(header)
             .child(body)
             .into_any_element()
     }
 }
 
 pub(super) fn thumbnail(
-    tree: &TreeLayout,
+    ui: &aether_core::skin_plugins::ui::Ui,
     sidebar_width: u16,
     tokens: theme::WorkbenchTokens,
     navigation: Rgba,
@@ -191,7 +234,14 @@ pub(super) fn thumbnail(
 ) -> AnyElement {
     let canvas = Canvas {
         scale: 0.1,
-        selection: true,
+        ui: Some(ui),
+        state: Some(&ui.state),
+        facts: state::Facts {
+            selection: true,
+            files: true,
+            sidebar: true,
+            ..state::Facts::default()
+        },
         base: theme::WorkbenchTokens {
             selected_bg: selected,
             ..tokens
@@ -206,9 +256,11 @@ pub(super) fn thumbnail(
         },
     };
     let muted = tokens.text.opacity(0.30);
-    let (header, body) = canvas.draw(tree, |node, row| {
+    let (header, body) = canvas.draw(&ui.wide, |node, row, block| {
         let strip = div().rounded(px(1.)).bg(muted);
         let block = match node {
+            Node::Element(_) => return block.map(IntoElement::into_any_element),
+            Node::Graphic(graphic) => strip.size(px(f32::from(graphic.size) * 0.1)),
             Node::Repeat(repeat) => strip
                 .w(px(f32::from(repeat.width) * 0.1))
                 .when(
@@ -265,17 +317,7 @@ pub(super) fn thumbnail(
         .flex_col()
         .flex_1()
         .min_w_0()
-        .child(
-            div()
-                .h(px(7.))
-                .flex()
-                .flex_col()
-                .justify_center()
-                .pl(px(22.))
-                .pr(px(5.))
-                .bg(navigation)
-                .children(header),
-        )
+        .children(header)
         .child(body)
         .into_any_element()
 }

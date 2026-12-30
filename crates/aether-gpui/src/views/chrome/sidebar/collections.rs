@@ -51,6 +51,10 @@ impl Explorer {
             Source::Favorites => Section::Favorites,
             Source::Devices => Section::Devices,
             Source::Tags => Section::Tags,
+            Source::Types => Section::Types,
+            Source::Locations => Section::Locations,
+            Source::Remote => Section::Remote,
+            _ => unreachable!("non-navigation collection uses its own host container"),
         };
         let rows = self
             .sidebar_groups()

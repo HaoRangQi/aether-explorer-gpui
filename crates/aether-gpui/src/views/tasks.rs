@@ -9,7 +9,8 @@ use gpui_kit::{
 };
 use gpui_kit_material::prelude::*;
 use std::{cell::RefCell, rc::Rc, time::Duration};
-mod presentation;
+pub(crate) mod presentation;
+mod templates;
 
 #[derive(gpui_kit::IntoElement)]
 struct TaskTrigger(AnyElement, bool);
@@ -418,12 +419,29 @@ impl Explorer {
     }
 
     fn render_task(&self, task: TaskSnapshot, cx: &mut Context<Self>) -> AnyElement {
+        self.render_task_card(task, None, cx)
+    }
+    pub(crate) fn render_task_template_card(
+        &self,
+        task: TaskSnapshot,
+        template: &aether_core::skin_plugins::templates::Node,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.render_task_card(task, Some(template), cx)
+    }
+    fn render_task_card(
+        &self,
+        task: TaskSnapshot,
+        template: Option<&aether_core::skin_plugins::templates::Node>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let id = task.id.clone();
         let stopping = task.state == TaskState::Cancelling;
         let terminal = task.state.is_terminal();
         let status = presentation::task_status(&task, self.language);
         let fraction = presentation::progress_fraction(&task);
         let progress = presentation::progress_text(&task, self.language);
+        let custom = template.map(|template| self.render_task_fields(&task, template));
         let volumes: Vec<_> = self
             .volumes
             .iter()
@@ -445,9 +463,9 @@ impl Explorer {
                 } else {
                     super::expressive::task_ring(SharedString::from(format!("task-ring:{id}")), task.title.clone(), fraction).into_any_element()
                 })
-                .child(div().flex_1().min_w_0().child(MaterialTooltip::plain(SharedString::from(format!("task-title:{id}")), task.title.clone()).trigger(div().line_clamp(2).overflow_hidden().child(task.title)))
+                .child(custom.unwrap_or_else(|| div().flex_1().min_w_0().child(MaterialTooltip::plain(SharedString::from(format!("task-title:{id}")), task.title.clone()).trigger(div().line_clamp(2).overflow_hidden().child(task.title)))
                     .child(crate::ui_test::probe(SharedString::from(format!("task-status:{id}")),
-                        div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(status))))
+                        div().text_size(crate::theme::text_size(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(status))).into_any_element()))
                 .when(!terminal, |row| row.child(MaterialButton::new(SharedString::from(format!("stop-task:{id}"))).variant(ButtonVariant::Text)
                     .button_size(ButtonSize::Small).disabled(stopping)
                     .child(self.t("停止", "Stop"))
@@ -457,9 +475,9 @@ impl Explorer {
                         cx.notify();
                     }))
                     .map(|button| crate::ui_test::probe(SharedString::from(format!("stop-task:{}", task.id)), button)))))
-            .when(!progress.is_empty(), |d| d.child(crate::ui_test::probe(SharedString::from(format!("task-progress:{}", task.id)),
+            .when(template.is_none() && !progress.is_empty(), |d| d.child(crate::ui_test::probe(SharedString::from(format!("task-progress:{}", task.id)),
                 div().text_size(crate::theme::text_size(12.)).child(progress))))
-            .when_some(task.paths.first(), |d, path| d.child(div().overflow_hidden().whitespace_nowrap().text_ellipsis_middle().text_size(crate::theme::text_size(12.))
+            .when_some(task.paths.first().filter(|_| template.is_none()), |d, path| d.child(div().overflow_hidden().whitespace_nowrap().text_ellipsis_middle().text_size(crate::theme::text_size(12.))
                 .text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(path.display().to_string())))
             .when(stopping && !volumes.is_empty(), |d| d.children(volumes.into_iter().map(|volume| {
                 MaterialButton::new(SharedString::from(format!("recover-task-volume:{}:{}", task.id, volume.path.display())))

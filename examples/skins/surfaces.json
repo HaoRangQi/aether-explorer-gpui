@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.surfaces",
+  "name": "文件视图 · 完整模板",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {
+        "navigation": [
+          "tabs",
+          "sidebar"
+        ],
+        "stack": false
+      },
+      "geometry": {
+        "panelRadius": 18,
+        "rowRadius": 8,
+        "toolbarRadius": 14,
+        "previewRadius": 16,
+        "sidebarWidth": 216,
+        "gap": 12,
+        "selectionMark": 3
+      },
+      "ui": {
+        "canvas": true,
+        "wide": {
+          "body": {
+            "type": "element",
+            "layout": "column",
+            "style": {
+              "width": "fill",
+              "height": "fill",
+              "padding": 12,
+              "gap": 8
+            },
+            "children": [
+              {
+                "type": "element",
+                "layout": "row",
+                "style": {
+                  "height": 44,
+                  "gap": 8,
+                  "align": "center",
+                  "shrink": false
+                },
+                "children": [
+                  {
+                    "type": "element",
+                    "style": {
+                      "width": 76,
+                      "shrink": false
+                    }
+                  },
+                  {
+                    "type": "label",
+                    "text": "FILE SURFACES",
+                    "size": 17
+                  },
+                  {
+                    "type": "slot",
+                    "name": "tabs"
+                  },
+                  {
+                    "type": "button",
+                    "action": "settings"
+                  }
+                ]
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "button",
+                    "action": "back"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "address"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "views"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "search"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "more"
+                  }
+                ]
+              },
+              {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "slot",
+                    "name": "files"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "preview"
+                  }
+                ]
+              },
+              {
+                "type": "slot",
+                "name": "status"
+              }
+            ]
+          }
+        }
+      },
+      "templates": {
+        "listName": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "tags"
+            }
+          ]
+        },
+        "grid": {
+          "type": "column",
+          "gap": 8,
+          "grow": true,
+          "children": [
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "detail"
+            }
+          ]
+        }
+      },
+      "views": {
+        "row": {
+          "type": "row",
+          "grow": true,
+          "style": {
+            "height": "fill",
+            "background": "$block",
+            "radius": 8
+          },
+          "children": [
+            {
+              "type": "field",
+              "bind": "columns"
+            },
+            {
+              "type": "field",
+              "bind": "checkbox"
+            }
+          ]
+        },
+        "header": {
+          "type": "row",
+          "grow": true,
+          "style": {
+            "height": "fill"
+          },
+          "children": [
+            {
+              "type": "field",
+              "bind": "columns"
+            },
+            {
+              "type": "field",
+              "bind": "checkbox"
+            }
+          ]
+        },
+        "heading": {
+          "type": "row",
+          "gap": 6,
+          "children": [
+            {
+              "type": "field",
+              "bind": "sort"
+            },
+            {
+              "type": "field",
+              "bind": "title"
+            }
+          ]
+        },
+        "cell": {
+          "type": "row",
+          "style": {
+            "foreground": "$accent"
+          },
+          "children": [
+            {
+              "type": "field",
+              "bind": "value"
+            }
+          ]
+        },
+        "tree": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            }
+          ]
+        },
+        "columns": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            }
+          ]
+        },
+        "preview": {
+          "type": "column",
+          "gap": 12,
+          "children": [
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "actions"
+            },
+            {
+              "type": "field",
+              "bind": "hero"
+            },
+            {
+              "type": "field",
+              "bind": "metadata"
+            }
+          ]
+        },
+        "detail": {
+          "type": "column",
+          "gap": 4,
+          "children": [
+            {
+              "type": "field",
+              "bind": "title"
+            },
+            {
+              "type": "row",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "field",
+                  "bind": "copy"
+                },
+                {
+                  "type": "field",
+                  "bind": "value"
+                }
+              ]
+            }
+          ]
+        },
+        "empty": {
+          "type": "column",
+          "gap": 12,
+          "align": "center",
+          "children": [
+            {
+              "type": "label",
+              "text": "此处由外部 JSON 排版",
+              "size": 17
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "title"
+            },
+            {
+              "type": "field",
+              "bind": "detail"
+            }
+          ]
+        },
+        "loading": {
+          "type": "column",
+          "gap": 12,
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "title"
+            }
+          ]
+        },
+        "error": {
+          "type": "column",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "title"
+            },
+            {
+              "type": "field",
+              "bind": "detail"
+            }
+          ]
+        },
+        "metrics": {
+          "rowHeight": 52,
+          "headerHeight": 48,
+          "gridWidth": 176,
+          "gridHeight": 208,
+          "columnHeight": 48
+        }
+      }
+    }
+  }
+}

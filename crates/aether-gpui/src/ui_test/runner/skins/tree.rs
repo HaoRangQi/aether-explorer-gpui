@@ -10,6 +10,7 @@ pub(super) async fn exercise(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     let bytes = std::fs::read(external.join("tree.json"))?;
+    let original = SkinPackage::parse(&bytes)?;
     let draft = external.join("tree-draft.json");
     std::fs::write(&draft, &bytes)?;
     let before = current(handle, entity, cx)?;
@@ -26,7 +27,7 @@ pub(super) async fn exercise(
     ensure!(initial.2.len() == 1);
     entity.update(cx, |this, cx| this.start_skin_trial(draft.clone(), cx));
     wait(handle, entity, cx, "external tree", |this| {
-        this.appearance.skin.ui.is_some()
+        this.appearance.skin.as_ref() == &original.contributes.skin
     })
     .await?;
     polish::frames(handle, cx, 18).await?;

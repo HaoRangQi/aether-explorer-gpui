@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-runtime-completion",
+  "taskIntentRef": "docs/aegis/work/2026-12-30-skin-runtime-completion/task-intent-draft.json",
+  "baselineRefs": [
+    "DESIGN.md",
+    "docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md"
+  ],
+  "scopeStatus": "全部 P5 功能、三结构与隔离包完成验收；仅收尾文档提交",
+  "compatStatus": "旧输入仍可安装与热改；同一 Ui 与 Canvas，业务 owner 不变",
+  "retirementStatus": "旧 Shell、Composition、文件项与缩略图平行绘制已删除；旧 JSON 只读投影保留至未来协议迁移",
+  "newRiskSignals": [],
+  "decision": "continue"
+}

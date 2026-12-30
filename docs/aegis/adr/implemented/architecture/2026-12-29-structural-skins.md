@@ -47,4 +47,16 @@ P5.2 的 `repeat/source/template` 首先开放收藏、设备和标签投影。�
 
 旧槽位和旧数据项模板仍有消费者，本轮不删除。源码见 `aether-skin/src/collections.rs` 与 `chrome/sidebar/collections.rs`；指南和 DESIGN/STATUS 同步，证据见 `docs/aegis/work/2026-12-30-skin-navigation-collections/90-evidence.md`。
 
+## 2026-12-30 增补：完整画布与单一解释器
+
+P5 将前述“五种 Shell 作为持续绘制能力”的决定收敛为兼容输入合同。原版显式声明完整 `ui.canvas` 和全部文件视图模板。旧 `shell/composition`、非画布树通过 `aether-skin::compatibility` 纯投影为相同 Ui；`views/shell.rs` 只保留消息生命周期包装，Composition 不再绘制。窗口、选择器缩略图、外部包共用 Canvas，不按包 ID 选择渲染器。
+
+选择受限的 Flex/Grid/Stack、样式/组件复用、SVG/文字、滚动、局部布尔事件和面板 resize，而非脚本环境。新画布有独立 256 节点/16 层预算，旧 64 节点/8 层限制不放宽。局部状态、滚动和尺寸只归运行时，换包/换定义重置；目录、选区、历史、查询、权限、文件执行和任务中心仍只有原 owner。
+
+`repeat` 现覆盖六类导航、目录树、标签、历史、文件和任务；只读绑定进入现有稳定身份容器。文件 `views` 覆盖行/表头/列/树/Miller/详情/空载错与 metrics，原容器保留虚拟化、排序/列宽、勾选、拖放和异步。旧文件项专用绘制删除，缺省也消费 default.json 模板，不新增永久 fallback 渲染器。
+
+另一条路线是继续为每种风格扩展 Shell：改动较少，但无法由 JSON 实现新结构，且每种结构重复修复焦点、缩略图和行为。完全复制浏览器控件会转移业务身份和状态。选单一解释器加受限语义叶子，允许作者从空白画布构造外观，同时复用原执行边界。
+
+旧 JSON 数据入口保留至明确的未来协议迁移，不是待删除的重复绘制器。全窗口验证使用编译后只改 ID/名称的原版副本，比较明暗、宽窄、标签方向几何并执行真实操作；Arc/访达/资源管理器式样包由同一二进制安装。当前源码、验收证据和兼容边界以 `docs/aegis/work/2026-12-30-skin-runtime-completion/` 为准。DESIGN、STATUS、作者指南和插件索引同步本决定。
+
 </spec-entry>

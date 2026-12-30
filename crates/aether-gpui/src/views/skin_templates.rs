@@ -89,6 +89,17 @@ impl Canvas<'_> {
                         block.bg(self.tokens.block).text_color(self.tokens.text)
                     }
                 };
+                let block = if let Some(s) = &g.style {
+                    super::skin_tree::style::Paint {
+                        tokens: self.tokens,
+                        scale: self.scale,
+                        navigation: None,
+                        inspector: None,
+                    }
+                    .apply(block, s)
+                } else {
+                    block
+                };
                 block
                     .children(g.children.iter().filter_map(|n| self.node(n, row, field)))
                     .into_any_element()

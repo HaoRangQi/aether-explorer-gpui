@@ -240,181 +240,33 @@ impl Explorer {
         let zoom = self.file_zoom_factor_for(pane_index);
         let compact = height < 136.;
         let media = crate::views::appearance::media_thumbnail_supported(&entry);
-        let pane_id = self.tab().panes[pane_index].id;
-        let item_id = format!("{pane_id}-{}", entry.key.0.stable_key());
-        let name_lines = if height < 200. { 1 } else { 2 };
-        let caption_padding = (8. * zoom).max(6.);
-        let name_height = theme::text_size((17. * zoom).max(17.));
-        let detail_height = theme::text_size((12. * zoom).max(12.));
-        let show_detail = !compact;
-        if directory && show_detail {
+        if directory && !compact {
             self.estimate_visible_folder(pane_index, entry_index, cx);
         }
-        let show_modified = !compact
-            && !media
-            && height >= 200.
-            && !matches!(entry.key.0, aether_core::Location::Snapshot(_));
-        let padding = ((if compact { 8. } else { 10. }) * zoom).max(6.);
-        let caption_content_height = f32::from(name_height) * name_lines as f32
-            + if show_detail {
-                (4. * zoom).max(4.) + f32::from(detail_height)
-            } else {
-                0.
-            }
-            + if show_modified {
-                (4. * zoom).max(4.) + f32::from(detail_height)
-            } else {
-                0.
-            };
-        let icon_size = (height - padding * 2. - 8. * zoom - caption_content_height)
-            .min(width - padding * 2.)
-            .max(24.);
-        let caption_height = caption_padding * 2.
-            + f32::from(name_height) * name_lines as f32
-            + if show_detail {
-                (4. * zoom).max(4.) + f32::from(detail_height)
-            } else {
-                0.
-            };
-        let opacity = file_content_opacity(&entry.display_name, selected);
         let panorama = self.shell() == Shell::Panorama;
-        let template_skin = self.appearance.skin.clone();
-        let template = template_skin
-            .templates
+        let skin = self.appearance.skin.clone();
+        let custom = self.skin_ui.file_template.clone();
+        let template = custom
             .as_ref()
-            .and_then(|t| t.grid.as_ref());
-        let body = if let Some(template) = template {
-            self.render_file_template(
-                pane_index,
-                &entry,
-                template,
-                Some(size(px(width), px(height))),
-                cx,
-            )
-        } else {
-            let tags = self.file_tag_marks(&entry.key.0, &format!("grid-{pane_id}"), zoom);
-            // 只调整卡片内部留白，外框仍由统一网格度量决定，保持勾选和框选命中区域。
-            let icon_size = if panorama && !compact {
-                (icon_size * 0.83).max(24.)
-            } else {
-                icon_size
-            };
-            let caption = crate::ui_test::probe(
-                format!("grid-caption-{item_id}"),
-                div()
-                    .w_full()
-                    .min_w_0()
-                    .flex_shrink_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px((4. * zoom).max(4.)))
-                    .when(panorama, |d| d.items_center().text_center())
-                    .when(media, |caption| {
-                        caption.h(px(caption_height)).p(px(caption_padding))
-                    })
-                    .child(
-                        div()
-                            .w_full()
-                            .text_size(theme::text_size((13. * zoom).max(13.)))
-                            .font_weight(theme::font_weight(FontWeight::SEMIBOLD))
-                            .line_height(name_height)
-                            .line_clamp(name_lines)
-                            .opacity(opacity)
-                            .child(entry.display_name.clone()),
-                    )
-                    .when(show_detail, |caption| {
-                        caption.child(
-                            div()
-                                .text_size(theme::text_size((10. * zoom).max(10.)))
-                                .line_height(detail_height)
-                                .text_color(theme::tokens().secondary)
-                                .truncate()
-                                .child(if entry.is_dir && entry.size_bytes.is_none() {
-                                    kind_label(&entry)
-                                } else {
-                                    format!(
-                                        "{} · {}",
-                                        kind_label(&entry),
-                                        format_entry_size(&entry)
-                                    )
-                                }),
-                        )
-                    })
-                    .when(show_modified, |caption| {
-                        caption.child(
-                            div()
-                                .text_size(theme::text_size((10. * zoom).max(10.)))
-                                .line_height(detail_height)
-                                .text_color(theme::tokens().secondary.opacity(0.8))
-                                .truncate()
-                                .child(format_date(entry.modified)),
-                        )
-                    }),
-            );
-            if media {
-                let image_height = (height - caption_height - 2.).max(24.);
-                div()
-                    .size_full()
-                    .flex()
-                    .flex_col()
-                    .child(crate::ui_test::probe(
-                        format!("grid-media-{item_id}"),
-                        div()
-                            .relative()
-                            .w_full()
-                            .h(px(image_height))
-                            .flex_shrink_0()
-                            .overflow_hidden()
-                            .opacity(opacity)
-                            .bg(color(ColorRole::SURFACE_CONTAINER_HIGH))
-                            .child(self.thumbnail_element_sized(
-                                &entry,
-                                width - 2.,
-                                image_height,
-                                ObjectFit::Cover,
-                                cx,
-                            ))
-                            .children(tags.map(|marks| {
-                                div().absolute().bottom(px(6.)).left(px(6.)).child(marks)
-                            })),
-                    ))
-                    .child(caption)
-                    .into_any_element()
-            } else {
-                div()
-                    .size_full()
-                    .flex()
-                    .flex_col()
-                    .when(panorama, |d| d.justify_center())
-                    .when(!panorama, |d| d.justify_between())
-                    .gap(px(if panorama { 5. * zoom } else { 8. * zoom }))
-                    .child(
-                        div()
-                            .relative()
-                            .w_full()
-                            .h(px(icon_size))
-                            .flex_shrink_0()
-                            .opacity(opacity)
-                            .flex()
-                            .items_start()
-                            .when(panorama, |d| d.justify_center())
-                            .child(crate::ui_test::probe(
-                                format!("grid-file-icon-{item_id}"),
-                                self.thumbnail_element(&entry, icon_size, cx),
-                            ))
-                            .children(tags.map(|marks| {
-                                div()
-                                    .absolute()
-                                    .left(px(0.))
-                                    .when(compact, |badge| badge.top(px(34.)))
-                                    .when(!compact, |badge| badge.bottom(px(-2.)))
-                                    .child(marks)
-                            })),
-                    )
-                    .child(caption)
-                    .into_any_element()
-            }
-        };
+            .or_else(|| skin.templates.as_ref().and_then(|t| t.grid.as_ref()))
+            .unwrap_or_else(|| {
+                aether_core::skin_plugins::default_package()
+                    .contributes
+                    .skin
+                    .templates
+                    .as_ref()
+                    .unwrap()
+                    .grid
+                    .as_ref()
+                    .unwrap()
+            });
+        let body = self.render_file_template(
+            pane_index,
+            &entry,
+            template,
+            Some(size(px(width), px(height))),
+            cx,
+        );
         let checkbox = self.settings.bool("listCheckboxes").then(|| {
             div()
                 .absolute()
@@ -483,7 +335,6 @@ impl Explorer {
             .h(px(height))
             .rounded(px(16.))
             .overflow_hidden()
-            .when(!media && template.is_none(), |card| card.p(px(padding)))
             .flex()
             .flex_col()
             .cursor_pointer()

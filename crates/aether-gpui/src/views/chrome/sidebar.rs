@@ -38,7 +38,7 @@ pub struct SidebarState {
     tree: tree::NavigationTree,
     tree_scroll: UniformListScrollHandle,
     scroll: ScrollHandle,
-    collection_scroll: [ScrollHandle; 3],
+    collection_scroll: [ScrollHandle; 6],
     collapsed: [bool; 6],
     category_expanded: [bool; 5],
     all_tags_open: bool,
@@ -605,24 +605,30 @@ impl Explorer {
             .when(self.wallpaper_glass_mode(), |d| {
                 d.child(self.glass_probe(crate::views::glass::integration::Slot::Sidebar, 0))
             })
-            .when(self.appearance.skin.ui.is_none(), |d| {
-                d.child(
-                    MaterialButton::new("settings")
-                        .variant(ButtonVariant::Tonal)
-                        .tone(ButtonTone::Neutral)
-                        .button_size(ButtonSize::Small)
-                        .shape(ButtonShape::Round)
-                        .icon(icon("tune"))
-                        .child(self.t("设置", "Settings"))
-                        .accessibility_label(self.t("设置", "Settings"))
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.page = Page::Settings;
-                            this.workspace_focus.focus(window, cx);
-                            cx.notify();
-                        }))
-                        .map(|element| crate::ui_test::probe("settings", element)),
-                )
-            })
+            .when(
+                !self
+                    .appearance
+                    .ui
+                    .has_action(aether_core::skin_plugins::ui::Action::Settings),
+                |d| {
+                    d.child(
+                        MaterialButton::new("settings")
+                            .variant(ButtonVariant::Tonal)
+                            .tone(ButtonTone::Neutral)
+                            .button_size(ButtonSize::Small)
+                            .shape(ButtonShape::Round)
+                            .icon(icon("tune"))
+                            .child(self.t("设置", "Settings"))
+                            .accessibility_label(self.t("设置", "Settings"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.page = Page::Settings;
+                                this.workspace_focus.focus(window, cx);
+                                cx.notify();
+                            }))
+                            .map(|element| crate::ui_test::probe("settings", element)),
+                    )
+                },
+            )
             .child(self.render_sidebar_sections(None, cx))
             .child(self.render_sidebar_storage(cx))
             .into_any_element()

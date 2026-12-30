@@ -34,7 +34,7 @@ mod shortcut_rules;
 pub mod shortcuts;
 pub(crate) mod skin;
 mod skin_templates;
-mod skin_tree;
+pub(crate) mod skin_tree;
 pub(crate) mod skin_trial;
 pub(crate) mod tabs;
 pub(crate) mod tasks;
@@ -66,7 +66,10 @@ impl Render for Explorer {
             self.first_render = false;
             crate::app::startup_trace("first frame rendered");
         }
-        self.resolve_composition(f32::from(window.viewport_size().width));
+        self.resolve_composition(
+            f32::from(window.viewport_size().width),
+            f32::from(window.viewport_size().height),
+        );
         self.update_window_effects(window, cx);
         self.prepare_glass(window, cx);
         if self.page != Page::Settings {

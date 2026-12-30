@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "full-window-protocol",
+  "type": "test",
+  "source": "target/p5-structures-protocol.log",
+  "summary": "通用画布、全部集合、文件视图、完整原版 JSON 和三结构样包的安装解析测试通过",
+  "verifier": "cargo test --locked --offline -p aether-skin"
+}

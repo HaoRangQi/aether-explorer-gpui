@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.canvas",
+  "name": "画布 · 无预制窗口框架",
+  "version": "1.0.0",
+  "contributes": {"skin": {
+    "layout": {"navigation": ["tabs", "sidebar"], "stack": false},
+    "geometry": {"panelRadius": 18, "rowRadius": 8, "toolbarRadius": 14, "previewRadius": 16, "sidebarWidth": 196, "gap": 12, "selectionMark": 3},
+    "ui": {
+      "canvas": true,
+      "state": {"drawer": false},
+      "styles": {
+        "control": {"height": 40, "padding": 10, "radius": 12, "background": "$block", "foreground": "$text", "align": "center", "justify": "center", "shrink": false},
+        "card": {"padding": 16, "radius": 20, "background": "$panel", "foreground": "$text", "border": 1, "borderColor": "$border"}
+      },
+      "components": {
+        "heading": {"type": "element", "layout": "row", "style": {"gap": 10, "align": "center"}, "children": [
+          {"type": "graphic", "symbol": "explore", "size": 24, "color": "$accent"},
+          {"type": "label", "text": "AETHER / CANVAS", "size": 13}
+        ]}
+      },
+      "wide": {"body": {"type": "element", "id": "surface", "layout": "stack",
+        "style": {"width": "fill", "height": "fill", "background": "$workspace"},
+        "children": [
+          {"type": "element", "layout": "column", "style": {"width": "fill", "height": "fill", "gap": 12, "padding": 12}, "children": [
+            {"type": "element", "id": "titlebar", "layout": "row", "style": {"height": 44, "gap": 8, "align": "center", "shrink": false}, "children": [
+              {"type": "element", "style": {"width": 76, "shrink": false}},
+              {"type": "use", "name": "heading"},
+              {"type": "element", "id": "window-grip", "dragWindow": true, "style": {"grow": 1, "height": 40}},
+              {"type": "element", "id": "toggle", "class": "control", "label": "切换工具抽屉",
+                "hover": {"background": "$selected", "foreground": "$selectedText"},
+                "pressed": {"opacity": 70}, "focused": {"border": 2, "borderColor": "$accent"},
+                "onClick": {"kind": "toggle", "state": "drawer"},
+                "onDoubleClick": {"kind": "set", "state": "drawer", "value": true},
+                "children": [{"type": "graphic", "symbol": "apps", "size": 20}]},
+              {"type": "element", "id": "settings", "class": "control", "label": "设置",
+                "onClick": {"kind": "command", "action": "settings"},
+                "children": [{"type": "graphic", "symbol": "tune", "size": 20}]}
+            ]},
+            {"type": "element", "layout": "row", "style": {"grow": 1, "gap": 12}, "children": [
+              {"type": "repeat", "source": "favorites", "width": 184, "gap": 6,
+                "template": {"type": "row", "gap": 10, "grow": true, "children": [
+                  {"type": "field", "bind": "icon", "size": 20}, {"type": "field", "bind": "title"}
+                ]}},
+              {"type": "element", "layout": "column", "style": {"grow": 1, "gap": 8}, "children": [
+                {"type": "slot", "name": "tabs"},
+                {"type": "element", "layout": "row", "style": {"gap": 4, "align": "center", "shrink": false}, "children": [
+                  {"type": "button", "action": "back"}, {"type": "slot", "name": "address"},
+                  {"type": "slot", "name": "search"}, {"type": "slot", "name": "more"}
+                ]},
+                {"type": "slot", "name": "files"},
+                {"type": "slot", "name": "status"}
+              ]}
+            ]}
+          ]},
+          {"type": "element", "id": "drawer", "when": "drawer", "class": "card", "layout": "column", "transition": true,
+            "style": {"absolute": true, "right": 16, "top": 68, "gap": 16, "shadow": "floating"},
+            "resize": {"axis": "horizontal", "edge": "leading", "initial": 360, "min": 260, "max": 480},
+            "onEscape": {"kind": "set", "state": "drawer", "value": false},
+            "children": [
+              {"type": "label", "text": "你的工作台，由 JSON 定义", "size": 20},
+              {"type": "label", "bind": "folder", "size": 13},
+              {"type": "element", "id": "quick-tools", "layout": "grid", "columns": 2, "style": {"gap": 10}, "children": [
+                {"type": "element", "id": "grid", "class": "control", "onClick": {"kind": "command", "action": "grid"}, "children": [{"type": "label", "text": "网格视图"}]},
+                {"type": "element", "id": "list", "class": "control", "onClick": {"kind": "command", "action": "list"}, "children": [{"type": "label", "text": "列表视图"}]},
+                {"type": "element", "id": "new-tab", "class": "control", "onClick": {"kind": "command", "action": "newTab"}, "children": [{"type": "label", "text": "新建标签"}]},
+                {"type": "element", "id": "close", "class": "control", "onClick": {"kind": "set", "state": "drawer", "value": false}, "children": [{"type": "label", "text": "关闭工具"}]}
+              ]}
+            ]}
+        ]
+      }}
+    }
+  }}
+}

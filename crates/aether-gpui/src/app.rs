@@ -116,6 +116,7 @@ pub struct Explorer {
     pub settings: Settings,
     pub(crate) appearance: crate::views::skin::Appearance,
     pub(crate) skin_trial: Option<crate::views::skin_trial::SkinTrial>,
+    pub(crate) skin_ui: crate::views::skin_tree::state::State,
     pub(crate) file_icons: crate::views::appearance::file_icons::FileIconSet,
     pub settings_section: usize,
     pub(crate) settings_search: crate::views::settings::search::SettingsSearch,
@@ -390,6 +391,7 @@ impl Explorer {
             // 继承快照从首帧参与布局；bootstrap 仍共用主题与资产消费入口。
             settings: initial_settings.clone().unwrap_or_default(),
             skin_trial: None,
+            skin_ui: Default::default(),
             appearance: crate::views::skin::Appearance::new(
                 &initial_settings.clone().unwrap_or_default(),
             ),

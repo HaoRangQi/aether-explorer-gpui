@@ -1,0 +1,810 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.arc",
+  "name": "弧线 · Arc 式工作台",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {
+        "navigation": [
+          "tabs",
+          "sidebar"
+        ],
+        "stack": false
+      },
+      "ui": {
+        "canvas": true,
+        "state": {
+          "tools": false
+        },
+        "styles": {
+          "rail": {
+            "background": "$navigation",
+            "foreground": "$navigationText",
+            "padding": 16,
+            "gap": 12,
+            "shrink": false
+          }
+        },
+        "wide": {
+          "body": {
+            "type": "element",
+            "layout": "stack",
+            "style": {
+              "width": "fill",
+              "height": "fill"
+            },
+            "children": [
+              {
+                "type": "element",
+                "layout": "row",
+                "style": {
+                  "width": "fill",
+                  "height": "fill",
+                  "padding": 8,
+                  "gap": 8
+                },
+                "children": [
+                  {
+                    "type": "element",
+                    "id": "arc-rail",
+                    "layout": "column",
+                    "style": {
+                      "width": 252,
+                      "height": "fill"
+                    },
+                    "children": [
+                      {
+                        "type": "element",
+                        "layout": "row",
+                        "style": {
+                          "height": 58,
+                          "paddingLeft": 72,
+                          "align": "center",
+                          "shrink": false
+                        },
+                        "children": [
+                          {
+                            "type": "label",
+                            "text": "弧线",
+                            "size": 22
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "id": "arc-navigation",
+                        "layout": "column",
+                        "style": {
+                          "grow": 1,
+                          "overflow": "scrollY",
+                          "gap": 12
+                        },
+                        "children": [
+                          {
+                            "type": "element",
+                            "layout": "column",
+                            "style": {
+                              "height": 164,
+                              "shrink": false,
+                              "gap": 8
+                            },
+                            "children": [
+                              {
+                                "type": "element",
+                                "layout": "row",
+                                "style": {
+                                  "align": "center"
+                                },
+                                "children": [
+                                  {
+                                    "type": "label",
+                                    "text": "工作空间",
+                                    "size": 11
+                                  },
+                                  {
+                                    "type": "element",
+                                    "layout": "column",
+                                    "style": {
+                                      "grow": 1
+                                    },
+                                    "children": []
+                                  },
+                                  {
+                                    "type": "button",
+                                    "action": "newTab",
+                                    "style": "icon"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "repeat",
+                                "source": "tabs",
+                                "width": 220,
+                                "axis": "column",
+                                "gap": 4,
+                                "template": {
+                                  "type": "row",
+                                  "gap": 8,
+                                  "grow": true,
+                                  "children": [
+                                    {
+                                      "type": "field",
+                                      "bind": "icon"
+                                    },
+                                    {
+                                      "type": "field",
+                                      "bind": "title"
+                                    },
+                                    {
+                                      "type": "field",
+                                      "bind": "close"
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "layout": "column",
+                            "style": {
+                              "height": 180,
+                              "shrink": false,
+                              "gap": 6
+                            },
+                            "children": [
+                              {
+                                "type": "label",
+                                "text": "个人收藏",
+                                "size": 11
+                              },
+                              {
+                                "type": "repeat",
+                                "source": "favorites",
+                                "width": 220,
+                                "axis": "column",
+                                "gap": 4,
+                                "template": {
+                                  "type": "row",
+                                  "gap": 8,
+                                  "grow": true,
+                                  "children": [
+                                    {
+                                      "type": "field",
+                                      "bind": "icon"
+                                    },
+                                    {
+                                      "type": "field",
+                                      "bind": "title"
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "layout": "column",
+                            "style": {
+                              "height": 130,
+                              "shrink": false,
+                              "gap": 6
+                            },
+                            "children": [
+                              {
+                                "type": "label",
+                                "text": "设备",
+                                "size": 11
+                              },
+                              {
+                                "type": "repeat",
+                                "source": "devices",
+                                "width": 220,
+                                "axis": "column",
+                                "gap": 4,
+                                "template": {
+                                  "type": "row",
+                                  "gap": 8,
+                                  "grow": true,
+                                  "children": [
+                                    {
+                                      "type": "field",
+                                      "bind": "icon"
+                                    },
+                                    {
+                                      "type": "field",
+                                      "bind": "title"
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "layout": "column",
+                            "style": {
+                              "height": 110,
+                              "shrink": false,
+                              "gap": 6
+                            },
+                            "children": [
+                              {
+                                "type": "label",
+                                "text": "标签",
+                                "size": 11
+                              },
+                              {
+                                "type": "repeat",
+                                "source": "tags",
+                                "width": 220,
+                                "axis": "column",
+                                "gap": 4,
+                                "template": {
+                                  "type": "row",
+                                  "gap": 8,
+                                  "grow": true,
+                                  "children": [
+                                    {
+                                      "type": "field",
+                                      "bind": "icon"
+                                    },
+                                    {
+                                      "type": "field",
+                                      "bind": "title"
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "layout": "row",
+                        "style": {
+                          "align": "center",
+                          "gap": 8
+                        },
+                        "children": [
+                          {
+                            "type": "button",
+                            "action": "preview",
+                            "style": "icon"
+                          },
+                          {
+                            "type": "element",
+                            "id": "open-tools",
+                            "layout": "row",
+                            "style": {
+                              "grow": 1,
+                              "padding": 10,
+                              "radius": 12,
+                              "background": "$block"
+                            },
+                            "children": [
+                              {
+                                "type": "label",
+                                "text": "工具抽屉",
+                                "size": 11
+                              }
+                            ],
+                            "onClick": {
+                              "kind": "toggle",
+                              "state": "tools"
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "class": "rail"
+                  },
+                  {
+                    "type": "element",
+                    "id": "arc-workspace",
+                    "layout": "column",
+                    "style": {
+                      "grow": 1,
+                      "gap": 8,
+                      "padding": 8
+                    },
+                    "children": [
+                      {
+                        "type": "element",
+                        "id": "design-titlebar",
+                        "layout": "row",
+                        "style": {
+                          "height": 56,
+                          "paddingLeft": 80,
+                          "paddingRight": 12,
+                          "gap": 8,
+                          "align": "center",
+                          "shrink": false
+                        },
+                        "children": [
+                          {
+                            "type": "slot",
+                            "name": "windowControls"
+                          },
+                          {
+                            "type": "label",
+                            "text": "AETHER / FOCUS",
+                            "size": 17
+                          },
+                          {
+                            "type": "element",
+                            "layout": "column",
+                            "style": {
+                              "grow": 1
+                            },
+                            "children": []
+                          },
+                          {
+                            "type": "slot",
+                            "name": "tabMenu"
+                          },
+                          {
+                            "type": "button",
+                            "action": "settings",
+                            "style": "icon"
+                          }
+                        ],
+                        "dragWindow": true
+                      },
+                      {
+                        "type": "element",
+                        "layout": "row",
+                        "style": {
+                          "height": 48,
+                          "align": "center",
+                          "gap": 4,
+                          "shrink": false
+                        },
+                        "children": [
+                          {
+                            "type": "button",
+                            "action": "back",
+                            "style": "icon"
+                          },
+                          {
+                            "type": "button",
+                            "action": "forward",
+                            "style": "icon"
+                          },
+                          {
+                            "type": "slot",
+                            "name": "address"
+                          },
+                          {
+                            "type": "slot",
+                            "name": "search"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "layout": "row",
+                        "style": {
+                          "grow": 1
+                        },
+                        "children": [
+                          {
+                            "type": "element",
+                            "layout": "column",
+                            "style": {
+                              "grow": 1,
+                              "radius": 20,
+                              "background": "$panel",
+                              "overflow": "hidden"
+                            },
+                            "children": [
+                              {
+                                "type": "slot",
+                                "name": "files"
+                              },
+                              {
+                                "type": "slot",
+                                "name": "status"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "slot",
+                            "name": "preview"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "id": "arc-tools",
+                "layout": "column",
+                "style": {
+                  "absolute": true,
+                  "right": 24,
+                  "top": 88,
+                  "width": 320,
+                  "padding": 20,
+                  "gap": 12,
+                  "radius": 20,
+                  "background": "$panel",
+                  "shadow": "floating"
+                },
+                "children": [
+                  {
+                    "type": "label",
+                    "text": "切换视角",
+                    "size": 20
+                  },
+                  {
+                    "type": "button",
+                    "action": "list",
+                    "style": "text"
+                  },
+                  {
+                    "type": "button",
+                    "action": "grid",
+                    "style": "text"
+                  },
+                  {
+                    "type": "button",
+                    "action": "columns",
+                    "style": "text"
+                  },
+                  {
+                    "type": "button",
+                    "action": "dualPane",
+                    "style": "text"
+                  },
+                  {
+                    "type": "element",
+                    "id": "arc-close-tools",
+                    "style": {
+                      "padding": 10,
+                      "radius": 12,
+                      "background": "$block"
+                    },
+                    "onClick": {
+                      "kind": "set",
+                      "state": "tools",
+                      "value": false
+                    },
+                    "children": [
+                      {
+                        "type": "label",
+                        "text": "收起工具"
+                      }
+                    ]
+                  }
+                ],
+                "when": "tools",
+                "onEscape": {
+                  "kind": "set",
+                  "state": "tools",
+                  "value": false
+                },
+                "transition": true
+              }
+            ]
+          }
+        }
+      },
+      "templates": {
+        "tab": {
+          "type": "row",
+          "gap": 8,
+          "grow": true,
+          "children": [
+            {
+              "type": "field",
+              "bind": "group"
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "title"
+            },
+            {
+              "type": "field",
+              "bind": "close"
+            }
+          ]
+        },
+        "listName": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "tags"
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            }
+          ]
+        },
+        "grid": {
+          "type": "column",
+          "gap": 10,
+          "padding": 8,
+          "grow": true,
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "detail"
+            }
+          ]
+        }
+      },
+      "views": {
+        "tree": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "tags"
+            }
+          ]
+        },
+        "columns": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "name"
+            }
+          ]
+        },
+        "empty": {
+          "type": "column",
+          "gap": 12,
+          "padding": 16,
+          "align": "center",
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon",
+              "size": 44
+            },
+            {
+              "type": "field",
+              "bind": "title",
+              "size": 18
+            },
+            {
+              "type": "field",
+              "bind": "detail",
+              "size": 13
+            }
+          ]
+        },
+        "loading": {
+          "type": "column",
+          "gap": 12,
+          "padding": 16,
+          "align": "center",
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon",
+              "size": 44
+            },
+            {
+              "type": "field",
+              "bind": "title",
+              "size": 18
+            }
+          ]
+        },
+        "error": {
+          "type": "column",
+          "gap": 12,
+          "padding": 16,
+          "align": "center",
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon",
+              "size": 44
+            },
+            {
+              "type": "field",
+              "bind": "title",
+              "size": 18
+            },
+            {
+              "type": "field",
+              "bind": "detail",
+              "size": 13
+            }
+          ]
+        },
+        "row": {
+          "type": "row",
+          "grow": true,
+          "style": {
+            "height": "fill"
+          },
+          "children": [
+            {
+              "type": "field",
+              "bind": "checkbox"
+            },
+            {
+              "type": "field",
+              "bind": "columns"
+            }
+          ]
+        },
+        "header": {
+          "type": "row",
+          "grow": true,
+          "style": {
+            "height": "fill"
+          },
+          "children": [
+            {
+              "type": "field",
+              "bind": "checkbox"
+            },
+            {
+              "type": "field",
+              "bind": "columns"
+            }
+          ]
+        },
+        "heading": {
+          "type": "row",
+          "gap": 4,
+          "children": [
+            {
+              "type": "field",
+              "bind": "title"
+            },
+            {
+              "type": "field",
+              "bind": "sort"
+            }
+          ]
+        },
+        "cell": {
+          "type": "row",
+          "grow": true,
+          "children": [
+            {
+              "type": "field",
+              "bind": "value"
+            }
+          ]
+        },
+        "preview": {
+          "type": "column",
+          "gap": 12,
+          "children": [
+            {
+              "type": "field",
+              "bind": "hero"
+            },
+            {
+              "type": "field",
+              "bind": "kind"
+            },
+            {
+              "type": "field",
+              "bind": "metadata"
+            },
+            {
+              "type": "field",
+              "bind": "actions"
+            }
+          ]
+        },
+        "detail": {
+          "type": "row",
+          "gap": 6,
+          "children": [
+            {
+              "type": "row",
+              "style": {
+                "width": 60,
+                "shrink": false,
+                "foreground": "$muted"
+              },
+              "children": [
+                {
+                  "type": "field",
+                  "bind": "title"
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "grow": true,
+              "children": [
+                {
+                  "type": "field",
+                  "bind": "value"
+                }
+              ]
+            },
+            {
+              "type": "field",
+              "bind": "copy"
+            }
+          ]
+        },
+        "metrics": {
+          "rowHeight": 44,
+          "headerHeight": 40,
+          "gridWidth": 160,
+          "gridHeight": 184,
+          "columnHeight": 40
+        }
+      },
+      "geometry": {
+        "panelRadius": 20,
+        "rowRadius": 8,
+        "toolbarRadius": 14,
+        "previewRadius": 16,
+        "sidebarWidth": 216,
+        "gap": 12,
+        "selectionMark": 3
+      },
+      "light": {
+        "seed": "#B5D7C4",
+        "selected": "#D2E7DB",
+        "ink": "#183D2C",
+        "navigation": {
+          "background": "#E8F0EB",
+          "ink": "#233B2F",
+          "muted": "#4F6358"
+        }
+      },
+      "dark": {
+        "seed": "#315541",
+        "selected": "#294E3B",
+        "ink": "#ECF5EE",
+        "navigation": {
+          "background": "#19291F",
+          "ink": "#E8F2EA",
+          "muted": "#ABC1B1"
+        }
+      }
+    }
+  }
+}

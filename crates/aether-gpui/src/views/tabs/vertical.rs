@@ -200,13 +200,15 @@ impl Explorer {
             "vertical-tabs",
             div()
                 .when(self.stacked_nav(), |d| d.h_full())
-                .w(px(if self.stacked_nav() || self.composed() {
-                    f32::from(self.geometry().sidebar_width)
-                } else if compact {
-                    88.
-                } else {
-                    self.settings.number("verticalTabsWidth") as f32
-                }))
+                .w(px(
+                    if self.stacked_nav() || (self.fixed_tabs() && self.composed()) {
+                        f32::from(self.geometry().sidebar_width)
+                    } else if compact {
+                        88.
+                    } else {
+                        self.settings.number("verticalTabsWidth") as f32
+                    },
+                ))
                 .flex_shrink_0()
                 .flex()
                 .flex_col()

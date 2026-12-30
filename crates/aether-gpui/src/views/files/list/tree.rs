@@ -130,6 +130,14 @@ impl Explorer {
                 .iter()
                 .map(|&c| self.render_list_cell(index, &entry, c, depth, cx)),
         );
+        let fields = self.file_frame(
+            index,
+            Some(&entry.key.0.stable_key()),
+            cells,
+            self.settings.bool("listCheckboxes"),
+            false,
+            focused,
+        );
         // 子行不注册勾选、起拖、外部载荷或根行命中。落点不交给外层的当前目录。
         let row = div()
             .id(id.clone())
@@ -187,7 +195,7 @@ impl Explorer {
                     this.activate_entry(index, entry.clone(), window, cx);
                 }
             }))
-            .children(cells);
+            .child(fields);
         crate::ui_test::probe(
             id.clone(),
             MaterialTooltip::plain(

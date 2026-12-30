@@ -1,0 +1,610 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.finder",
+  "name": "镜湾 · 访达式工作台",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {
+        "navigation": [
+          "tabs",
+          "sidebar"
+        ],
+        "stack": false
+      },
+      "ui": {
+        "canvas": true,
+        "wide": {
+          "body": {
+            "type": "element",
+            "layout": "column",
+            "style": {
+              "width": "fill",
+              "height": "fill",
+              "background": "$workspace"
+            },
+            "children": [
+              {
+                "type": "element",
+                "id": "design-titlebar",
+                "layout": "row",
+                "style": {
+                  "height": 56,
+                  "paddingLeft": 80,
+                  "paddingRight": 12,
+                  "gap": 8,
+                  "align": "center",
+                  "shrink": false
+                },
+                "children": [
+                  {
+                    "type": "slot",
+                    "name": "windowControls"
+                  },
+                  {
+                    "type": "label",
+                    "text": "Aether · 镜湾",
+                    "size": 17
+                  },
+                  {
+                    "type": "element",
+                    "layout": "column",
+                    "style": {
+                      "grow": 1
+                    },
+                    "children": []
+                  },
+                  {
+                    "type": "slot",
+                    "name": "tabMenu"
+                  },
+                  {
+                    "type": "button",
+                    "action": "settings",
+                    "style": "icon"
+                  }
+                ],
+                "dragWindow": true
+              },
+              {
+                "type": "element",
+                "layout": "row",
+                "style": {
+                  "height": 48,
+                  "align": "center",
+                  "paddingLeft": 12,
+                  "paddingRight": 12,
+                  "gap": 8,
+                  "background": "$panel",
+                  "shrink": false
+                },
+                "children": [
+                  {
+                    "type": "button",
+                    "action": "back",
+                    "style": "icon"
+                  },
+                  {
+                    "type": "button",
+                    "action": "forward",
+                    "style": "icon"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "address"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "views"
+                  },
+                  {
+                    "type": "button",
+                    "action": "preview",
+                    "style": "icon"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "search"
+                  },
+                  {
+                    "type": "slot",
+                    "name": "more"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "layout": "row",
+                "style": {
+                  "height": 44,
+                  "align": "center",
+                  "paddingLeft": 228,
+                  "background": "$block",
+                  "shrink": false
+                },
+                "children": [
+                  {
+                    "type": "slot",
+                    "name": "tabs"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "layout": "row",
+                "style": {
+                  "grow": 1
+                },
+                "children": [
+                  {
+                    "type": "element",
+                    "id": "finder-rail",
+                    "layout": "column",
+                    "style": {
+                      "width": 228,
+                      "padding": 12,
+                      "gap": 16,
+                      "background": "$navigation",
+                      "foreground": "$navigationText",
+                      "shrink": false,
+                      "overflow": "scrollY"
+                    },
+                    "children": [
+                      {
+                        "type": "element",
+                        "layout": "column",
+                        "style": {
+                          "height": 220,
+                          "shrink": false,
+                          "gap": 6
+                        },
+                        "children": [
+                          {
+                            "type": "label",
+                            "text": "个人收藏",
+                            "size": 11
+                          },
+                          {
+                            "type": "repeat",
+                            "source": "favorites",
+                            "width": 204,
+                            "axis": "column",
+                            "gap": 4,
+                            "template": {
+                              "type": "row",
+                              "gap": 8,
+                              "grow": true,
+                              "children": [
+                                {
+                                  "type": "field",
+                                  "bind": "icon"
+                                },
+                                {
+                                  "type": "field",
+                                  "bind": "title"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "layout": "column",
+                        "style": {
+                          "height": 144,
+                          "shrink": false,
+                          "gap": 6
+                        },
+                        "children": [
+                          {
+                            "type": "label",
+                            "text": "位置与设备",
+                            "size": 11
+                          },
+                          {
+                            "type": "repeat",
+                            "source": "devices",
+                            "width": 204,
+                            "axis": "column",
+                            "gap": 4,
+                            "template": {
+                              "type": "row",
+                              "gap": 8,
+                              "grow": true,
+                              "children": [
+                                {
+                                  "type": "field",
+                                  "bind": "icon"
+                                },
+                                {
+                                  "type": "field",
+                                  "bind": "title"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "layout": "column",
+                        "style": {
+                          "height": 140,
+                          "shrink": false,
+                          "gap": 6
+                        },
+                        "children": [
+                          {
+                            "type": "label",
+                            "text": "标签",
+                            "size": 11
+                          },
+                          {
+                            "type": "repeat",
+                            "source": "tags",
+                            "width": 204,
+                            "axis": "column",
+                            "gap": 4,
+                            "template": {
+                              "type": "row",
+                              "gap": 8,
+                              "grow": true,
+                              "children": [
+                                {
+                                  "type": "field",
+                                  "bind": "icon"
+                                },
+                                {
+                                  "type": "field",
+                                  "bind": "title"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "layout": "column",
+                    "style": {
+                      "grow": 1,
+                      "background": "$panel"
+                    },
+                    "children": [
+                      {
+                        "type": "slot",
+                        "name": "files"
+                      },
+                      {
+                        "type": "slot",
+                        "name": "status"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "slot",
+                    "name": "preview"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "templates": {
+        "tab": {
+          "type": "row",
+          "gap": 8,
+          "grow": true,
+          "children": [
+            {
+              "type": "field",
+              "bind": "group"
+            },
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "title"
+            },
+            {
+              "type": "field",
+              "bind": "close"
+            }
+          ]
+        },
+        "listName": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "tags"
+            }
+          ]
+        },
+        "grid": {
+          "type": "column",
+          "gap": 8,
+          "grow": true,
+          "align": "center",
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "detail"
+            }
+          ]
+        }
+      },
+      "views": {
+        "tree": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "name"
+            },
+            {
+              "type": "field",
+              "bind": "tags"
+            }
+          ]
+        },
+        "columns": {
+          "type": "row",
+          "gap": 8,
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon"
+            },
+            {
+              "type": "field",
+              "bind": "name"
+            }
+          ]
+        },
+        "empty": {
+          "type": "column",
+          "gap": 12,
+          "padding": 16,
+          "align": "center",
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon",
+              "size": 44
+            },
+            {
+              "type": "field",
+              "bind": "title",
+              "size": 18
+            },
+            {
+              "type": "field",
+              "bind": "detail",
+              "size": 13
+            }
+          ]
+        },
+        "loading": {
+          "type": "column",
+          "gap": 12,
+          "padding": 16,
+          "align": "center",
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon",
+              "size": 44
+            },
+            {
+              "type": "field",
+              "bind": "title",
+              "size": 18
+            }
+          ]
+        },
+        "error": {
+          "type": "column",
+          "gap": 12,
+          "padding": 16,
+          "align": "center",
+          "children": [
+            {
+              "type": "field",
+              "bind": "icon",
+              "size": 44
+            },
+            {
+              "type": "field",
+              "bind": "title",
+              "size": 18
+            },
+            {
+              "type": "field",
+              "bind": "detail",
+              "size": 13
+            }
+          ]
+        },
+        "row": {
+          "type": "row",
+          "grow": true,
+          "style": {
+            "height": "fill"
+          },
+          "children": [
+            {
+              "type": "field",
+              "bind": "checkbox"
+            },
+            {
+              "type": "field",
+              "bind": "columns"
+            }
+          ]
+        },
+        "header": {
+          "type": "row",
+          "grow": true,
+          "style": {
+            "height": "fill"
+          },
+          "children": [
+            {
+              "type": "field",
+              "bind": "checkbox"
+            },
+            {
+              "type": "field",
+              "bind": "columns"
+            }
+          ]
+        },
+        "heading": {
+          "type": "row",
+          "gap": 4,
+          "children": [
+            {
+              "type": "field",
+              "bind": "title"
+            },
+            {
+              "type": "field",
+              "bind": "sort"
+            }
+          ]
+        },
+        "cell": {
+          "type": "row",
+          "grow": true,
+          "children": [
+            {
+              "type": "field",
+              "bind": "value"
+            }
+          ]
+        },
+        "preview": {
+          "type": "column",
+          "gap": 12,
+          "children": [
+            {
+              "type": "field",
+              "bind": "hero"
+            },
+            {
+              "type": "field",
+              "bind": "kind"
+            },
+            {
+              "type": "field",
+              "bind": "metadata"
+            },
+            {
+              "type": "field",
+              "bind": "actions"
+            }
+          ]
+        },
+        "detail": {
+          "type": "row",
+          "gap": 6,
+          "children": [
+            {
+              "type": "row",
+              "style": {
+                "width": 60,
+                "shrink": false,
+                "foreground": "$muted"
+              },
+              "children": [
+                {
+                  "type": "field",
+                  "bind": "title"
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "grow": true,
+              "children": [
+                {
+                  "type": "field",
+                  "bind": "value"
+                }
+              ]
+            },
+            {
+              "type": "field",
+              "bind": "copy"
+            }
+          ]
+        },
+        "metrics": {
+          "rowHeight": 40,
+          "headerHeight": 36,
+          "gridWidth": 144,
+          "gridHeight": 164,
+          "columnHeight": 36
+        }
+      },
+      "geometry": {
+        "panelRadius": 20,
+        "rowRadius": 8,
+        "toolbarRadius": 14,
+        "previewRadius": 16,
+        "sidebarWidth": 216,
+        "gap": 12,
+        "selectionMark": 3
+      },
+      "light": {
+        "seed": "#B9D3ED",
+        "selected": "#D8E7FA",
+        "ink": "#18334F",
+        "navigation": {
+          "background": "#EAF0F6",
+          "ink": "#24394D",
+          "muted": "#506477"
+        }
+      },
+      "dark": {
+        "seed": "#344F6C",
+        "selected": "#284461",
+        "ink": "#EAF2FA",
+        "navigation": {
+          "background": "#1B2734",
+          "ink": "#E4ECF4",
+          "muted": "#AFBECD"
+        }
+      }
+    }
+  }
+}

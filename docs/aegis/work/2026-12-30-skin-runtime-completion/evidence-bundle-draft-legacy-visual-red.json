@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "legacy-visual-red",
+  "type": "test",
+  "source": "target/p5-completion-final/skins.json",
+  "summary": "旧宽窗搜索断言及实际 Transfer 截图暴露兼容投影缺陷；保留旧宽窗合同，Transfer 显式 70dp 列与原生几何断言",
+  "verifier": "原生真实场景和截图检查，未以弱化断言放行"
+}

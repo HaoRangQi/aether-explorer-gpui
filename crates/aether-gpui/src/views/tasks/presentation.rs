@@ -1,7 +1,7 @@
 use crate::{i18n::Language, state::projection::format_size};
 use aether_core::{TaskState, transfer::TaskSnapshot};
 
-pub(super) fn visible_tasks(tasks: Vec<TaskSnapshot>) -> Vec<TaskSnapshot> {
+pub(crate) fn visible_tasks(tasks: Vec<TaskSnapshot>) -> Vec<TaskSnapshot> {
     let (mut active, mut finished): (Vec<_>, Vec<_>) = tasks
         .into_iter()
         .partition(|task| !task.state.is_terminal());

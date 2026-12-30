@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "从空白画布定义完整 UI、数据项与局部交互；原版与第三方使用相同协议和渲染，完成其余 P5 并统一交付。",
+  "goal": "从空白画布定义完整 UI、数据项与局部交互；原版与第三方使用相同协议和渲染，完成其余 P5 并统一交付。",
+  "successEvidence": ["同一二进制中原版与编译后随机 ID 副本的几何/操作等权", "三类外部结构的宽窄明暗、安装和冷启动", "协议/GPUI/Core/CLI/Python/Clippy 回归及普通 arm64 ZIP 解压验证"],
+  "stopCondition": "Stop when success evidence is satisfied or a blocker/risk requires pause.",
+  "nonGoals": ["Windows 实机", "远程发布和推送", "操作用户已有预览", "恢复历史 provider 会话"],
+  "scope": "aether-skin 原语/样式/状态/集合/视图协议，GPUI 原生运行时和文件容器接入，默认与旧包迁移、三种结构样包、原生验收与隔离包。",
+  "changeKinds": [
+    "architecture"
+  ],
+  "riskHints": ["虚拟化身份与旧包几何", "局部焦点和原命令的事件路由", "不复制业务状态 owner"]
+}

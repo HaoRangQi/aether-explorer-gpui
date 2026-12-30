@@ -153,7 +153,7 @@ impl Explorer {
                         row,
                     )
                 }
-                Field::Title | Field::Close | Field::Group => return None,
+                _ => return None,
             })
         });
         div()

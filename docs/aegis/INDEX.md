@@ -925,3 +925,25 @@
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/gate-input-pack.json | 2026-12-30-skin-navigation-collections gate input pack |
 | 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-navigation-collections/proof-bundle.md | 2026-12-30-skin-navigation-collections proof bundle |
 | 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-navigation-collections/evidence-bundle-draft-docs.json | 2026-12-30-skin-navigation-collections evidence docs |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-runtime-completion/10-intent.md | P5 独立 UI 运行时完整迁移 intent |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-runtime-completion/20-checkpoint.md | P5 独立 UI 运行时完整迁移 checkpoint |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-runtime-completion/90-evidence.md | P5 独立 UI 运行时完整迁移 evidence |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-runtime-completion/99-reflection.md | P5 独立 UI 运行时完整迁移 reflection |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/task-intent-draft.json | P5 独立 UI 运行时完整迁移 task intent draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/baseline-read-set-hint.json | P5 独立 UI 运行时完整迁移 baseline read-set hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/impact-statement-draft.json | P5 独立 UI 运行时完整迁移 impact statement draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/todo-checkpoint-draft.json | P5 独立 UI 运行时完整迁移 todo checkpoint draft |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/drift-check-draft.json | P5 独立 UI 运行时完整迁移 drift check draft |
+| 2026-12-30 | plan | docs/aegis/plans/2026-12-30-skin-runtime-completion.md | P5 独立 UI 运行时完整迁移 |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/resume-state-hint.json | 2026-12-30-skin-runtime-completion resume state hint |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-full-window-protocol.json | 2026-12-30-skin-runtime-completion evidence full-window-protocol |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-resize-focus-red.json | 2026-12-30-skin-runtime-completion evidence resize-focus-red |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-visual-regression-red.json | 2026-12-30-skin-runtime-completion evidence visual-regression-red |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-sample-tone-red.json | 2026-12-30-skin-runtime-completion evidence sample-tone-red |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-tab-axis-red.json | 2026-12-30-skin-runtime-completion evidence tab-axis-red |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-legacy-visual-red.json | 2026-12-30-skin-runtime-completion evidence legacy-visual-red |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-final-rust.json | 2026-12-30-skin-runtime-completion evidence final-rust |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-final-package.json | 2026-12-30-skin-runtime-completion evidence final-package |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/evidence-bundle-draft-final-native.json | 2026-12-30-skin-runtime-completion evidence final-native |
+| 2026-12-30 | artifact | docs/aegis/work/2026-12-30-skin-runtime-completion/gate-input-pack.json | 2026-12-30-skin-runtime-completion gate input pack |
+| 2026-12-30 | work | docs/aegis/work/2026-12-30-skin-runtime-completion/proof-bundle.md | 2026-12-30-skin-runtime-completion proof bundle |

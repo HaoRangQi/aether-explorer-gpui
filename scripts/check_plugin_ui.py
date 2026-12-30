@@ -37,6 +37,14 @@ SKIN_CHECKS = {
                     "item-live-edit-invalid-and-cancel",
                     "navigation-collections-layout-and-events",
                     "navigation-collections-live-edit-tags-and-recovery",
+                    "canvas-native-layout-local-state-and-commands",
+                    "canvas-settings-theme-live-edit-and-recovery",
+                    "runtime-collections-tabs-tree-history-tasks-and-virtual-files",
+                    "file-surfaces-row-heading-tree-columns-grid-preview",
+                    "file-surfaces-empty-loading-error-retry-and-cancel",
+                    "original-random-copy-equal-geometry-wide-compact-light-dark-and-tabs",
+                    "original-copy-native-tabs-search-history-settings-and-selection",
+                    "three-external-structures-one-binary-native-wide-dark-and-compact",
                     "external-apply-preserves-browser", "tree-native-actions-and-selection",
                     "tree-responsive-reflow", "tree-live-edit-and-recovery", "tree-settings-and-install",
                     "panorama-mixed-selection-and-clear", "panorama-grid-and-search", "scene-device-and-tag-drawers",
@@ -45,6 +53,7 @@ SKIN_CHECKS = {
                     "external-layout-update-and-fallback", "five-skins-on-first-launch",
                     "skin-manager-apply-restore-reinstall", "save-and-apply-appearance"),
     "skin-scenes-reload": ("external-composition-persists", "tree-package-persists", "item-package-persists", "collection-package-persists",
+                           "original-copy-and-three-structures-persist",
                            "workset-cold-start", "workset-open-and-remove", "appearance-restart-and-remove"),
     "skins": ("external-json-install-does-not-switch",
               "external-default-clone-and-sidebar-preserve-browser",
@@ -191,9 +200,16 @@ def smoke(root, profile, scenario, label=None):
                 images = ("external-wide", "external-compact", "external-revised", "external-installed",
                           "items-default-list", "items-default-grid", "items-list", "items-grid", "items-dark", "items-revised",
                           "collections-wide", "collections-revised", "collections-empty", "collections-dark", "collections-compact",
+                          "canvas-wide", "canvas-drawer", "canvas-dark", "canvas-revised",
+                          "workspace-collections", "workspace-history-and-completed-task",
+                          "surfaces-list-preview", "surfaces-tree", "surfaces-columns", "surfaces-grid", "surfaces-empty", "surfaces-loading", "surfaces-error",
                           "tree-wide", "tree-unselected", "tree-compact", "tree-revised", "tree-installed",
                           "qingyu", "qingyu-multi", "yehang", "yehang-tabs", "zhuxu", "zhuxu-compact", "scene-picker", "workset-save", "workset-named", "workset-mirrored",
                           "skin-manager", "appearance-preset")
+                images += tuple(f"original-{kind}-{size}" for kind in ("json", "copy")
+                                for size in ("wide", "dark", "compact", "compact-dark"))
+                images += tuple(f"style-{style}-{size}" for style in ("arc", "finder", "explorer")
+                                for size in ("wide", "dark", "compact"))
             if scenario == "skins":
                 images = SKIN_IMAGES
         if scenario == "plugin-directory":
@@ -250,8 +266,10 @@ def check_skin_boundaries():
 def skins(root, directory):
     fixtures = root / "skins"
     fixtures.mkdir()
-    for name in ("mulan", "clone"):
-        shutil.copy2(directory / f"{name}.json", fixtures / f"{name}.json")
+    shutil.copy2(directory / "mulan.json", fixtures / "mulan.json")
+    clone = json.loads((ROOT / "plugins/skins/default.json").read_text())
+    clone.update(id="new.clone", name="原版外部镜像")
+    (fixtures / "clone.json").write_text(json.dumps(clone, ensure_ascii=False))
     # 宿主已编译：模拟第三方只改包数据，不再修改或重编译 Rust。
     variant = json.loads((fixtures / "mulan.json").read_text())
     variant.update(id="new.independent", name="第三方改稿")
@@ -265,10 +283,13 @@ def skins(root, directory):
     for name in ("qingyu", "yehang", "zhuxu"):
         shutil.copy2(ROOT / "plugins/skins" / f"{name}.json", fixtures / f"{name}.json")
     # ID 在编译完成后生成，防止渲染和安装依赖已知的样包名称。
-    for source, target in (("tide", "composition"), ("inkstone", "tree"), ("items", "items"), ("collections", "collections")):
+    for source, target in (("tide", "composition"), ("inkstone", "tree"), ("items", "items"), ("collections", "collections"), ("canvas", "canvas"), ("workspace", "workspace"), ("surfaces", "surfaces"), ("arc", "arc"), ("finder", "finder"), ("explorer", "explorer")):
         custom = json.loads((ROOT / f"examples/skins/{source}.json").read_text())
         custom["id"] = "external." + os.urandom(8).hex()
         (fixtures / f"{target}.json").write_text(json.dumps(custom, ensure_ascii=False))
+    original = json.loads((ROOT / "plugins/skins/default.json").read_text())
+    original.update(id="external." + os.urandom(8).hex(), name="编译后改名的原版副本")
+    (fixtures / "original.json").write_text(json.dumps(original, ensure_ascii=False))
     # 不编译额外宿主，在同一进程安装镜像结构、原位更新、拒绝不兼容的更新。
     mirror = json.loads((fixtures / "zhuxu.json").read_text())
     mirror.update(id="external.mirror", name="镜像布局验证")

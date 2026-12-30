@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-native",
+  "type": "test",
+  "source": "target/p5-delivery-native.log",
+  "summary": "最终候选四组原生全绿：skin-scenes 31、reload 8、skins 16、reload 1，共 56 项；实际核对标签、明暗、窄竖轨、品牌和宽窄搜索画面",
+  "verifier": "python3 scripts/check_plugin_ui.py --skin-directory target/p5-collections-final/skins --output target/p5-delivery-native"
+}

@@ -35,11 +35,14 @@ impl Explorer {
         let title = location_title(&self.tab().pane().location);
         let tokens = self.scene_tokens();
         let count = self.tab().pane().projected.indices.len();
-        let width = self.appearance.dock.map_or_else(
-            || f32::from(window.viewport_size().width),
-            |dock| dock.toolbar_width,
-        );
-        let compact = width < 1100. || self.sidebar.drawer_open;
+        let width = self
+            .skin_ui
+            .toolbar_width
+            .get()
+            .unwrap_or_else(|| f32::from(window.viewport_size().width));
+        // 保留旧宽窗内联搜索；嵌套工具栏不足以容纳路径和搜索时仍需换行。
+        let compact =
+            window.viewport_size().width < px(1100.) || width < 760. || self.sidebar.drawer_open;
         let workset = shell == Shell::Workset;
         let expanded = self.tab().visible_browsers().len() > 1;
         let searching = self.search_input.focus_handle(cx).is_focused(window)

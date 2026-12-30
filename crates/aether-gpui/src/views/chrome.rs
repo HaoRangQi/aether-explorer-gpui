@@ -302,13 +302,13 @@ impl Explorer {
             } else {
                 0.
             };
-        let compact = self.appearance.dock.map_or_else(
+        let compact = self.skin_ui.status_width.get().map_or_else(
             || {
                 self.appearance.skin.ui.is_some()
                     || ((self.sidebar_shell() || panorama)
                         && available < f32::from(theme::text_size(820.)))
             },
-            |dock| dock.status_width < f32::from(theme::text_size(820.)),
+            |width| width < f32::from(theme::text_size(820.)),
         );
         let text = div()
             .flex()

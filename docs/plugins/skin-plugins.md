@@ -2,14 +2,14 @@
 
 开发分支支持安装声明式皮肤包。皮肤改变完整界面骨架、区域组织和组件形态；主题只改变颜色。目录、标签、勾选、拖放、快捷键与文件操作仍由 Aether 管理。公开的 `1.0.1-beta` 安装包尚不包含这项能力。
 
-## 试一试：只改 JSON，把整列工具搬到右边
+## 试一试：只改 JSON，移动和调整工具抽屉
 
-1. 复制[砚台样包](../../examples/skins/inkstone.json)。先进入一个文件夹，将窗口拉宽到至少 `1120 dp`，再从“设置 → 外观 → 界面皮肤 → 实时预览…”打开副本。
-2. 勾选一个文件，目录标题旁会出现“重命名”和“查看简介”。取消勾选，整组按钮消失。缩窄窗口，新建文件夹按钮从左边移到顶部，标签移到底部。
-3. 回到宽窗，把 `contributes.skin.ui.wide.body.children` 数组里的第一个对象（整列工具）移到数组末尾，保存。无需重启，工具列就会出现在右边。试着交换列内 `list` 和 `grid` 的位置，点击它们切换真实文件视图。
+1. 复制[自由画布样包](../../examples/skins/canvas.json)，或从[完整原版](../../plugins/skins/default.json)开始。先进入一个文件夹，再从“设置 → 外观 → 界面皮肤 → 实时预览…”打开副本。
+2. 用 canvas 样包时，点击右上方九点图标打开工具抽屉；其中的按钮切换真实文件视图。拖动抽屉左边缘调整宽度，按 Esc 关闭。
+3. 把 `contributes.skin.ui.wide.body.children[1].style.right` 从 `16` 改为 `200`，保存后重新打开抽屉，它就向左移动。交换抽屉内 `quick-tools.children` 的前两个对象，可对调列表和网格按钮。
 4. 应用每半秒检查一次文件。修改出错时会保留上次有效的界面；修正后可继续预览。点“安装并应用”才会保存这套皮肤。分享时只需提供 JSON 文件。
 
-砚台是独立示例，不在预装列表中。要做自己的皮肤，在预览前先换掉样包的 `id` 和 `name`。
+示例不在预装列表中。要做自己的皮肤，在预览前先换掉样包的 `id` 和 `name`。想比较不同骨架，可分别打开[弧线（Arc 式）](../../examples/skins/arc.json)、[镜湾（访达式）](../../examples/skins/finder.json)、[序窗（资源管理器式）](../../examples/skins/explorer.json)。它们是普通外部 JSON，不需要专用二进制。
 
 ## 只需调整五个区域的位置？用停靠布局
 
@@ -81,7 +81,7 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 <spec-entry category="arch" keywords="skins,plugins,json,third-party,ui-tree,item-templates" date="2026-12-30" source="crates/aether-skin/src/ui.rs:1；crates/aether-gpui/src/views/skin_tree.rs:1；examples/skins/inkstone.json:1；crates/aether-skin/src/registry.rs:66；crates/aether-skin/src/composition.rs:1；crates/aether-gpui/src/views/composition.rs:1；examples/skins/tide.json:1；crates/aether-skin/src/templates.rs:1；crates/aether-gpui/src/views/skin_templates.rs:1；examples/skins/items.json:1">
 
-[默认 UI 的定义](../../plugins/skins/default.json)也使用同一协议，随应用编译为始终可用的回退包。将它复制到仓库外，修改 `id` 和 `name`，即可作为独立皮肤导入。`aether.default` 是保留 ID，不能覆盖或卸载。宿主只按结构合同选择 Shell，不根据第三方包 ID 选择渲染函数。
+[默认 UI 的定义](../../plugins/skins/default.json)显式声明完整窗口画布和文件视图，随应用编译为始终可用的回退包。将它复制到仓库外，只修改 `id` 和 `name`，即可作为独立皮肤导入；顶栏、导航、工具栏、文件、详情和状态仍由相同解释器消费。`aether.default` 是保留 ID，不能覆盖或卸载。旧 `shell/composition` 只投影成同一种树，不再选择另一套窗口绘制器。
 
 例如保存以下内容为 `new-skin.json`：
 
@@ -153,9 +153,9 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 - 文字和图标字段的 `size` 为 10–48 dp；图标跟随文件缩放比例。关闭按钮、分组圆点和标签标记保留宿主尺寸。`label.text` 为 1–80 个单行字符，`size` 为 10–20（默认 11）；`spacer` 是弹性留白。
 - 组和字段的 `when` 可取 `always`、`selected`、`unselected`、`focused`；文件模板还可用 `directory`、`file`、`media`。`selected` 指当前数据项，不是窗口总选区。
 
-每个字段最多出现一次；`title`／`name` 必须各出现一次且不能放在条件组中。关闭按钮调用原有关闭流程；整项的点击、双击、拖放、勾选和无障碍仍由宿主容器处理。模板不能重写文件操作或绕过确认。行高和网格外框仍由密度与缩放设置决定；启用勾选框时，网格模板从固定勾选区下方开始排版。
+每个字段最多出现一次；`title`／`name` 必须各出现一次且不能放在条件组中。关闭按钮调用原有关闭流程；整项的点击、双击、拖放、勾选和无障碍仍由宿主容器处理。模板不能重写文件操作或绕过确认。未声明 `views.metrics` 时，行高和网格外框沿用密度与缩放设置；启用勾选框时，网格模板从固定勾选区下方开始排版。
 
-`templates` 可以和 `ui` 或 `layout.composition` 一起使用。省略整个字段或某一种模板可保留旧包的对应外观；声明空对象会报错。原版已显式声明这三种模板，复制原版后只换 ID 与名称，会走相同的模板绘制路径。全窗口自由画布、文件等其余业务集合及目录树模板仍在后续 P5 范围内。旧版宿主不认识 `templates`，制作旧版兼容包时须省略它。
+`templates` 可以和 `ui` 或 `layout.composition` 一起使用。省略某一种模板时使用原版对应模板；声明空对象会报错。列表和网格旧绘制已退出，不再为省略模板的包保留第二套实现。旧版宿主不认识 `templates`，制作旧版兼容包时须省略它。
 
 ### 遍历真实导航集合
 
@@ -178,7 +178,41 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 - 每棵 UI 中每个来源最多一次，且不能同时挂载 `sidebar` 槽位；替换旧侧栏时一并移除 `sidebar` 按钮。集合不能依赖文件选区显示，不能嵌套，也不接受路径、脚本、`onClick` 或截断条目的 `limit`。
 - 每项最多 6 层、32 节点，并计入整棵 UI 的 64 节点预算。模板定义展示，原按钮保留身份、无障碍、焦点和激活；集合为空时仍有反馈，不隐藏文件区。
 
-交换模板的 `children` 可把图标放到名称另一侧；移动整个 `repeat` 可换停靠位置。要把竖集合改成横条，将 `axis` 改为 `row` 并移入相应行或列，无需重编译。旧版宿主不认识 `repeat`，现有不含此节点的皮肤照常使用。文件、窗口标签等其他集合的自绘容器仍在后续 P5 范围。
+交换模板的 `children` 可把图标放到名称另一侧；移动整个 `repeat` 可换停靠位置。要把竖集合改成横条，将 `axis` 改为 `row` 并移入相应行或列，无需重编译。旧版宿主不认识 `repeat`，现有不含此节点的皮肤照常使用。
+
+### 从空白画布排版完整窗口
+
+复制 [canvas.json](../../examples/skins/canvas.json)。`ui.canvas: true` 关闭旧组件树的隐式标题行，`wide.body` 就是完整窗口。试用条、确认和权限流程仍由宿主管理。
+
+- `element.layout` 为 `row/column/grid/stack`，网格用 `columns` 指定列数。`style` 支持尺寸、伸缩、间距、四边内边距、圆角、边框、语义色、渐变、透明度、阴影、字体及绝对定位。`width/height` 接受 dp、`fill` 或 `auto`；`overflow` 为 `hidden/scrollX/scrollY`，滚动元素必须有稳定 `id`。
+- `graphic` 二选一使用 `symbol` 或安全的内联 `svg`；不读取外部资源。文字使用 `label.text` 或只读 `bind`。颜色接受 `#RRGGBB` 或 `$panel/$workspace/$block/$navigation/$navigationText/$inspector/$text/$muted/$border/$accent/$selected/$selectedText`。
+- `ui.styles` 定义可复用样式，元素用 `class` 引用；`hover/pressed/focused` 声明状态样式。`ui.components` 定义节点，`{"type":"use","name":"heading"}` 引用；递归引用被拒绝。`transition: true` 提供尊重系统减少动态效果的入场过渡。
+- `ui.state` 最多 16 个布尔局部状态。元素的 `when` 可依局部状态显示内容；`switch` 按宿主只读条件选择分支。`onClick/onDoubleClick/onEscape` 接受 `toggle`、`set` 或白名单 `command`。例如 `{"kind":"set","state":"drawer","value":false}` 关闭抽屉。点击与键盘共用命令桥，不能传路径或脚本。换包或换定义会重置局部状态。
+- 可调整元素声明 `resize: {"axis":"horizontal","edge":"leading","initial":360,"min":260,"max":480}`，支持拖动和方向键。必须有 `id`，且不能再声明同轴尺寸。限制为 `24 ≤ min ≤ initial ≤ max ≤ 2400`；尺寸仅存于当前皮肤运行时。
+
+画布最多 16 层、256 个展开节点，最多 32 个样式和 32 个组件；模板节点也计入预算。旧非画布树仍是 8 层、64 节点。宽窄两版分别校验，组件展开后同样检查唯一身份、来源和文件容器。
+
+真实集合见 [workspace.json](../../examples/skins/workspace.json)：`tabs` 使用真实标签模板并保留激活、关闭和拖动；`history` 绑定 `title/path/icon` 并调用原路径历史；`tasks` 绑定 `title/status/progress/path/icon` 并订阅现有任务中心；`tree` 使用原目录树；`files` 使用原虚拟文件容器和文件模板。其余导航来源还包括 `types/locations/remote`。同一来源不得重复挂载，`tabs/files` 也不能与同名槽位并存。窗口标签、选区、当前路径、搜索和任务数均读取原 owner，不写入局部状态。
+
+原生语义叶子还包括 `logo/windowControls/tabMenu/toolbar/sidebarNavigation/sidebarFooter/navigationShortcuts/artwork/glass`。它们由皮肤定位，执行仍归宿主。`tabLayout` 动作显式允许用户切换标签方向；原版外部副本具有相同能力。没有该动作时，标签方向由当前宽窄版中实际显示的 `tabs/verticalTabs` 槽位或标签集合的 `axis` 决定，不继承其他皮肤的方向，也不改写用户偏好。画布可自行用图形、文字、容器和命令构造工具控件，不必使用这些预制叶子。
+
+### 排版完整文件视图和页面状态
+
+复制 [surfaces.json](../../examples/skins/surfaces.json)。`contributes.skin.views` 可分别覆盖：
+
+| 模板 | 只读字段 |
+| --- | --- |
+| `row/header` | `columns`、`checkbox`：重排原生列和勾选控件 |
+| `heading` | `title`、`sort`：列名和排序状态 |
+| `cell` | `value`：非名称单元格 |
+| `tree/columns` | 文件模板字段：展开子行和 Miller 多列项 |
+| `preview` | `hero`、`metadata`、`actions` |
+| `detail` | `title`、`value`、`copy` |
+| `empty/loading/error` | `icon`、`title`、`detail` |
+
+这些模板使用相同的行列原语，可在组上用 `style` 声明静态画布样式，但不接管滚动或业务事件。清空搜索、新建文件夹、失败重试仍由宿主提供。列表身份、列排序、列宽调整、虚拟化、焦点、勾选、拖放和预览异步请求不变；文件区只挂载一份。
+
+`views.metrics` 可声明 `rowHeight`（24–160）、`headerHeight`（24–120）、`gridWidth`（100–600）、`gridHeight`（84–600）、`columnHeight`（24–160）。显式值成为对应视图基准尺寸，仍乘用户缩放；未声明时沿用用户密度和网格设置。旧包缺失的模板统一使用原版 JSON，不保留平行绘制路径。
 
 ### 用组件树设计工作区
 
@@ -306,7 +340,7 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 
 `banner` 可选，是包内的 SVG 字符串，显示在顶栏或侧栏上方；带竖向标签的侧栏在矮于 `640 dp` 的窗口省略装饰，为操作留出空间。sidebar 的品牌字和菜单叠在图上，使用皮肤对应模式的 `navigation.ink`／`muted`，作者需确保它们在 SVG 上可读；未声明时继承主题。装饰隐藏后品牌跟随主题。只接受带 `viewBox` 的静态几何，不能引用外部资源、CSS、脚本或实体；SVG 自身最多 `32 KiB`。示例见暮岚包。
 
-皮肤可以重排现有组件、设置颜色与尺寸、提供静态图形。新增一种文件操作或全新控件属于宿主能力扩展；皮肤不加载脚本、CSS 或自定义 GPUI 代码。
+皮肤可以组合画布原语构造控件外观和局部交互，也可以重排宿主组件、设置颜色与尺寸、提供静态图形。新增文件操作或协议之外的原生能力仍需扩展宿主；皮肤不加载脚本、CSS 或自定义 GPUI 代码。
 
 ### 设置组件形态
 
@@ -323,13 +357,15 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 | `selectionMark` | 0–4 | 列表已勾选行的指示宽度；0 关闭 |
 | `previewInset` | 0–16 | 详情面板内缩；可省略，默认为 0 |
 
-`previewInset: 0` 延续分隔式详情，正数使用内缩面板。字体、字号、列表密度、列宽和文件图标仍沿用用户设置或各自的插件，不会被皮肤隐式修改。
+`previewInset: 0` 延续分隔式详情，正数使用内缩面板。未显式声明画布字体、模板字号或 `views.metrics` 时，沿用用户设置。列宽和文件图标插件仍由原 owner 管理。
 
 ### 为浅色和深色分别配色
 
 `light`、`dark` 必须同时提供或同时省略。省略时继承用户主题，默认包采用此方式。提供时，`seed` 生成宿主的语义色，`selected` 和 `ink` 分别用于文件选区背景与文字。
 
 每种模式可独立提供 `navigation`、`inspector` 表面角色，字段均为 `background`、`ink`、`muted`。前者用于标签和侧栏，后者用于详情背景、正文和辅助信息。省略某角色时使用该模式的宿主主题。暮岚的深紫导航和连续浅紫详情来自这些字段。
+
+`seed` 是色样，宿主按色样自身明度生成明暗表面，不会强制把 `light.seed` 变亮。希望浅色模式显示亮色底布时，选择明亮的色样；深色模式则选择深色样。
 
 `skinPlugins.followTheme` 由宿主保存，默认 `false`，显式选择主题或颜色后为 `true`。为 `true` 时工作区使用现有主题 owner；静态 banner 上的品牌图文仍保持作者配色。该值不随皮肤切换、更新、重启或禁用丢失。选择“恢复皮肤默认配色”将其设回 `false`。皮肤包不能自行修改此优先级。
 
@@ -358,7 +394,7 @@ python3 -B scripts/check_plugin_ui.py \
   --output /tmp/aether-skin-check
 ```
 
-输出目录必须尚不存在，以免复用旧报告或覆盖已有数据。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为潮汐、砚台、数据项模板和导航集合示例分别分配随机 ID，通过外部副本验证重排和错误恢复。数据项场景还验证标签激活与关闭、列表和网格的真实拖放。导航集合场景覆盖收藏排序与隐藏、自定义目录点击与后退、真实标签读取、横竖重排、空状态及浅深色和窄窗。两类新包均检查安装后重启保留。脚本从外部复制暮岚和原版副本，并生成独立 ID 的改稿：改变颜色、尺寸和 SVG，再用工作集包验证主辅栏镜像、原位升级及不兼容版本拒绝。整个过程不再重编译宿主。所有包均通过实际插件安装消费路径。
+输出目录必须尚不存在。脚本先检查皮肤工具和文件引擎的依赖边界，再构建一次宿主。编译结束后为所有示例分配随机 ID，并从当前 default.json 生成只改 ID/名称的完整原版副本。原版与副本逐项比较明暗、宽窄和标签方向几何，实际执行标签、搜索、导航、设置与选区操作。三种新结构在同一二进制安装并验证冷启动。画布覆盖 resize、双击、键盘、命令与热改恢复；文件视图覆盖行/表头/树/Miller/网格/详情和空载错，加载和错误使用确定状态快照，重试走真实读取。集合覆盖原 owner 和设置投影；旧五套皮肤继续回归导航、主题、双栏传送和工作集。整个过程不再重编译宿主。
 
 脚本用两份隔离配置，各执行一次启动和重启。按报告定位失败场景：
 

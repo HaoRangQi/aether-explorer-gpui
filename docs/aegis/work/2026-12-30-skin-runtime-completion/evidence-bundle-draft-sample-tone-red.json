@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "sample-tone-red",
+  "type": "test",
+  "source": "target/p5-sample-tone-red.log",
+  "summary": "新样包 light.seed 实际生成深色底布，原生截图确认；色样反例 studio.arc light seed is dark。修样包颜色，不改变现有主题按色样自身明度的合同",
+  "verifier": "cargo test --locked --offline -p aether-gpui --lib structural_samples_use_matching_light_and_dark_seed_tones"
+}

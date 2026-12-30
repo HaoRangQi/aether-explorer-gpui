@@ -31,17 +31,7 @@ fn window_grip(element: Stateful<Div>, cx: &Context<Explorer>) -> impl IntoEleme
     element.on_mouse_down(
         MouseButton::Left,
         cx.listener(|this, event: &MouseDownEvent, window, cx| {
-            // 标题栏拖动会阻止默认失焦，先把编辑焦点交回文件区。
-            if this.path_editing {
-                this.path_suggestions.cancel.cancel();
-                this.path_editing = false;
-                this.focus.focus(window, cx);
-                cx.notify();
-            }
-            let ids = this.tabs.iter().map(|tab| tab.id).collect();
-            this.press_tab(ids, true, event.position, window);
-            window.prevent_default();
-            cx.stop_propagation();
+            this.skin_begin_window_drag(event, window, cx);
         }),
     )
 }
@@ -64,86 +54,54 @@ impl Explorer {
             .borrow_mut()
             .retain(|(id, _)| self.tabs.iter().any(|tab| tab.id == *id));
     }
-    pub(crate) fn render_sidebar_brand(
-        &self,
-        banner: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let tokens = self.navigation_tokens();
-        let colors = banner
-            .then(|| self.appearance.banner_colors(self.dark))
-            .flatten();
-        let ink = colors.map_or(tokens.text, |colors| colors.ink);
-        let muted = colors.map_or(tokens.secondary, |colors| colors.muted);
-        #[cfg(target_os = "windows")]
-        let window_controls = Some(super::window_controls::render(self, window, cx));
-        #[cfg(not(target_os = "windows"))]
-        let window_controls = {
-            let _ = window;
-            None::<AnyElement>
-        };
-        window_grip(
-            div()
-                .id("window-drag-handle")
-                .relative()
-                .h(px(64.))
-                .w_full()
-                .flex_shrink_0()
-                .flex()
-                .items_center()
-                .pl(px(88.))
-                .gap_1()
-                .cursor(CursorStyle::OpenHand)
-                .text_color(ink)
-                .children(window_controls)
-                .child(
-                    div()
-                        .text_size(px(26.))
-                        .font_family("Georgia")
-                        .font_weight(FontWeight::BOLD)
-                        .child("Aether"),
+    pub(crate) fn skin_tab_menu(&self, cx: &Context<Self>) -> AnyElement {
+        control(
+            crate::ui_test::probe(
+                "tab-window-menu",
+                IconButton::new(
+                    "tab-window-menu",
+                    icon("more_horiz"),
+                    self.t("标签与窗口", "Tabs and windows"),
                 )
-                .child(control(
-                    IconButton::new(
-                        "tab-window-menu",
-                        icon("more_horiz").color(muted),
-                        self.t("标签与窗口", "Tabs and windows"),
-                    )
-                    .button_size(ButtonSize::ExtraSmall)
-                    .on_click(
-                        cx.listener(|this, _, window, cx| this.tab_menu(this.tab().id, window, cx)),
-                    ),
-                    cx,
-                )),
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.tab_menu(this.tab().id, window, cx)),
+                ),
+            ),
             cx,
         )
         .into_any_element()
     }
-    pub(crate) fn sidebar_toggle(&self, cx: &mut Context<Self>) -> AnyElement {
-        control(
-            IconButton::new(
-                "toggle-sidebar",
-                icon(if self.sidebar_visible {
-                    "left_panel_close"
-                } else {
-                    "left_panel_open"
-                }),
-                if self.sidebar_visible {
-                    self.t("收起侧边栏", "Collapse sidebar")
-                } else {
-                    self.t("展开侧边栏", "Expand sidebar")
-                },
-            )
-            .selected(self.sidebar_visible)
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.sidebar_visible = !this.sidebar_visible;
-                cx.notify();
-            }))
-            .map(|button| crate::ui_test::probe("toggle-sidebar", button)),
-            cx,
-        )
-        .into_any_element()
+    pub(crate) fn skin_window_controls(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        #[cfg(target_os = "windows")]
+        {
+            Some(super::window_controls::render(self, window, cx))
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = (window, cx);
+            None
+        }
+    }
+    pub(crate) fn skin_begin_window_drag(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.path_editing {
+            self.path_suggestions.cancel.cancel();
+            self.path_editing = false;
+            self.focus.focus(window, cx);
+            cx.notify();
+        }
+        let ids = self.tabs.iter().map(|tab| tab.id).collect();
+        self.press_tab(ids, true, event.position, window);
+        window.prevent_default();
+        cx.stop_propagation();
     }
 
     pub(crate) fn horizontal_tab_region(
@@ -261,82 +219,6 @@ impl Explorer {
                     )),
             );
         region.into_any_element()
-    }
-    pub(crate) fn render_tabs(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        self.prepare_tabs_layout();
-        #[cfg(target_os = "windows")]
-        let window_controls = Some(super::window_controls::render(self, window, cx));
-        #[cfg(not(target_os = "windows"))]
-        let window_controls = None::<AnyElement>;
-        let region = self.horizontal_tab_region(window, cx);
-        if self.fixed_tabs() {
-            return self.render_scene_tabs(region, window, cx);
-        }
-        div()
-            .relative()
-            .h(px(48.))
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .gap_2()
-            .pl(px(86.))
-            .pr_3()
-            .children(window_controls)
-            .child(window_grip(
-                div()
-                    .id("window-drag-handle")
-                    .w(px(146.))
-                    .h_full()
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .cursor(CursorStyle::OpenHand)
-                    .child(crate::views::expressive::brand_mark())
-                    .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_size(px(17.))
-                            .child("Aether"),
-                    ),
-                cx,
-            ))
-            .child(region)
-            .child(control(
-                crate::ui_test::probe(
-                    "tab-window-menu",
-                    IconButton::new(
-                        "tab-window-menu",
-                        icon("more_horiz"),
-                        self.t("标签与窗口", "Tabs and windows"),
-                    )
-                    .on_click(
-                        cx.listener(|this, _, window, cx| this.tab_menu(this.tab().id, window, cx)),
-                    ),
-                ),
-                cx,
-            ))
-            .child(control(
-                crate::ui_test::probe(
-                    "toggle-vertical-tabs",
-                    IconButton::new(
-                        "toggle-vertical-tabs",
-                        icon(if self.vertical_tabs() {
-                            "view_agenda"
-                        } else {
-                            "view_sidebar"
-                        }),
-                        self.t("切换垂直标签", "Toggle vertical tabs"),
-                    )
-                    .selected(self.vertical_tabs())
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.toggle_vertical_tabs(cx);
-                    })),
-                ),
-                cx,
-            ))
-            .child(self.sidebar_toggle(cx))
-            .into_any_element()
     }
 }
 

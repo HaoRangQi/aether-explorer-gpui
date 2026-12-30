@@ -30,7 +30,7 @@ pub(super) async fn exercise(
         this.start_skin_trial(draft.clone(), cx);
     });
     wait(handle, entity, cx, "external live preview", |this| {
-        this.composed()
+        this.appearance.skin.as_ref() == &package.contributes.skin
     })
     .await?;
     polish::frames(handle, cx, 22).await?;
@@ -96,11 +96,14 @@ pub(super) async fn exercise(
     click(handle, "skin-trial-cancel", cx)?;
     polish::frames(handle, cx, 8).await?;
     ensure!(entity.read_with(cx, |this, _| this.skin_trial.is_none()
-        && !this.composed()
+        && this.appearance.skin.as_ref() == &default_package().contributes.skin
         && snapshot(this) == before));
     completed.push("live-reload-invalid-retains-layout-and-cancel");
     entity.update(cx, |this, cx| this.start_skin_trial(sample, cx));
-    wait(handle, entity, cx, "second preview", |this| this.composed()).await?;
+    wait(handle, entity, cx, "second preview", |this| {
+        this.appearance.skin.as_ref() == &package.contributes.skin
+    })
+    .await?;
     click(handle, "skin-trial-apply", cx)?;
     settled(handle, entity, cx).await?;
     ensure!(

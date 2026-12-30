@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "resize-focus-red",
+  "type": "test",
+  "source": "target/p5-completion-native4.log",
+  "summary": "resize 拖动与键盘已通过；Escape 焦点验收失败，确认浮层需阻断底层文件命中，当前修复中",
+  "verifier": "隐藏内屏真实事件场景"
+}

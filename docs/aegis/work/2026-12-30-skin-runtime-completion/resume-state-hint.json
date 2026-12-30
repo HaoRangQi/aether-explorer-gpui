@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-runtime-completion",
+  "lastCheckpointRef": "docs/aegis/work/2026-12-30-skin-runtime-completion/todo-checkpoint-draft.json",
+  "resumeInstruction": "仅剩文档门禁和本地提交；如无新增源码变更复用 final delivery 证据，不重跑已有有效矩阵",
+  "knownPartialWork": [
+    "完整画布、集合、文件模板、原版全窗口和三结构外部皮肤",
+    "旧绘制退休；最终 56 项原生与 1019 项 Rust 回归通过",
+    "生产 Clippy、定向格式、109 项 Python、普通 ZIP 解压验证通过"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/10-intent.md",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/20-checkpoint.md",
+    "docs/aegis/work/2026-12-30-skin-runtime-completion/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": []
+}

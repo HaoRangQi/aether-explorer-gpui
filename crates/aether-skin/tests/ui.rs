@@ -38,9 +38,13 @@ fn ui_roundtrips_and_legacy_skins_are_unchanged() {
     assert_eq!(ui.at_width(1119.), &ui.compact.as_ref().unwrap().layout);
     assert!(!ui.wide.vertical_tabs());
     assert!(
-        json!(default_package().contributes.skin)
-            .get("ui")
-            .is_none()
+        default_package()
+            .contributes
+            .skin
+            .ui
+            .as_ref()
+            .unwrap()
+            .canvas
     );
 }
 

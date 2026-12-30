@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": ["DESIGN.md#界面皮肤", "docs/aegis/adr/implemented/architecture/2026-12-29-structural-skins.md", "docs/plugins/skin-plugins.md", "docs/aegis/plans/2026-12-30-skin-runtime-completion.md"],
+  "whyRelevant": "结构/主题/业务 owner、旧包兼容和全窗口原版等权的现有权威；本轮已读回并同步迁移决定。",
+  "missingAuthority": []
+}

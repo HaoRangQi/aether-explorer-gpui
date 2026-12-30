@@ -1,6 +1,5 @@
 use super::*;
 use aether_core::skin_plugins::{SkinPackage, SkinRegistry, default_package};
-use std::sync::Arc;
 impl Explorer {
     pub(crate) fn change_skins(
         &mut self,
@@ -322,206 +321,32 @@ fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) 
     let side_background = navigation
         .and_then(|p| crate::theme::parse_rgba(&p.background))
         .unwrap_or(tokens.workspace);
-    let side_ink = navigation
-        .and_then(|p| crate::theme::parse_rgba(&p.muted))
-        .unwrap_or(tokens.secondary);
-    use aether_core::skin_plugins::Shell;
-    let frame = div()
+    let ui = s.resolved_ui(aether_core::skin_plugins::compatibility::Viewport {
+        width: 1460.,
+        height: 720.,
+        tab_rows: 2,
+        vertical: settings.bool("verticalTabs"),
+        sidebar: true,
+        preview: Some(336.),
+        dark,
+    });
+    let inspector = p
+        .and_then(|palette| palette.inspector.as_ref())
+        .and_then(|surface| crate::theme::parse_rgba(&surface.background))
+        .unwrap_or(tokens.block);
+    div()
         .w(px(146.))
         .h(px(72.))
         .rounded(px(7.))
         .overflow_hidden()
         .bg(tokens.workspace)
         .flex()
-        .gap_1();
-    let list = |rows| {
-        div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .gap_1()
-            .p_1()
-            .rounded(px(4.))
-            .bg(tokens.panel)
-            .children((0..rows).map(|i| {
-                div().h(px(4.)).rounded_full().bg(if i == 1 {
-                    selected
-                } else {
-                    tokens.text.opacity(0.28)
-                })
-            }))
-    };
-    if let Some(ui) = &s.ui {
-        let inspector = p
-            .and_then(|palette| palette.inspector.as_ref())
-            .and_then(|surface| crate::theme::parse_rgba(&surface.background))
-            .unwrap_or(tokens.block);
-        return frame.child(crate::views::skin_tree::thumbnail(
-            &ui.wide,
+        .child(crate::views::skin_tree::thumbnail(
+            &ui,
             s.geometry.sidebar_width,
             tokens,
             side_background,
             inspector,
             selected,
-        ));
-    }
-    if let Some(plan) = s.layout.composition {
-        use aether_core::skin_plugins::Region;
-        let body = crate::views::composition::compose(
-            plan.regions,
-            list(4).into_any_element(),
-            |region| {
-                let (width, shade) = match region {
-                    Region::Tabs(_) => (10., selected),
-                    Region::Sidebar(_) => (28., side_background),
-                    Region::Preview(_) => (
-                        32.,
-                        p.and_then(|c| c.inspector.as_ref())
-                            .and_then(|p| crate::theme::parse_rgba(&p.background))
-                            .unwrap_or(tokens.block),
-                    ),
-                    Region::Toolbar(_) => (10., side_ink.opacity(0.35)),
-                    Region::Status(_) => (5., side_ink.opacity(0.18)),
-                };
-                let strip = div().bg(shade).flex_shrink_0();
-                Some(
-                    if region.edge().side() {
-                        strip.w(px(width))
-                    } else {
-                        strip.h(px(width))
-                    }
-                    .into_any_element(),
-                )
-            },
-        );
-        return frame.child(body);
-    }
-    if matches!(s.layout.shell, Shell::Panorama | Shell::Transfer) {
-        let panorama = s.layout.shell == Shell::Panorama;
-        let banner = div()
-            .h(px(16.))
-            .bg(side_background)
-            .flex()
-            .justify_end()
-            .when_some(s.banner.as_ref(), |d, svg| {
-                d.child(
-                    img(Arc::new(Image::from_bytes(
-                        ImageFormat::Svg,
-                        svg.as_bytes().to_vec(),
-                    )))
-                    .h_full()
-                    .w(px(if panorama { 96. } else { 146. })),
-                )
-            });
-        let frame = frame.flex_col().child(banner);
-        if panorama {
-            let row = || {
-                div().flex().justify_around().children((0..7).map(|_| {
-                    div()
-                        .size(px(12.))
-                        .rounded(px(3.))
-                        .bg(side_ink.opacity(0.55))
-                }))
-            };
-            return frame
-                .child(row())
-                .child(row())
-                .child(div().h(px(14.)).bg(side_background));
-        }
-        return frame.child(
-            div()
-                .flex()
-                .flex_1()
-                .gap_1()
-                .child(div().w(px(10.)).bg(side_background))
-                .child(list(5))
-                .child(
-                    div()
-                        .w(px(12.))
-                        .bg(side_background)
-                        .flex()
-                        .items_center()
-                        .child(div().size(px(12.)).rounded(px(4.)).bg(selected)),
-                )
-                .child(list(5)),
-        );
-    }
-    let side = div()
-        .w(px(42.))
-        .h_full()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .bg(side_background)
-        .when_some(s.banner.as_ref(), |d, svg| {
-            d.child(
-                img(Arc::new(Image::from_bytes(
-                    ImageFormat::Svg,
-                    svg.as_bytes().to_vec(),
-                )))
-                .w_full()
-                .h(px(15.)),
-            )
-        })
-        .child(div().rounded_full().h(px(6.)).bg(side_ink))
-        .children((0..3).map(|_| {
-            div()
-                .h(px(3.))
-                .rounded_full()
-                .w(px(29.))
-                .bg(side_ink.opacity(0.65))
-        }));
-    if s.layout.shell == Shell::Workset {
-        return frame.child(side).children(
-            s.layout.workset_columns(
-                list(8),
-                div()
-                    .w(px(38.))
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(list(3))
-                    .child(list(3)),
-            ),
-        );
-    }
-    let files = div()
-        .flex_1()
-        .h_full()
-        .bg(tokens.panel)
-        .rounded(px(f32::from(s.geometry.panel_radius) * 0.25))
-        .p_1()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .when(
-            s.layout.shell == aether_core::skin_plugins::Shell::Sidebar,
-            |d| {
-                d.child(
-                    div()
-                        .h(px(12.))
-                        .w_full()
-                        .bg(tokens.block)
-                        .border_b_1()
-                        .border_color(tokens.divider),
-                )
-            },
-        )
-        .children((0..4).map(|i| {
-            div()
-                .h(px(8.))
-                .rounded(px(f32::from(s.geometry.row_radius) * 0.25))
-                .when(i == 1, |d| d.bg(selected))
-                .pl_1()
-                .flex()
-                .items_center()
-                .child(
-                    div()
-                        .h(px(3.))
-                        .w(px(if i % 2 == 0 { 39. } else { 23. }))
-                        .rounded_full()
-                        .bg(tokens.text.opacity(0.52)),
-                )
-        }));
-    frame.p_1().child(side).child(files)
+        ))
 }

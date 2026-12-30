@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2026-12-30-skin-runtime-completion",
+  "currentTodo": "P5 验收完成，收尾文档和本地提交",
+  "completedTodos": [
+    "完整画布、集合、文件模板、原版全窗口和三结构外部皮肤",
+    "旧绘制退休；最终 56 项原生与 1019 项 Rust 回归通过",
+    "生产 Clippy、定向格式、109 项 Python、普通 ZIP 解压验证通过"
+  ],
+  "activeSlice": "最终文档、架构记录与本地提交",
+  "evidenceRefs": [
+    "target/p5-delivery-native.log",
+    "target/p5-delivery-regression.log",
+    "target/p5-delivery-package.log"
+  ],
+  "blockedOn": null,
+  "nextStep": "文档和 Aegis 门禁后暂存本任务并中文提交，不推送",
+  "updatedAt": "2026-12-30"
+}

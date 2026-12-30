@@ -1,11 +1,17 @@
 //! 窗口和缩略图共用同一棵树，只有叶子组件与单位比例不同。
+use super::state::Facts;
 use super::*;
 use crate::theme::WorkbenchTokens;
-use aether_core::skin_plugins::ui::{Condition, Group, Tone};
+use aether_core::skin_plugins::{
+    canvas::Layout,
+    ui::{Condition, Group, Tone, Ui},
+};
 
-pub(super) struct Canvas {
+pub(super) struct Canvas<'a> {
     pub scale: f32,
-    pub selection: bool,
+    pub facts: Facts,
+    pub ui: Option<&'a Ui>,
+    pub state: Option<&'a std::collections::BTreeMap<String, bool>>,
     pub base: WorkbenchTokens,
     pub nav: WorkbenchTokens,
     pub inspector: WorkbenchTokens,
@@ -18,11 +24,11 @@ struct Stretch {
     side: bool,
 }
 
-impl Canvas {
+impl Canvas<'_> {
     pub fn draw(
         &self,
         tree: &TreeLayout,
-        mut leaf: impl FnMut(&Node, bool) -> Option<AnyElement>,
+        mut leaf: impl FnMut(&Node, bool, Option<Div>) -> Option<AnyElement>,
     ) -> (Option<AnyElement>, AnyElement) {
         let header = tree
             .header
@@ -31,7 +37,7 @@ impl Canvas {
             .map(|(element, _)| element);
         let (body, _) = self
             .node(&tree.body, false, &mut leaf)
-            .expect("validated body has an unconditional workspace");
+            .unwrap_or_else(|| (div().into_any_element(), Stretch::default()));
         (header, body)
     }
 
@@ -39,10 +45,62 @@ impl Canvas {
         &self,
         node: &Node,
         parent_row: bool,
-        leaf: &mut impl FnMut(&Node, bool) -> Option<AnyElement>,
+        leaf: &mut impl FnMut(&Node, bool, Option<Div>) -> Option<AnyElement>,
     ) -> Option<(AnyElement, Stretch)> {
         let mut stretch = Stretch::default();
         let element = match node {
+            Node::Use { name } => {
+                return self.node(self.ui?.components.get(name)?, parent_row, leaf);
+            }
+            Node::Switch { when, yes, no } => {
+                return self.node(
+                    if self.facts.visible(*when) {
+                        yes
+                    } else {
+                        no.as_ref()?
+                    },
+                    parent_row,
+                    leaf,
+                );
+            }
+            Node::Element(element) => {
+                if element
+                    .when
+                    .as_ref()
+                    .is_some_and(|k| !self.state.and_then(|s| s.get(k)).copied().unwrap_or(false))
+                {
+                    return None;
+                }
+                let row = element.layout == Layout::Row;
+                let mut block = match element.layout {
+                    Layout::Row => div().flex(),
+                    Layout::Column => div().flex().flex_col(),
+                    Layout::Grid => div().grid().grid_cols(element.columns.into()),
+                    Layout::Stack => div().relative(),
+                }
+                .min_w_0()
+                .min_h_0();
+                let mut children = Vec::new();
+                for node in &element.children {
+                    if let Some((child, grows)) = self.node(node, row, leaf) {
+                        stretch.files |= grows.files;
+                        stretch.horizontal |= grows.horizontal;
+                        stretch.side |= grows.side;
+                        children.push(child);
+                    }
+                }
+                let paint = super::style::Paint {
+                    tokens: self.base,
+                    scale: self.scale,
+                    navigation: Some(self.nav),
+                    inspector: Some(self.inspector),
+                };
+                if let Some(class) = element.class.as_ref().and_then(|c| self.ui?.styles.get(c)) {
+                    block = paint.apply(block, class);
+                }
+                block = paint.apply(block, &element.style).children(children);
+                leaf(node, parent_row, Some(block))?
+            }
             Node::Row(g) | Node::Column(g) => {
                 return self.group(g, matches!(node, Node::Row(_)), parent_row, leaf);
             }
@@ -57,9 +115,11 @@ impl Canvas {
             }
             Node::Spacer {} => div().flex_1().min_w_0().min_h_0().into_any_element(),
             Node::Repeat(repeat) => {
+                stretch.files =
+                    repeat.source == aether_core::skin_plugins::collections::Source::Files;
                 stretch.side = repeat.axis == aether_core::skin_plugins::collections::Axis::Column;
                 stretch.horizontal = !stretch.side;
-                leaf(node, parent_row)?
+                leaf(node, parent_row, None)?
             }
             Node::Slot { name } => {
                 stretch.files = *name == Widget::Files;
@@ -68,9 +128,9 @@ impl Canvas {
                     name,
                     Widget::Sidebar | Widget::VerticalTabs | Widget::Preview
                 );
-                leaf(node, parent_row)?
+                leaf(node, parent_row, None)?
             }
-            _ => leaf(node, parent_row)?,
+            _ => leaf(node, parent_row, None)?,
         };
         Some((element, stretch))
     }
@@ -80,9 +140,9 @@ impl Canvas {
         group: &Group,
         row: bool,
         parent_row: bool,
-        leaf: &mut impl FnMut(&Node, bool) -> Option<AnyElement>,
+        leaf: &mut impl FnMut(&Node, bool, Option<Div>) -> Option<AnyElement>,
     ) -> Option<(AnyElement, Stretch)> {
-        if !visible(group.when, self.selection) {
+        if !self.facts.visible(group.when) {
             return None;
         }
         let mut stretch = Stretch::default();
@@ -157,11 +217,11 @@ impl Canvas {
 }
 
 fn visible(when: Condition, selection: bool) -> bool {
-    match when {
-        Condition::Always => true,
-        Condition::Selection => selection,
-        Condition::NoSelection => !selection,
+    Facts {
+        selection,
+        ..Facts::default()
     }
+    .visible(when)
 }
 
 // 只在本次排版折叠面板，不改用户偏好。嵌套行累加宽度，列只取最宽子项。
@@ -207,6 +267,22 @@ impl Panels {
                     0.
                 }
             }
+            Node::Element(element) => match element.style.width {
+                Some(aether_core::skin_plugins::canvas::Length::Dp(v)) => f32::from(v),
+                _ if element.layout == Layout::Row => {
+                    element.children.iter().map(|n| self.width(n)).sum()
+                }
+                _ => element
+                    .children
+                    .iter()
+                    .map(|n| self.width(n))
+                    .fold(0., f32::max),
+            },
+            Node::Use { .. } => 0.,
+            Node::Switch { yes, no, .. } => self
+                .width(yes)
+                .max(no.as_ref().map_or(0., |n| self.width(n))),
+            Node::Graphic(graphic) => f32::from(graphic.size),
             Node::Slot { name } => match name {
                 Widget::Sidebar if !self.sidebar => 0.,
                 Widget::Sidebar | Widget::VerticalTabs => self.rail,

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "final-rust",
+  "type": "test",
+  "source": "target/p5-delivery-regression.log",
+  "summary": "最终候选 Rust 87 组：1019 通过、5 忽略，0 失败；GPUI 439 通过、4 忽略；生产 Clippy 与改动文件定向格式 exit 0",
+  "verifier": "cargo test --locked --offline -p aether-skin -p aether-gpui -p aether-core -p aether-plugin-cli"
+}

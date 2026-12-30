@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1, "id": "studio.workspace", "name": "集合工作台", "version": "1.0.0",
+  "contributes": {"skin": {
+    "layout": {"navigation": ["tabs", "sidebar"], "stack": false},
+    "geometry": {"panelRadius": 16, "rowRadius": 8, "toolbarRadius": 12, "previewRadius": 16, "sidebarWidth": 208, "gap": 12, "selectionMark": 3},
+    "ui": {"canvas": true, "wide": {"body": {"type": "element", "layout": "column",
+      "style": {"width": "fill", "height": "fill", "padding": 12, "gap": 12, "background": "$workspace"},
+      "children": [
+        {"type": "element", "id": "titlebar", "dragWindow": true, "layout": "row", "style": {"height": 44, "align": "center", "gap": 12, "shrink": false}, "children": [
+          {"type": "element", "style": {"width": 76, "shrink": false}},
+          {"type": "label", "text": "工作区 / WORKSPACE", "size": 20}
+        ]},
+        {"type": "element", "layout": "row", "style": {"grow": 1, "gap": 12}, "children": [
+          {"type": "element", "style": {"width": 208, "shrink": false, "gap": 12}, "children": [
+            {"type": "element", "style": {"height": 160, "shrink": false}, "children": [
+              {"type": "repeat", "source": "tabs", "width": 208, "template": {"type": "row", "gap": 8, "grow": true, "children": [
+                {"type": "field", "bind": "title"}, {"type": "field", "bind": "icon"}, {"type": "field", "bind": "close"}
+              ]}}
+            ]},
+            {"type": "element", "style": {"grow": 1}, "children": [
+              {"type": "repeat", "source": "tree", "width": 208, "template": {"type": "row", "gap": 6, "children": [
+                {"type": "field", "bind": "title"}, {"type": "field", "bind": "icon", "size": 18}
+              ]}}
+            ]}
+          ]},
+          {"type": "element", "style": {"grow": 1, "gap": 8}, "children": [
+            {"type": "element", "layout": "row", "style": {"align": "center", "gap": 4, "shrink": false}, "children": [
+              {"type": "button", "action": "back"}, {"type": "button", "action": "forward"},
+              {"type": "button", "action": "newTab"},
+              {"type": "slot", "name": "address"}, {"type": "slot", "name": "more"}
+            ]},
+            {"type": "repeat", "source": "history", "axis": "row", "width": 180, "template": {"type": "column", "gap": 4, "children": [
+              {"type": "field", "bind": "title"}, {"type": "field", "bind": "path", "size": 10}
+            ]}},
+            {"type": "repeat", "source": "files", "template": {"type": "row", "gap": 8, "children": [
+              {"type": "field", "bind": "name"}, {"type": "field", "bind": "icon", "size": 18}
+            ]}},
+            {"type": "slot", "name": "status"}
+          ]},
+          {"type": "element", "style": {"width": 256, "shrink": false, "gap": 12}, "children": [
+            {"type": "label", "text": "任务 / TASKS", "size": 16},
+            {"type": "repeat", "source": "tasks", "width": 256, "template": {"type": "column", "gap": 4, "children": [
+              {"type": "field", "bind": "title"}, {"type": "field", "bind": "status", "size": 11}, {"type": "field", "bind": "progress", "size": 11}
+            ]}}
+          ]}
+        ]}
+      ]
+    }}}
+  }}
+}

@@ -70,6 +70,10 @@ pub(in crate::ui_test::runner) async fn run(
     click(handle, id, cx)?;
     templates::exercise(handle, entity, &external, completed, cx).await?;
     collections::exercise(handle, entity, &external, completed, cx).await?;
+    canvas::exercise(handle, entity, &external, completed, cx).await?;
+    runtime_collections::exercise(handle, entity, &external, completed, cx).await?;
+    surfaces::exercise(handle, entity, &external, completed, cx).await?;
+    full_window::exercise(handle, entity, &external, completed, cx).await?;
     composition::exercise(handle, entity, &external, completed, cx).await?;
     tree::exercise(handle, entity, &external, completed, cx).await?;
     apply(handle, entity, "new.qingyu", cx).await?;
@@ -123,6 +127,15 @@ pub(in crate::ui_test::runner) async fn run(
                 .all(|p| p.loading == LoadState::Ready)
     })
     .await?;
+    let rail = settings_controls::bounds(handle, "canvas-transfer-navigation")?;
+    let folders = settings_controls::bounds(handle, "sidebar-folders")?;
+    let devices = settings_controls::bounds(handle, "sidebar-devices")?;
+    ensure!(
+        rail.size.width == px(70.)
+            && devices.top() >= folders.bottom()
+            && (devices.left() - folders.left()).abs() < px(1.),
+        "Transfer navigation must remain a narrow vertical rail: {rail:?} {folders:?} {devices:?}"
+    );
     drawer(handle, cx).await?;
     completed.push("scene-device-and-tag-drawers");
     ensure!(
@@ -565,6 +578,8 @@ pub(in crate::ui_test::runner) async fn reload(
             .any(|item| item.enabled && item.package == collections)
     }));
     completed.push("collection-package-persists");
+    full_window::persisted(entity, &external, cx)?;
+    completed.push("original-copy-and-three-structures-persist");
     click(handle, "workset-manage", cx)?;
     polish::frames(handle, cx, 10).await?;
     click(handle, ("workset-open", 0usize), cx)?;
