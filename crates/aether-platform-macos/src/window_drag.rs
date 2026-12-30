@@ -7,6 +7,7 @@ use objc2::{MainThreadMarker, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{
     NSEvent, NSEventMask, NSEventType, NSScreen, NSView, NSWindow, NSWindowStyleMask,
 };
+use objc2_core_graphics::CGEvent;
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use std::{cell::RefCell, ffi::c_void, ptr::NonNull, rc::Rc, time::Duration};
 
@@ -71,6 +72,19 @@ fn event_phase(event_type: NSEventType, key_code: u16) -> Option<DragPhase> {
     }
 }
 
+fn drag_position(event: &NSEvent, primary_top: f64) -> ScreenPoint {
+    // 拖动过程中窗口已在移动，不能把排队时的窗口内坐标再叠加到当前窗口原点。
+    // Quartz 记录的是事件发生时的屏幕坐标，原点已在主屏左上角。
+    if let Some(raw) = event.CGEvent() {
+        let point = CGEvent::location(Some(&raw));
+        return ScreenPoint {
+            x: point.x as f32,
+            y: point.y as f32,
+        };
+    }
+    from_native_point(NSEvent::mouseLocation(), primary_top)
+}
+
 /// Owns one already-started left-button gesture. Create after the application's
 /// drag threshold, drain from its main-thread update loop, and drop on every
 /// completion/cancellation path. The monitor never calls application UI code.
@@ -104,17 +118,14 @@ impl DragTracker {
             let Some(phase) = event_phase(event_type, key_code) else {
                 return event.as_ptr();
             };
-            let position = if event_type == NSEventType::KeyDown {
-                NSEvent::mouseLocation()
-            } else if let Some(window) = native_event.window(marker) {
-                window.convertPointToScreen(native_event.locationInWindow())
+            let position = if phase == DragPhase::Cancelled {
+                from_native_point(NSEvent::mouseLocation(), primary_top)
             } else {
-                NSEvent::mouseLocation()
+                drag_position(native_event, primary_top)
             };
-            tracked_queue.borrow_mut().record(DragSample {
-                position: from_native_point(position, primary_top),
-                phase,
-            });
+            tracked_queue
+                .borrow_mut()
+                .record(DragSample { position, phase });
             if phase == DragPhase::Cancelled {
                 std::ptr::null_mut()
             } else {
@@ -347,6 +358,24 @@ pub fn clamp_frame(frame: ScreenRect, work_area: ScreenRect) -> ScreenRect {
 mod tests {
     use super::*;
     use objc2_foundation::NSSize;
+
+    #[test]
+    fn window_drag_uses_recorded_screen_coordinates_for_move_and_release() {
+        use objc2_core_graphics::{CGEventType, CGMouseButton};
+
+        for kind in [CGEventType::LeftMouseDragged, CGEventType::LeftMouseUp] {
+            let location = NSPoint::new(-345.5, 172.25);
+            let raw = CGEvent::new_mouse_event(None, kind, location, CGMouseButton::Left).unwrap();
+            let event = NSEvent::eventWithCGEvent(&raw).unwrap();
+            assert_eq!(
+                drag_position(&event, 900.),
+                ScreenPoint {
+                    x: -345.5,
+                    y: 172.25
+                }
+            );
+        }
+    }
 
     #[test]
     fn window_drag_queues_only_one_terminal_sample() {

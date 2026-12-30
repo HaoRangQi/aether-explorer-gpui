@@ -6,8 +6,10 @@ use aether_core::skin_plugins::{
     canvas::Layout,
     ui::{Condition, Group, Tone, Ui},
 };
+use gpui_kit::base::ElementExt;
 
 pub(super) struct Canvas<'a> {
+    pub title_bottom: Option<std::rc::Rc<std::cell::Cell<Pixels>>>,
     pub scale: f32,
     pub facts: Facts,
     pub ui: Option<&'a Ui>,
@@ -19,6 +21,7 @@ pub(super) struct Canvas<'a> {
 
 #[derive(Default)]
 struct Stretch {
+    grip: bool,
     files: bool,
     horizontal: bool,
     side: bool,
@@ -72,6 +75,7 @@ impl Canvas<'_> {
                     return None;
                 }
                 let row = element.layout == Layout::Row;
+                stretch.grip = element.drag_window;
                 let mut block = match element.layout {
                     Layout::Row => div().flex(),
                     Layout::Column => div().flex().flex_col(),
@@ -83,6 +87,7 @@ impl Canvas<'_> {
                 let mut children = Vec::new();
                 for node in &element.children {
                     if let Some((child, grows)) = self.node(node, row, leaf) {
+                        stretch.grip |= grows.grip;
                         stretch.files |= grows.files;
                         stretch.horizontal |= grows.horizontal;
                         stretch.side |= grows.side;
@@ -99,6 +104,23 @@ impl Canvas<'_> {
                     block = paint.apply(block, class);
                 }
                 block = paint.apply(block, &element.style).children(children);
+                // 老皮肤常只标记品牌或文件夹名。取包含拖动区的整行实测高度，
+                // 补齐顶栏留白；排除包含文件区的外层布局和位于内容区的工具行。
+                if row
+                    && stretch.grip
+                    && !stretch.files
+                    && let Some(bottom) = &self.title_bottom
+                {
+                    let bottom = bottom.clone();
+                    block = block.on_prepaint(move |bounds, _, _| {
+                        if bounds.top() >= px(0.)
+                            && bounds.top() <= px(20.)
+                            && bounds.bottom() <= px(96.)
+                        {
+                            bottom.set(bottom.get().max(bounds.bottom()));
+                        }
+                    });
+                }
                 leaf(node, parent_row, Some(block))?
             }
             Node::Row(g) | Node::Column(g) => {
@@ -151,6 +173,7 @@ impl Canvas<'_> {
         for node in &group.children {
             if let Some((element, child)) = self.node(node, row, leaf) {
                 content |= !matches!(node, Node::Divider {} | Node::Spacer {});
+                stretch.grip |= child.grip;
                 stretch.files |= child.files;
                 stretch.horizontal |= child.horizontal;
                 stretch.side |= child.side;

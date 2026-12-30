@@ -221,9 +221,13 @@ pub(crate) async fn run(
         "single-tab transfer moved or closed a multi-tab window"
     );
     completed.push("inactive-single-tab-transfers-between-two-multi-tab-windows");
-    wait(source, entity, cx, "remaining source listing", |this| {
-        this.tab().pane().loading == LoadState::Ready
-    })
+    wait(
+        source,
+        entity,
+        cx,
+        "remaining source page",
+        active_page_ready,
+    )
     .await?;
     wait(target, &target_entity, cx, "transferred listing", |this| {
         this.tab().pane().loading == LoadState::Ready
@@ -308,9 +312,13 @@ pub(crate) async fn run(
         windows(cx).len()
     );
     completed.push("single-tab-transfer-with-overlapping-windows-and-hover-raise");
-    wait(source, entity, cx, "remaining overlap listing", |this| {
-        this.tab().pane().loading == LoadState::Ready
-    })
+    wait(
+        source,
+        entity,
+        cx,
+        "remaining overlap page",
+        active_page_ready,
+    )
     .await?;
     wait(
         target,

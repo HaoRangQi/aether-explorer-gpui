@@ -27,14 +27,6 @@ fn control(element: impl IntoElement, cx: &Context<Explorer>) -> impl IntoElemen
         )
         .child(element)
 }
-fn window_grip(element: Stateful<Div>, cx: &Context<Explorer>) -> impl IntoElement {
-    element.on_mouse_down(
-        MouseButton::Left,
-        cx.listener(|this, event: &MouseDownEvent, window, cx| {
-            this.skin_begin_window_drag(event, window, cx);
-        }),
-    )
-}
 impl Explorer {
     pub(crate) fn prepare_tabs_layout(&self) {
         if self.tab_ui.prepare_layout(self.vertical_tabs()) {
@@ -92,6 +84,11 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 按钮、输入框和其他已取得焦点的子控件先处理按下，不把点击变成拖窗。
+        if self.dialog.is_some() || window.default_prevented() || window.captured_hitbox().is_some()
+        {
+            return;
+        }
         if self.path_editing {
             self.path_suggestions.cancel.cancel();
             self.path_editing = false;
@@ -151,6 +148,7 @@ impl Explorer {
         }
         let region = div()
             .id("tabs-strip-region")
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::skin_begin_window_drag))
             .role(accesskit::Role::TabList)
             .aria_label(self.t("文件标签页", "File tabs"))
             .relative()
@@ -207,15 +205,12 @@ impl Explorer {
                     ))
                     .child(crate::ui_test::probe(
                         "window-drag-blank",
-                        window_grip(
-                            div()
-                                .id("window-drag-blank")
-                                .flex_1()
-                                .min_w(px(24.))
-                                .h_full()
-                                .cursor(CursorStyle::OpenHand),
-                            cx,
-                        ),
+                        div()
+                            .id("window-drag-blank")
+                            .flex_1()
+                            .min_w(px(24.))
+                            .h_full()
+                            .cursor(CursorStyle::OpenHand),
                     )),
             );
         region.into_any_element()

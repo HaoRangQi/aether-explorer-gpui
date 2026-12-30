@@ -7,6 +7,15 @@ pub(super) mod new_tab_button;
 pub(super) mod single_tab_transfer;
 pub(super) mod window_landing;
 
+// 新标签默认是首页；它单独加载最近使用，不会加载背后的目录面板。
+fn active_page_ready(this: &Explorer) -> bool {
+    if this.tab().home {
+        this.page == Page::Home && !this.home.loading
+    } else {
+        this.page == Page::Files && this.tab().pane().loading == LoadState::Ready
+    }
+}
+
 pub(super) fn drag_events(
     handle: AnyWindowHandle,
     from: Point<Pixels>,

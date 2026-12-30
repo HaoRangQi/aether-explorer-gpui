@@ -105,7 +105,9 @@ impl Explorer {
         let mut facts = self.skin_facts();
         facts.sidebar = panels.sidebar;
         facts.preview = panels.preview;
+        let title_bottom = std::rc::Rc::new(std::cell::Cell::new(px(0.)));
         let canvas = Canvas {
+            title_bottom: Some(title_bottom.clone()),
             scale: 1.,
             ui: Some(ui),
             state: Some(&values),
@@ -218,6 +220,14 @@ impl Explorer {
             .size_full()
             .flex()
             .flex_col()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    if event.position.y < title_bottom.get() {
+                        this.skin_begin_window_drag(event, window, cx);
+                    }
+                }),
+            )
             .children(header)
             .child(body)
             .into_any_element()
@@ -233,6 +243,7 @@ pub(super) fn thumbnail(
     selected: Rgba,
 ) -> AnyElement {
     let canvas = Canvas {
+        title_bottom: None,
         scale: 0.1,
         ui: Some(ui),
         state: Some(&ui.state),

@@ -330,10 +330,13 @@ impl Explorer {
                     .collect::<Vec<_>>())
             },
             move |this, result, _| {
-                if this.tab().id != tab_id {
-                    return;
-                }
-                let Some(pane) = this.tab_mut().panes.iter_mut().find(|p| p.id == pane_id) else {
+                // 整窗合并后，异步结果可能晚于源窗口的最后一个标签移出。
+                let Some(pane) = this
+                    .tabs
+                    .get_mut(this.active_tab)
+                    .filter(|tab| tab.id == tab_id)
+                    .and_then(|tab| tab.panes.iter_mut().find(|p| p.id == pane_id))
+                else {
                     return;
                 };
                 for (path, id, allowed) in result.unwrap_or_default() {
@@ -418,7 +421,12 @@ impl Explorer {
             while let Some((contents, notice)) = receiver.recv().await {
                 if this
                     .update(cx, |this, cx| {
-                        if cancel.is_cancelled() || this.tab().id != request.tab_id {
+                        if cancel.is_cancelled()
+                            || this
+                                .tabs
+                                .get(this.active_tab)
+                                .is_none_or(|tab| tab.id != request.tab_id)
+                        {
                             return false;
                         }
                         let Some(index) = this

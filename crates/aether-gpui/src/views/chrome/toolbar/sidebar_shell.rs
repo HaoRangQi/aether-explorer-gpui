@@ -8,6 +8,7 @@ impl Explorer {
         let title = tab.workset_title();
         div()
             .h(px(52.))
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::skin_begin_window_drag))
             .flex()
             .items_center()
             .px_4()
@@ -49,6 +50,7 @@ impl Explorer {
             || !self.tab().browser().query.is_empty();
         let title_row = div()
             .id("skin-directory-title")
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::skin_begin_window_drag))
             .h(theme::text_size(76.))
             .flex_shrink_0()
             .px_6()

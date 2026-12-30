@@ -82,6 +82,8 @@ pub(crate) async fn run(
     .await?;
     key(source, "cmd-t", cx)?;
     let source_ids = ids(source, &source_entity, cx)?;
+    let source_folder = source_ids[0];
+    let source_home = inspect(source, &source_entity, cx, |this, _, _| this.tab().home)?;
     let source_active = inspect(source, &source_entity, cx, |this, _, _| this.tab().id)?;
     let grip = point(px(175.), px(24.));
 
@@ -209,10 +211,17 @@ pub(crate) async fn run(
         "actual strip drop must still merge once, preserve active tab and close empty source"
     );
     completed.push("only-actual-tab-strip-merges-the-whole-window");
-    wait(target, target_entity, cx, "merged active listing", |this| {
-        this.tab().pane().loading == LoadState::Ready
+    wait(target, target_entity, cx, "merged active tab", |this| {
+        this.tab().id == source_active && this.tab().home == source_home && active_page_ready(this)
     })
     .await?;
     polish::capture(target, "actual-strip-merged", cx)?;
+    let folder = tab_center(target, target_entity, source_folder, cx)?;
+    pointer(target, folder, Modifiers::default(), 1, cx)?;
+    wait(target, target_entity, cx, "merged folder listing", |this| {
+        this.tab().id == source_folder && this.tab().pane().loading == LoadState::Ready
+    })
+    .await?;
+    completed.push("merged-active-page-and-folder-remain-usable");
     Ok(())
 }

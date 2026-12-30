@@ -11,7 +11,7 @@ impl Explorer {
         window: &Window,
     ) {
         self.tab_ui.suppress_click = false;
-        if !self.can_transfer_tabs() {
+        if !whole_window && !self.can_transfer_tabs() {
             return;
         }
         if let Some(start) = screen_position(position, window) {
@@ -51,7 +51,8 @@ impl Explorer {
             let Some(pressed) = self.tab_ui.pressed.as_ref() else {
                 return;
             };
-            if (position.x - pressed.start.x).hypot(position.y - pressed.start.y) < 6. {
+            let threshold = if pressed.whole_window { 3. } else { 6. };
+            if (position.x - pressed.start.x).hypot(position.y - pressed.start.y) < threshold {
                 return;
             }
             let pressed = self.tab_ui.pressed.take().unwrap();
@@ -237,20 +238,24 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
         return;
     };
     session.position = event.position;
-    let source_valid = session
+    // 保存设置时仍允许移动窗口，但不能借拖窗转移标签或关闭源窗口。
+    let (valid, can_transfer) = session
         .source_window
         .update(cx, |_, _, cx| {
-            session.source.upgrade().is_some_and(|source| {
-                let source = source.read(cx);
-                source.can_transfer_tabs()
-                    && session
-                        .ids
-                        .iter()
-                        .all(|id| source.tabs.iter().any(|tab| tab.id == *id))
-            })
+            let Some(source) = session.source.upgrade() else {
+                return (false, false);
+            };
+            let source = source.read(cx);
+            let valid = source.dialog.is_none()
+                && !source.path_editing
+                && session
+                    .ids
+                    .iter()
+                    .all(|id| source.tabs.iter().any(|tab| tab.id == *id));
+            (valid, valid && source.can_transfer_tabs())
         })
-        .unwrap_or(false);
-    if !source_valid {
+        .unwrap_or_default();
+    if !valid || (!session.whole_window && !can_transfer) {
         event.phase = DragPhase::Cancelled;
     }
     session.target_lost |= session
@@ -299,7 +304,7 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
     if let Some(number) = session.preview_number {
         excluded.push(number);
     }
-    let top = if crate::ui_test::is_running_smoke() {
+    let top = if !can_transfer || crate::ui_test::is_running_smoke() {
         None
     } else {
         native::window_at_point(event.position, &excluded)
@@ -310,6 +315,9 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
     let mut target_group = None;
     let mut invalid_landing = false;
     for (handle, weak) in cx.global::<Windows>().0.clone().into_iter().rev() {
+        if !can_transfer {
+            break;
+        }
         if session.whole_window && weak.entity_id() == session.source.entity_id() {
             continue;
         }
@@ -424,7 +432,11 @@ pub(crate) fn sample(mut event: DragSample, cx: &mut App) {
     session.target = target;
     session.target_group = target_group;
     session.invalid = invalid_landing;
-    if session.whole_window && event.phase == DragPhase::Moved {
+    // 快速短拖可能在第一次轮询前就松开；最后一个坐标同样要落到窗口上。
+    if session.whole_window
+        && (event.phase == DragPhase::Moved
+            || (event.phase == DragPhase::Released && session.target.is_none()))
+    {
         let frame = ScreenRect {
             x: session.origin.frame.x + event.position.x - session.start.x,
             y: session.origin.frame.y + event.position.y - session.start.y,

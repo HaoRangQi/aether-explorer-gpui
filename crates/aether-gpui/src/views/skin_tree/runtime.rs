@@ -138,14 +138,8 @@ impl Explorer {
             }));
         }
         if element.drag_window {
-            block = block.on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                    if this.dialog.is_none() {
-                        this.skin_begin_window_drag(event, window, cx);
-                    }
-                }),
-            );
+            block =
+                block.on_mouse_down(MouseButton::Left, cx.listener(Self::skin_begin_window_drag));
         }
         if element.transition && !self.assets.reduced_motion {
             let opacity = element
