@@ -223,24 +223,9 @@ pub(crate) fn invalid(message: impl Into<String>) -> AppError {
 }
 
 pub(crate) fn validate_id(id: &str) -> Result<()> {
-    if id.is_empty()
-        || id.len() > 100
-        || !id
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || b".-_".contains(&c))
-    {
-        return Err(invalid(
-            "Plugin/item ID must contain 1–100 ASCII letters, digits, dots, hyphens or underscores",
-        ));
-    }
-    Ok(())
+    aether_plugin_protocol::declaration::validate_id(id).map_err(Into::into)
 }
 
 pub(crate) fn validate_text(text: &str, max: usize, field: &str) -> Result<()> {
-    if text.trim().is_empty() || text.len() > max || text.chars().any(char::is_control) {
-        return Err(invalid(format!(
-            "Invalid {field}: expected nonempty text up to {max} bytes without control characters"
-        )));
-    }
-    Ok(())
+    aether_plugin_protocol::declaration::validate_text(text, max, field).map_err(Into::into)
 }

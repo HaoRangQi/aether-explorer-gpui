@@ -4,7 +4,9 @@ use std::sync::Arc;
 impl Explorer {
     pub(crate) fn change_skins(
         &mut self,
-        change: impl FnOnce(&mut SkinRegistry) -> aether_core::Result<()>,
+        change: impl FnOnce(
+            &mut SkinRegistry,
+        ) -> Result<(), aether_core::skin_plugins::DeclarationError>,
         cx: &mut Context<Self>,
     ) {
         if self.reconcile_settings_draft(cx) {

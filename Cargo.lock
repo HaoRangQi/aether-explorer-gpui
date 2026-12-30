@@ -320,8 +320,10 @@ dependencies = [
 name = "aether-skin"
 version = "1.0.1-beta"
 dependencies = [
+ "aether-plugin-protocol",
  "quick-xml 0.39.4",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

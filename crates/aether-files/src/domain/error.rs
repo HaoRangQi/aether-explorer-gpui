@@ -81,6 +81,11 @@ impl From<rusqlite::Error> for AppError {
         Self::internal(format!("Database: {error}"))
     }
 }
+impl From<aether_plugin_protocol::declaration::DeclarationError> for AppError {
+    fn from(error: aether_plugin_protocol::declaration::DeclarationError) -> Self {
+        Self::new(AppErrorKind::InvalidPath, error.detail).with_code("plugin.invalid")
+    }
+}
 impl From<serde_json::Error> for AppError {
     fn from(error: serde_json::Error) -> Self {
         Self::new(AppErrorKind::InvalidPath, format!("Invalid data: {error}"))

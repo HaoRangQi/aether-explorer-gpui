@@ -1,5 +1,8 @@
 //! 只定义声明式展示协议。无文件系统、配置库、窗口或业务命令依赖。
 mod composition;
+mod registry;
+pub use aether_plugin_protocol::declaration::DeclarationError;
+pub use registry::*;
 pub mod svg;
 pub use composition::{Composition, Edge, Region, Regions};
 use serde::{Deserialize, Serialize};
