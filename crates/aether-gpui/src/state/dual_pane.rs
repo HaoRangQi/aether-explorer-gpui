@@ -3,7 +3,7 @@ use super::{
     Pane, SavedPane, Tab, ViewMode,
     projection::{Group, Sort},
 };
-use aether_core::{Location, skin_plugins::Shell};
+use aether_core::{Location, settings::worksets::Workset, skin_plugins::Shell};
 use std::collections::HashMap;
 
 /// 每侧浏览器拥有展示方式、条件和当前列；Pane 仅承载目录数据与选择。
@@ -79,6 +79,8 @@ pub(crate) struct BrowserLayout {
     workset_single: bool,
     // 工作集按主目录、参考、交付保存各栏的当前标签；双栏顺序可交换。
     workset: Vec<usize>,
+    pub(crate) workset_name: Option<String>,
+    pub(crate) main_percent: u8,
     pair: [usize; 2],
 }
 
@@ -91,6 +93,8 @@ impl Default for BrowserLayout {
             transfer_single: false,
             workset_single: false,
             workset: vec![0],
+            workset_name: None,
+            main_percent: 60,
             pair: [0, 1],
         }
     }
@@ -149,6 +153,49 @@ impl Tab {
 
     pub(crate) fn workset_main(&self) -> usize {
         self.layout.workset[0]
+    }
+
+    pub(crate) fn workset_title(&self) -> String {
+        self.layout.workset_name.clone().unwrap_or_else(|| {
+            super::location_title(&self.panes[self.pane_for_browser(self.workset_main())].location)
+        })
+    }
+
+    pub(crate) fn snapshot(&self, name: String, main_percent: u8) -> Option<Workset> {
+        if self.home || self.layout.shell != Shell::Workset {
+            return None;
+        }
+        // 使用逻辑栏的当前标签，不能把夜航里隐藏的标签当作第三栏。
+        let directory = |slot: usize| {
+            let index = self.pane_for_browser(*self.layout.workset.get(slot)?);
+            match &self.panes[index].location {
+                Location::Local(path) if path.is_absolute() && path.to_str().is_some() => {
+                    Some(path.clone())
+                }
+                _ => None,
+            }
+        };
+        Some(Workset {
+            name,
+            paths: [directory(0)?, directory(1)?, directory(2)?],
+            active: self.workset_slot(),
+            main_percent,
+        })
+    }
+
+    pub(crate) fn from_workset(saved: &Workset) -> Self {
+        let mut tab = Self::new(Location::Local(saved.paths[0].clone()));
+        tab.project_shell(Shell::Workset);
+        for (slot, path) in saved.paths.iter().enumerate().skip(1) {
+            let location = Location::Local(path.clone());
+            tab.activate_pane(tab.pane_for_browser(tab.layout.workset[slot]));
+            tab.navigate(location.clone(), false);
+            *tab.browser_mut() = Browsing::new(location);
+        }
+        tab.activate_pane(tab.pane_for_browser(tab.layout.workset[saved.active]));
+        tab.layout.main_percent = saved.main_percent;
+        tab.layout.workset_name = Some(saved.name.clone());
+        tab
     }
 
     pub(crate) fn workset_slot(&self) -> usize {
@@ -406,6 +453,42 @@ mod tests {
         assert_eq!(restored.browser().history, vec![local("/a"), local("/c")]);
         assert_eq!(restored.browser().query, "draft");
         assert!(restored.browser_for(1).query.is_empty());
+    }
+
+    #[test]
+    fn workset_restores_logical_slots_without_hidden_tabs_or_queries() {
+        let root = std::env::temp_dir();
+        let mut tab = Tab::new(Location::Local(root.join("hidden")));
+        tab.project_shell(Shell::Transfer);
+        let extra = tab.add_side_tab(0);
+        let pane = tab.show_side_tab(extra);
+        tab.activate_pane(pane);
+        tab.project_shell(Shell::Workset);
+        let paths = ["main", "reference", "output"].map(|name| root.join(name));
+        for (slot, path) in paths.iter().enumerate() {
+            tab.activate_pane(tab.pane_for_browser(tab.visible_browsers()[slot]));
+            tab.navigate(Location::Local(path.clone()), true);
+        }
+        tab.browser_mut().query = "private".into();
+        tab.toggle_layout(Shell::Workset);
+        let saved = tab.snapshot("Example".into(), 55).unwrap();
+        assert_eq!(saved.paths, paths);
+        assert_eq!(saved.active, 2);
+        let restored = Tab::from_workset(&saved);
+        assert_ne!(restored.id, tab.id);
+        assert_eq!(restored.visible_browsers(), &[0, 1, 2]);
+        assert_eq!(restored.workset_title(), "Example");
+        assert_eq!(restored.workset_slot(), 2);
+        assert_eq!(restored.layout.main_percent, 55);
+        for (i, path) in paths.into_iter().enumerate() {
+            assert_eq!(
+                restored.browsers[i].browsing.history,
+                [Location::Local(path)]
+            );
+            assert!(restored.browsers[i].browsing.query.is_empty());
+        }
+        tab.navigate(local("relative"), true);
+        assert!(tab.snapshot("Example".into(), 55).is_none());
     }
 
     #[test]

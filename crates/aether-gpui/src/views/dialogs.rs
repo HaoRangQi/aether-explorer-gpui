@@ -167,7 +167,8 @@ impl Explorer {
                             | Dialog::NewFile
                             | Dialog::Rename
                             | Dialog::Compress
-                            | Dialog::TabGroup,
+                            | Dialog::TabGroup
+                            | Dialog::Workset,
                         ) => field == "name",
                         Some(Dialog::Tag) => field == "tag",
                         Some(Dialog::Provider) => field.starts_with("provider-"),
@@ -260,6 +261,7 @@ impl Explorer {
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress
         );
         let title = match dialog {
+            Dialog::Workset => self.t("管理工作集", "Manage worksets"),
             Dialog::TabGroup => self.t("编辑标签分组", "Edit tab group"),
             Dialog::NewFolder => self.t("新建文件夹", "New folder"),
             Dialog::NewFile if self.text_file_draft.is_some() => {
@@ -316,6 +318,7 @@ impl Explorer {
         };
         let content = match dialog {
             Dialog::TabGroup => self.render_tab_group_editor(cx),
+            Dialog::Workset => self.render_worksets(cx),
             Dialog::PluginReview => self.render_plugin_review(),
             Dialog::RenameReview => self.render_rename_review(cx),
             Dialog::ResetPreferences(_) => self.render_reset_preferences_review(),
@@ -436,7 +439,7 @@ impl Explorer {
             ));
         let weak = cx.entity().downgrade();
         let initial_field = match dialog {
-            Dialog::TabGroup => Some("name"),
+            Dialog::TabGroup | Dialog::Workset => Some("name"),
             Dialog::NewFolder | Dialog::NewFile | Dialog::Rename | Dialog::Compress => Some("name"),
             Dialog::Tag => Some("tag"),
             Dialog::Remote if self.remote_editor.is_form() => Some("host"),
@@ -699,7 +702,10 @@ impl Explorer {
                                     .replace("{count}", &count.to_string())
                             } else if dialog == Dialog::AI {
                                 self.organize_submit_label()
-                            } else if matches!(dialog, Dialog::Preference(_) | Dialog::TabGroup) {
+                            } else if matches!(
+                                dialog,
+                                Dialog::Preference(_) | Dialog::TabGroup | Dialog::Workset
+                            ) {
                                 self.t("保存", "Save")
                             } else if matches!(dialog, Dialog::ResetPreferences(_)) {
                                 self.t("还原初始设置", "Restore initial settings")
@@ -767,6 +773,7 @@ impl Explorer {
             .collect::<Vec<_>>();
         match self.dialog {
             Some(Dialog::TabGroup) => self.save_tab_group(window, cx),
+            Some(Dialog::Workset) => self.save_workset(window, cx),
             Some(Dialog::PluginReview) => self.confirm_plugin_review(cx),
             Some(Dialog::RenameReview) if !self.organize_submit_disabled(cx) => {
                 self.submit_reviewed_plan(window, cx)

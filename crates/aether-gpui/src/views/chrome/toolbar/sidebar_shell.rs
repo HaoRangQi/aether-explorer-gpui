@@ -5,7 +5,7 @@ use aether_core::skin_plugins::Shell;
 impl Explorer {
     fn workset_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
         let tab = self.tab();
-        let title = location_title(&tab.panes[tab.pane_for_browser(tab.workset_main())].location);
+        let title = tab.workset_title();
         div()
             .h(px(52.))
             .flex()

@@ -25,6 +25,7 @@ mod item;
 mod strip;
 mod transfer;
 mod vertical;
+mod worksets;
 #[cfg(any(target_os = "windows", test))]
 mod window_controls;
 pub(crate) use gestures::cancel as cancel_drag;
@@ -43,6 +44,7 @@ pub(crate) struct TabUi {
     collapsed_groups: HashSet<u64>,
     drop_rows: Rc<RefCell<Vec<DropRow>>>,
     editor: Option<groups::GroupEditor>,
+    workset: worksets::Editor,
     layout_vertical: Cell<Option<bool>>,
 }
 

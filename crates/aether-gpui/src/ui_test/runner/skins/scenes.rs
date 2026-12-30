@@ -239,5 +239,115 @@ pub(in crate::ui_test::runner) async fn run(
                 == aether_core::Location::Local(root.join("参考文档")))
     );
     completed.push("workset-focus-history-and-restore");
+    let old_width = settings_controls::bounds(handle, ("scene-header", 0usize))?
+        .size
+        .width;
+    click(handle, "workset-manage", cx)?;
+    polish::frames(handle, cx, 10).await?;
+    click(handle, "workset-name", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, "Project Atlas", cx)?;
+    click(handle, "workset-width-50", cx)?;
+    capture(handle, "workset-save", cx).await?;
+    click(handle, "dialog-confirm", cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.dialog.is_none()
+            && this.tab().workset_title() == "Project Atlas"
+            && this.tab().layout.main_percent == 50),
+        "Could not save the named workset"
+    );
+    ensure!(
+        settings_controls::bounds(handle, ("scene-header", 0usize))?
+            .size
+            .width
+            < old_width
+    );
+    handle.update(cx, |_, window, _| window.resize(size(px(1280.), px(800.))))?;
+    polish::frames(handle, cx, 8).await?;
+    capture(handle, "workset-named", cx).await?;
+    completed.push("workset-named-save-and-width");
+    Ok(())
+}
+
+pub(in crate::ui_test::runner) async fn reload(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    use aether_core::{Location, settings::worksets};
+    wait(
+        handle,
+        entity,
+        cx,
+        "cold start of three directories",
+        |this| {
+            this.tab().visible_browsers().len() == 3
+                && this
+                    .tab()
+                    .panes
+                    .iter()
+                    .all(|p| p.loading == LoadState::Ready)
+        },
+    )
+    .await?;
+    settled(handle, entity, cx).await?;
+    ensure!(current(handle, entity, cx)? == "new.zhuxu");
+    ensure!(
+        entity.read_with(cx, |this, _| {
+            let tab = this.tab();
+            let Location::Local(root) = &tab.panes[0].location else {
+                return false;
+            };
+            tab.workset_title() == "Project Atlas"
+                && tab.workset_slot() == 2
+                && tab.layout.main_percent == 50
+                && tab.panes[1].location == Location::Local(root.join("参考文档"))
+                && tab.panes[2].location == Location::Local(root.join("destination"))
+                && tab
+                    .browsers
+                    .iter()
+                    .all(|b| b.browsing.query.is_empty() && b.browsing.history.len() == 1)
+                && tab.panes.iter().all(|p| p.selection.selected.is_empty())
+        }),
+        "Workset did not round trip"
+    );
+    completed.push("workset-cold-start");
+    click(handle, "workset-manage", cx)?;
+    polish::frames(handle, cx, 10).await?;
+    click(handle, ("workset-open", 0usize), cx)?;
+    wait(
+        handle,
+        entity,
+        cx,
+        "open saved workset in new tab",
+        |this| {
+            this.tabs.len() == 2
+                && this.active_tab == 1
+                && this
+                    .tab()
+                    .panes
+                    .iter()
+                    .all(|p| p.loading == LoadState::Ready)
+        },
+    )
+    .await?;
+    click(handle, "workset-manage", cx)?;
+    polish::frames(handle, cx, 10).await?;
+    click(handle, ("workset-remove", 0usize), cx)?;
+    ensure!(entity.read_with(cx, |this, _| worksets::saved(&this.settings).len() == 1));
+    polish::frames(handle, cx, 4).await?;
+    click(handle, ("workset-remove", 0usize), cx)?;
+    settled(handle, entity, cx).await?;
+    ensure!(entity.read_with(cx, |this, _| {
+        worksets::saved(&this.settings).is_empty()
+            && this.tabs.len() == 2
+            && this
+                .local_directory()
+                .is_some_and(|p| p.join("alpha.txt").is_file())
+    }));
+    key(handle, "escape", cx)?;
+    completed.push("workset-open-and-remove");
     Ok(())
 }

@@ -102,6 +102,7 @@ pub enum Dialog {
     RenameReview,
     Preference(crate::views::settings::PreferenceEdit),
     TabGroup,
+    Workset,
 }
 
 pub struct Explorer {
@@ -1482,9 +1483,12 @@ pub fn run() -> anyhow::Result<()> {
         }
     }
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
-    if argument_value("--ui-smoke").is_some() {
+    if argument_value("--ui-smoke").is_some()
+        && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("skin-scenes-reload")
+    {
         explicit = Some(crate::ui_test::runner::fixture(&paths)?);
     }
+    let saved = startup_workset(&services.startup_settings, explicit.is_some());
     let start_home = explicit.is_none()
         && services.startup_settings.string("defaultHomePath") == "aether://home";
     let location = explicit.map(Location::Local).unwrap_or_else(|| {
@@ -1519,7 +1523,19 @@ pub fn run() -> anyhow::Result<()> {
                     crate::views::native::quit_after_cleanup(cx);
                 }
             });
-            let result = if start_home {
+            let result = if let Some(saved) = saved {
+                let settings = services.startup_settings.clone();
+                let main = Location::Local(saved.paths[0].clone());
+                create_window_with_settings(services, paths, main, None, true, Some(settings), cx)
+                    .and_then(|(handle, entity)| {
+                        handle.update(cx, |_, window, cx| {
+                            entity.update(cx, |this, cx| {
+                                this.tabs[0] = Tab::from_workset(&saved);
+                                this.resume_tab(window, cx);
+                            });
+                        })
+                    })
+            } else if start_home {
                 open_home_window(services, paths, location, cx)
             } else {
                 open_window(services, paths, location, cx)
@@ -1535,6 +1551,57 @@ pub fn run() -> anyhow::Result<()> {
         });
     Ok(())
 }
+fn startup_workset(
+    settings: &Settings,
+    explicit: bool,
+) -> Option<aether_core::settings::worksets::Workset> {
+    use aether_core::{
+        settings::worksets,
+        skin_plugins::{Shell, SkinRegistry},
+    };
+    if explicit
+        || !settings.values.contains_key("savedWorksets")
+        || SkinRegistry::from_settings(settings)
+            .current()
+            .contributes
+            .skin
+            .layout
+            .shell
+            != Shell::Workset
+    {
+        return None;
+    }
+    worksets::saved(settings).into_iter().next()
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::{Settings, startup_workset};
+    #[test]
+    fn saved_workset_only_on_implicit_workset_startup() {
+        use aether_core::skin_plugins::SkinRegistry;
+        use serde_json::json;
+        let mut settings = Settings::default();
+        let path = std::env::temp_dir();
+        let row =
+            |name: &str| json!({"name":name,"paths":[path,path,path],"active":1,"mainPercent":60});
+        settings
+            .set("savedWorksets", json!([row("new"), row("old")]))
+            .unwrap();
+        assert!(startup_workset(&settings, false).is_none());
+        let mut skins = SkinRegistry::default();
+        skins
+            .install(include_bytes!("../../../plugins/skins/zhuxu.json"))
+            .unwrap();
+        skins.select("new.zhuxu").unwrap();
+        settings.set("skinPlugins", json!(skins)).unwrap();
+        assert!(startup_workset(&settings, true).is_none());
+        assert_eq!(startup_workset(&settings, false).unwrap().name, "new");
+        settings.set("savedWorksets", json!([])).unwrap();
+        assert!(startup_workset(&settings, false).is_none());
+    }
+}
+
 pub fn register_keymap(cx: &mut App) {
     crate::views::shortcuts::register(cx);
 }

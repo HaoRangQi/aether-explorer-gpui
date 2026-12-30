@@ -93,11 +93,32 @@ impl Explorer {
                         .pl_2()
                         .text_size(theme::text_size(13.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child(if self.shell() == aether_core::skin_plugins::Shell::Workset {
-                            self.t("工作集", "Worksets")
-                        } else { self.t("标签页", "Tabs") }),
+                        .child(
+                            if self.shell() == aether_core::skin_plugins::Shell::Workset {
+                                self.t("工作集", "Worksets")
+                            } else {
+                                self.t("标签页", "Tabs")
+                            },
+                        ),
                 )
             })
+            .when(
+                self.shell() == aether_core::skin_plugins::Shell::Workset
+                    && self.page == Page::Files
+                    && !self.tab().home,
+                |d| {
+                    d.child(div().flex_1()).child(crate::ui_test::probe(
+                        "workset-manage",
+                        IconButton::new(
+                            "workset-manage",
+                            icon("save").color(self.navigation_tokens().secondary),
+                            self.t("保存与打开工作集", "Save or open worksets"),
+                        )
+                        .button_size(ButtonSize::ExtraSmall)
+                        .on_click(cx.listener(|this, _, window, cx| this.edit_workset(window, cx))),
+                    ))
+                },
+            )
             .child(crate::ui_test::probe(
                 "vertical-tabs-collapse",
                 IconButton::new(

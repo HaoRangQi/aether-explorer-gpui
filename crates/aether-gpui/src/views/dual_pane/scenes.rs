@@ -120,7 +120,7 @@ impl Explorer {
                 div()
                     .flex()
                     .flex_col()
-                    .w(relative(0.39))
+                    .w(relative(1. - f32::from(self.tab().layout.main_percent) / 100.))
                     .min_w_0()
                     .gap(gap)
                     .child(self.scene_pane(1, self.t("参考", "Reference"), cx))

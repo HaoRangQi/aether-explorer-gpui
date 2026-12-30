@@ -7,6 +7,7 @@ pub mod shortcuts;
 pub mod terminals;
 pub mod theme_bindings;
 pub mod toolbar;
+pub mod worksets;
 
 pub const FILE_ZOOM_MIN: i32 = 70;
 pub const FILE_LIST_ZOOM_MIN: i32 = 50;
@@ -81,6 +82,7 @@ const FIELDS: &[&str] = &[
     "finderPlugins",
     "iconPlugins",
     "skinPlugins",
+    "savedWorksets",
     "terminalApp",
     "terminalOptions",
     "terminalProfiles",
@@ -371,6 +373,9 @@ impl Settings {
         }
         if let Some(value) = self.values.get("materialPlugins") {
             crate::material_plugins::MaterialRegistry::from_value(value)?;
+        }
+        if let Some(value) = self.values.get("savedWorksets") {
+            worksets::parse(value)?;
         }
         if let Some(value) = self.values.get("skinPlugins") {
             crate::skin_plugins::SkinRegistry::from_value(value)?;

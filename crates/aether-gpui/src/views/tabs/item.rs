@@ -49,9 +49,7 @@ impl Explorer {
         let title = if tab.home {
             self.t("首页", "Home")
         } else if workset {
-            crate::state::location_title(
-                &tab.panes[tab.pane_for_browser(tab.workset_main())].location,
-            )
+            tab.workset_title()
         } else {
             tab.title()
         };
