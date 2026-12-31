@@ -613,6 +613,44 @@ mod tests {
         assert_ne!(first, identity_key(&source, 64, 0).unwrap());
     }
     #[test]
+    fn wallpaper_file_url_keeps_original_path_bytes_through_cache() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir
+            .path()
+            .join(std::ffi::OsStr::from_bytes(b"wall-\xff.png"));
+        let source = url::Url::from_file_path(&path).unwrap();
+        assert_eq!(source.to_file_path().unwrap(), path);
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(24, 16, image::Rgba([42, 70, 125, 255]))
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .unwrap();
+        let (path, source) = match fs::write(&path, bytes.get_ref()) {
+            Ok(()) => (path, source),
+            Err(e) if matches!(e.raw_os_error(), Some(libc::EILSEQ | libc::EINVAL)) => {
+                // 部分卷拒绝非 UTF-8 文件名。仍验证带保留字符的真实文件，明确记录限制。
+                eprintln!(
+                    "Volume rejected non-UTF-8 filename ({e}); testing an escaped Unicode filename instead"
+                );
+                let path = dir.path().join("壁纸 #100%.png");
+                fs::write(&path, bytes.get_ref()).unwrap();
+                let source = url::Url::from_file_path(&path).unwrap();
+                (path, source)
+            }
+            Err(e) => panic!("Cannot create wallpaper fixture: {e}"),
+        };
+        let service = ThumbnailService::new(dir.path().join("cache")).unwrap();
+        let image = service.wallpaper(source.as_str(), 0).unwrap();
+        assert_eq!(image.kind, ThumbnailKind::Wallpaper);
+        assert_eq!(
+            service.wallpaper(source.as_str(), 0).unwrap().path,
+            image.path
+        );
+        assert_eq!(fs::read(&path).unwrap(), *bytes.get_ref());
+        assert!(image::open(&image.path).unwrap().width() > 0);
+    }
+
+    #[test]
     fn direct_wallpaper_decoder_accepts_png_when_quick_look_does_not() {
         let dir = tempfile::tempdir().unwrap();
         let source = dir.path().join("wallpaper.png");

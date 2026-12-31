@@ -440,6 +440,28 @@ async fn history(
         "date filter failed"
     );
     completed.push("history-search-source-status-type-and-time-filters-combine");
+    choose_filter(handle, "history-date", 4, cx).await?;
+    click(handle, "history-to", cx)?;
+    replace_input(handle, entity, "history-to", "2000-01-01", cx)?;
+    loaded_history(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .history_total
+        == 0
+        && this.history_query.to_ms.is_some())?);
+    click(handle, "history-from", cx)?;
+    replace_input(handle, entity, "history-from", "2001-01-01", cx)?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .history_query
+        .from_ms
+        .is_none())?);
+    click(handle, "history-to", cx)?;
+    replace_input(handle, entity, "history-to", "2099-12-31", cx)?;
+    loaded_history(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .history_total
+        == 2
+        && this.history_query.from_ms.is_some())?);
+    completed.push("custom-local-dates-open-invalid-and-inclusive");
     click(handle, "history-clear-filters", cx)?;
     loaded_history(handle, entity, cx).await?;
     search_history(handle, entity, "no-matching-operation-unique", cx).await?;

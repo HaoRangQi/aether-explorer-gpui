@@ -233,6 +233,7 @@ mod tests {
         }
         for (code, expected, missing) in [
             ("fr", "Paramètres", "French fallback"),
+            ("de", "Einstellungen", "German fallback"),
             ("ru", "Настройки", "Russian fallback"),
         ] {
             settings.set("language", code.into()).unwrap();

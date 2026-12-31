@@ -64,17 +64,25 @@ impl TransferImpact {
 
     pub fn counts(self, language: Language) -> String {
         let new = self.transferred(ConflictStrategy::Skip);
-        let mut text = language.text(
-            &format!("已选 {} 项 · 新增 {new}", self.selected),
-            &format!("{} selected · {new} new", self.selected),
-        );
+        let mut text = language
+            .text(
+                "已选 {count} 项 · 新增 {new}",
+                "{count} selected · {new} new",
+            )
+            .replace("{count}", &self.selected.to_string())
+            .replace("{new}", &new.to_string());
         for (n, zh, en) in [
-            (self.existing, "同名", "existing"),
-            (self.repeated, "来源重名", "source duplicates"),
-            (self.unchanged, "原地不动", "already here"),
+            (self.existing, "同名 {count}", "{count} existing"),
+            (
+                self.repeated,
+                "来源重名 {count}",
+                "{count} source duplicates",
+            ),
+            (self.unchanged, "原地不动 {count}", "{count} already here"),
         ] {
             if n > 0 {
-                text.push_str(&language.text(&format!(" · {zh} {n}"), &format!(" · {n} {en}")));
+                text.push_str(" · ");
+                text.push_str(&language.text(zh, en).replace("{count}", &n.to_string()));
             }
         }
         text
@@ -88,29 +96,27 @@ impl TransferImpact {
         let n = self.transferred(strategy);
         let conflicts = self.existing + self.repeated;
         let mut text = if self.moving {
-            language.text(&format!("预计移动 {n} 项"), &format!("Move {n}"))
+            language.text("预计移动 {count} 项", "Move {count}")
         } else {
-            language.text(&format!("预计复制 {n} 项"), &format!("Copy {n}"))
-        };
+            language.text("预计复制 {count} 项", "Copy {count}")
+        }
+        .replace("{count}", &n.to_string());
         if conflicts > 0 {
-            text.push_str(&match strategy {
-                Skip => language.text(
-                    &format!(" · 跳过 {conflicts} 项"),
-                    &format!(" · skip {conflicts}"),
-                ),
-                KeepBoth => language.text(
-                    &format!(" · 自动改名 {conflicts} 项"),
-                    &format!(" · rename {conflicts} incoming"),
-                ),
+            let effect = match strategy {
+                Skip => language.text("跳过 {count} 项", "skip {count}"),
+                KeepBoth => language.text("自动改名 {count} 项", "rename {count} incoming"),
                 Replace => language.text(
-                    &format!(" · 替换 {conflicts} 项，无法撤销"),
-                    &format!(" · replace {conflicts}; overwriting cannot be undone"),
+                    "替换 {count} 项，无法撤销",
+                    "replace {count}; overwriting cannot be undone",
                 ),
                 Abort => unreachable!(),
-            });
+            };
+            text.push_str(" · ");
+            text.push_str(&effect.replace("{count}", &conflicts.to_string()));
         }
         if !self.moving {
-            text.push_str(&language.text(" · 保留源文件", " · originals kept"));
+            text.push_str(" · ");
+            text.push_str(&language.text("保留源文件", "originals kept"));
         } else if strategy == Skip && conflicts > 0 {
             text.push_str(&language.text("，留在原处", "; skipped items stay put"));
         }

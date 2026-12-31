@@ -57,6 +57,7 @@ impl RemoteDraft {
         self.tested = false;
         self.allow_cleartext = false;
         self.confirm_delete = false;
+        self.secret = SecretIntent::Keep;
     }
 
     pub fn begin(&mut self, work: RemoteWork) -> (u64, CancelToken) {
@@ -90,6 +91,7 @@ mod tests {
     fn editing_endpoint_cancels_the_test_and_rejects_its_late_result() {
         let mut draft = RemoteDraft::default();
         let (request, cancel) = draft.begin(RemoteWork::Test);
+        draft.secret = SecretIntent::Clear;
         draft.tested = true;
         draft.allow_cleartext = true;
         draft.host_key = Some(HostKey {
@@ -104,6 +106,7 @@ mod tests {
         assert!(!draft.accepts(request));
         assert!(draft.host_key.is_none());
         assert!(!draft.tested);
+        assert_eq!(draft.secret, SecretIntent::Keep);
         assert!(!draft.allow_cleartext);
     }
 

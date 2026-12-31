@@ -46,6 +46,20 @@ mod thumbnail_tests {
     use super::{ThumbnailKind, thumbnail_kind_visible};
 
     #[test]
+    fn refresh_batches_results_and_never_consumes_a_new_generation() {
+        let mut assets = super::VisualAssets::default();
+        assert!(assets.schedule_refresh());
+        assert!(!assets.schedule_refresh());
+        assets.generation += 1;
+        assert!(assets.schedule_refresh());
+        assert!(!assets.take_refresh(0));
+        assert!(assets.take_refresh(1));
+        assert!(!assets.take_refresh(1));
+        assert!(assets.schedule_refresh());
+        assert!(assets.take_refresh(1));
+    }
+
+    #[test]
     fn only_real_media_previews_override_file_icons_while_apps_keep_native_icons() {
         assert!(!thumbnail_kind_visible(ThumbnailKind::Icon, false));
         assert!(thumbnail_kind_visible(ThumbnailKind::Icon, true));
@@ -91,6 +105,7 @@ pub struct VisualAssets {
     pending: HashSet<ThumbnailKey>,
     order: VecDeque<ThumbnailKey>,
     generation: u64,
+    thumbnail_refresh: Option<u64>,
     pub wallpaper: Option<PathBuf>,
     wallpaper_generation: u64,
     wallpaper_source: Option<WallpaperSource>,
@@ -112,6 +127,18 @@ pub struct VisualAssets {
     pub preview_application: Option<(EntryKey, u64, String)>,
 }
 impl VisualAssets {
+    fn schedule_refresh(&mut self) -> bool {
+        self.thumbnail_refresh.replace(self.generation) != Some(self.generation)
+    }
+
+    fn take_refresh(&mut self, generation: u64) -> bool {
+        if self.thumbnail_refresh != Some(generation) {
+            return false;
+        }
+        self.thumbnail_refresh = None;
+        self.generation == generation
+    }
+
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn has_pending_thumbnails(&self) -> bool {
         !self.pending.is_empty()
@@ -253,7 +280,19 @@ impl Explorer {
                             this.assets.thumbnails.remove(&old);
                         }
                     }
-                    cx.notify();
+                    if this.assets.schedule_refresh() {
+                        cx.spawn(async move |this, cx| {
+                            cx.background_executor()
+                                .timer(Duration::from_millis(16))
+                                .await;
+                            let _ = this.update(cx, |this, cx| {
+                                if this.assets.take_refresh(generation) {
+                                    cx.notify();
+                                }
+                            });
+                        })
+                        .detach();
+                    }
                 });
             })
             .detach();

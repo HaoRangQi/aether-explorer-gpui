@@ -367,6 +367,12 @@ pub(super) async fn run(
         });
         polish::frames(handle, cx, 12).await?;
         click(handle, format!("list-heading-0-{}", column.id()), cx)?;
+        if column == Column::Ordinal {
+            polish::frames(handle, cx, 2).await?;
+            ensure!(entity.read_with(cx, |this, _| this.tab().browser().sort
+                == crate::state::projection::Sort::Unsorted));
+            continue;
+        }
         wait(handle, entity, cx, "optional column ascending", |this| {
             Some(this.tab().browser().sort) == column.sort()
                 && !this.tab().browser().descending

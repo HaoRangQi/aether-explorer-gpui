@@ -410,6 +410,10 @@ pub(super) async fn run(
     bitmap(&directory.join("portrait.bmp"), 128, 2048)?;
     std::fs::create_dir(directory.join("Work"))?;
     std::fs::write(
+        directory.join("sample.rs"),
+        "fn main() {\n    // 预览样例\n    let count = 42;\n    let title = \"Aether\";\n}\n",
+    )?;
+    std::fs::write(
         directory.join("tiny-rotated.mp4"),
         crate::views::preview::PreviewDetails::TEST_CLIP,
     )?;
@@ -447,6 +451,21 @@ pub(super) async fn run(
             });
         })?;
         polish::frames(handle, cx, 24).await?;
+        row(handle, entity, "sample.rs", Modifiers::default(), 1, cx)?;
+        if !entity.read_with(cx, |this, _| this.show_preview) {
+            key(handle, "cmd-i", cx)?;
+        }
+        wait_for_field(handle, "preview-text", cx).await?;
+        ensure!(entity.read_with(cx, |this, _| {
+            this.preview_text
+                .as_deref()
+                .is_some_and(|s| s.contains("预览样例"))
+        }));
+        ensure!(
+            plugin_rows::present(handle, "tree-sidebar", cx)? == (width >= 1200.),
+            "sidebar did not adapt to preview width"
+        );
+        polish::capture(handle, &format!("preview-source-{mode}-{width:.0}"), cx)?;
         let landscape = image_ready(handle, entity, "landscape.bmp", 1.6, cx).await?;
         ensure!(
             landscape.size.height <= landscape.size.width / 1.6 + px(2.),

@@ -131,8 +131,8 @@ pub(super) const TOPICS: &[Topic] = &[
             (
                 "列表",
                 "List",
-                "列表支持 9 种字段，包括最近使用时间。设置中调整显隐和顺序，拖动表头边界调宽，点击列标题切换升降序；没有记录时显示 —。",
-                "List supports nine fields, including Last opened. Set visibility and order in settings, drag column edges to resize, and click headers to change sort direction; missing values show —.",
+                "列表支持 10 种字段，包括序号和最近使用时间。设置中调整显隐和顺序，拖动表头边界调宽。除序号外，点击列标题切换升降序；没有记录时显示 —。",
+                "List supports ten fields, including No. and Last opened. Set visibility and order in settings. Drag column edges to resize. Click any header except No. to change sort direction. Missing values show —.",
             ),
             (
                 "网格与 Miller 分栏",

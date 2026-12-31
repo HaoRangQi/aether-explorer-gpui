@@ -38,6 +38,36 @@ const CATEGORIES: &[Option<&str>] = &[
     Some("batch"),
 ];
 const DAYS: &[Option<i64>] = &[None, Some(7), Some(30), Some(90)];
+const CUSTOM: usize = DAYS.len();
+
+fn local_range(from: &str, to: &str) -> Option<(Option<i64>, Option<i64>)> {
+    use chrono::{Local, NaiveDate};
+    let parse = |s: &str| {
+        let date = NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").ok()?;
+        (s.trim().len() == 10).then_some(date)
+    };
+    let midnight = |date: NaiveDate| {
+        date.and_hms_opt(0, 0, 0)?
+            .and_local_timezone(Local)
+            .earliest()
+            .map(|d| d.timestamp_millis())
+    };
+    let start = if from.trim().is_empty() {
+        None
+    } else {
+        Some(midnight(parse(from)?)?)
+    };
+    // SQL 两端均包含，按下一个本地日的午夜计算，不能假定每天都是 24 小时。
+    let end = if to.trim().is_empty() {
+        None
+    } else {
+        Some(midnight(parse(to)?.succ_opt()?)? - 1)
+    };
+    if start.is_none() && end.is_none() || start.zip(end).is_some_and(|(a, b)| a > b) {
+        return None;
+    }
+    Some((start, end))
+}
 
 pub(super) fn filter_active(query: &HistoryQuery) -> bool {
     !query.search.is_empty()
@@ -104,7 +134,17 @@ fn query_filter(
                 Filter::Category => {
                     this.history_query.category = CATEGORIES[*index].map(str::to_owned)
                 }
+                Filter::Date if *index == CUSTOM => {
+                    this.history_period = CUSTOM;
+                    choose.update(cx, |state, cx| {
+                        *state = None;
+                        cx.notify();
+                    });
+                    this.apply_history_dates(cx);
+                    return;
+                }
                 Filter::Date => {
+                    this.history_period = *index;
                     this.history_query.from_ms = DAYS[*index]
                         .map(|days| chrono::Utc::now().timestamp_millis() - days * 86_400_000);
                     this.history_query.to_ms = None;
@@ -123,6 +163,24 @@ fn query_filter(
 }
 
 impl Explorer {
+    pub(crate) fn apply_history_dates(&mut self, cx: &mut Context<Self>) {
+        if self.history_period != CUSTOM {
+            return;
+        }
+        cx.notify();
+        if let Some((from, to)) = local_range(
+            &self.input("history-from", cx),
+            &self.input("history-to", cx),
+        ) && (self.history_query.from_ms, self.history_query.to_ms) != (from, to)
+        {
+            self.history_query.from_ms = from;
+            self.history_query.to_ms = to;
+            self.history_query.offset = 0;
+            self.history_expanded = None;
+            self.refresh_history(cx);
+        }
+    }
+
     pub fn refresh_history(&mut self, cx: &mut Context<Self>) {
         self.history_loading = true;
         self.history_generation = self.history_generation.wrapping_add(1);
@@ -165,13 +223,23 @@ impl Explorer {
             ..Default::default()
         };
         self.history_expanded = None;
-        self.form["history-search"].update(cx, |input, cx| input.set_value("", window, cx));
+        self.history_period = 0;
+        for field in ["history-search", "history-from", "history-to"] {
+            self.form[field].update(cx, |input, cx| input.set_value("", window, cx));
+        }
         self.refresh_history(cx);
     }
 
     pub fn render_history(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let compact = window.viewport_size().width < px(1000.);
-        let active = filter_active(&self.history_query);
+        let custom = self.history_period == CUSTOM;
+        let active = custom || filter_active(&self.history_query);
+        let invalid = custom
+            && local_range(
+                &self.input("history-from", cx),
+                &self.input("history-to", cx),
+            )
+            .is_none();
         let open = window.use_keyed_state("history-filter-popup", cx, |_, _| None::<Filter>);
         let selected = |values: &[Option<&str>], value: Option<&str>| {
             values
@@ -179,14 +247,6 @@ impl Explorer {
                 .position(|candidate| *candidate == value)
                 .unwrap_or(0)
         };
-        let days = self
-            .history_query
-            .from_ms
-            .map(|from| (chrono::Utc::now().timestamp_millis() - from + 43_200_000) / 86_400_000);
-        let date_index = DAYS
-            .iter()
-            .position(|candidate| *candidate == days)
-            .unwrap_or(0);
         let filters = div()
             .flex()
             .flex_wrap()
@@ -224,8 +284,9 @@ impl Explorer {
                     self.t("近 7 天", "Last 7 days"),
                     self.t("近 30 天", "Last 30 days"),
                     self.t("近 90 天", "Last 90 days"),
+                    self.t("自定义日期", "Custom dates"),
                 ],
-                date_index,
+                self.history_period,
                 &open,
                 cx,
             ))
@@ -375,7 +436,9 @@ impl Explorer {
                                     .variant(ButtonVariant::Text)
                                     .button_size(ButtonSize::Small)
                                     .icon(icon("delete"))
-                                    .disabled(self.history_loading || self.history_total == 0)
+                                    .disabled(
+                                        invalid || self.history_loading || self.history_total == 0,
+                                    )
                                     .child(self.t("删除记录…", "Delete records…"))
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         this.request_history_delete(window, cx)
@@ -401,6 +464,54 @@ impl Explorer {
                     ),
             )
             .child(filters)
+            .when(custom, |page| {
+                page.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .flex_wrap()
+                        .gap_2()
+                        .children(
+                            [
+                                ("history-from", self.t("开始日期", "From")),
+                                ("history-to", self.t("结束日期", "Through")),
+                            ]
+                            .into_iter()
+                            .map(|(id, label)| {
+                                div().w(px(162.)).child(
+                                    TextField::new(id, &self.form[id])
+                                        .outlined()
+                                        .label(label)
+                                        .placeholder("YYYY-MM-DD")
+                                        .density(TextFieldDensity::Compact)
+                                        .w_full()
+                                        .map(|e| crate::ui_test::probe(id, e)),
+                                )
+                            }),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .text_size(crate::theme::text_size(12.))
+                                .text_color(color(if invalid {
+                                    ColorRole::ERROR
+                                } else {
+                                    ColorRole::ON_SURFACE_VARIANT
+                                }))
+                                .child(if invalid {
+                                    self.t(
+                                        "请填写有效日期范围，当前结果尚未更新。",
+                                        "Enter a valid range. Previous results are still shown.",
+                                    )
+                                } else {
+                                    self.t(
+                                        "含起止日，可留空一端。",
+                                        "Inclusive local dates. Either end may be blank.",
+                                    )
+                                }),
+                        ),
+                )
+            })
             .when(!tasks.is_empty(), |body| {
                 body.child(
                     div()
@@ -757,5 +868,28 @@ impl Explorer {
             Err(error) => self.error = Some(crate::i18n::display_error(error)),
         }
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod date_tests {
+    use super::local_range;
+    #[test]
+    fn inclusive_local_dates_and_open_limits() {
+        let (Some(start), Some(end)) = local_range("2024-02-29", "2024-02-29").unwrap() else {
+            panic!()
+        };
+        assert_eq!(super::timestamp(start), "2024-02-29 00:00");
+        assert_eq!(super::timestamp(end), "2024-02-29 23:59");
+        assert_eq!(local_range("", "2024-02-29"), Some((None, Some(end))));
+        assert_eq!(local_range("2024-03-01", ""), Some((Some(end + 1), None)));
+        for (a, b) in [
+            ("", ""),
+            ("2026-02-29", ""),
+            ("2026-10", ""),
+            ("2026-12-01", "2026-11-30"),
+        ] {
+            assert!(local_range(a, b).is_none());
+        }
     }
 }

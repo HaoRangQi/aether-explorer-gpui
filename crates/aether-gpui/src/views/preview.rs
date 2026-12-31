@@ -13,6 +13,7 @@ mod details;
 pub(crate) use details::PreviewDetails;
 mod sizes;
 mod snapshot;
+mod syntax;
 
 const PANEL_WIDTH: f32 = 336.;
 const CONTENT_WIDTH: f32 = PANEL_WIDTH - 1. - 24.;
@@ -355,17 +356,22 @@ impl Explorer {
                 .into_any_element()
         } else if let Some(text) = self.preview_text.clone() {
             self.preview_hero(248.)
-                .child(
+                .child(crate::ui_test::probe(
+                    "preview-text",
                     div()
                         .size_full()
                         .p_3()
                         .overflow_hidden()
                         .font_family("Menlo")
-                        .text_size(theme::text_size(11.))
-                        .line_height(theme::text_size(16.))
-                        .line_clamp(14)
-                        .child(text),
-                )
+                        .text_size(theme::text_size(13.))
+                        .line_height(theme::text_size(18.))
+                        .line_clamp(12)
+                        .child(syntax::highlight(
+                            text,
+                            &extension,
+                            self.preview_background(),
+                        )),
+                ))
                 .into_any_element()
         } else {
             self.preview_hero(72.)
@@ -533,6 +539,14 @@ impl Explorer {
         )
     }
 
+    fn preview_background(&self) -> Rgba {
+        if self.inspector_colors().is_some() {
+            self.inspector_tokens().inset
+        } else {
+            color(ColorRole::SURFACE_CONTAINER)
+        }
+    }
+
     fn preview_hero(&self, height: f32) -> Div {
         div()
             .h(px(height))
@@ -541,11 +555,7 @@ impl Explorer {
             .flex_shrink_0()
             .rounded(px(self.geometry().preview_radius.into()))
             .overflow_hidden()
-            .bg(if self.inspector_colors().is_some() {
-                self.inspector_tokens().inset
-            } else {
-                color(ColorRole::SURFACE_CONTAINER)
-            })
+            .bg(self.preview_background())
             .flex()
             .items_center()
             .justify_center()

@@ -4,7 +4,7 @@ use crate::views::dialogs::RemoteEditor;
 use aether_core::{
     ConnectionId, Location,
     ai::ApprovedInputs,
-    remote::{RemoteConnection, RemoteProtocol},
+    remote::{RemoteAuth, RemoteConnection, RemoteProtocol},
     secrets::{SecretChange, SecretString},
 };
 use gpui_kit::*;
@@ -258,16 +258,92 @@ impl Explorer {
             config.revision = saved.revision;
             config.created_at_ms = saved.created_at_ms;
         }
+        if protocol == RemoteProtocol::Sftp {
+            config.auth_method = self.remote_draft.connection.auth_method;
+            config.private_key_path = if config.auth_method == RemoteAuth::PrivateKey {
+                let value = self.input("remote-key", cx);
+                let path = std::path::PathBuf::from(&value);
+                if !path.is_absolute() || value.contains(['\0', '\n', '\r']) {
+                    return Err(self.t(
+                        "请输入私钥文件的绝对路径。",
+                        "Enter the absolute path to the private key.",
+                    ));
+                }
+                // 原路径可能不是 UTF-8，未编辑时沿用已保存的原始路径。
+                Some(
+                    config
+                        .private_key_path
+                        .filter(|old| old.to_string_lossy() == value)
+                        .unwrap_or(path),
+                )
+            } else {
+                None
+            };
+        }
         config
             .validate()
             .map_err(|error| crate::i18n::app_error(&error))?;
         Ok(config)
     }
 
+    pub(in crate::views) fn clear_saved_remote_secret(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::state::remotes::SecretIntent;
+        let RemoteEditor::Edit(saved) = &self.remote_editor else {
+            return;
+        };
+        if self.dialog_busy || saved.secret_id.is_none() {
+            return;
+        }
+        if self.remote_draft.secret != SecretIntent::Clear {
+            self.remote_draft.secret = SecretIntent::Clear;
+            cx.notify();
+            return;
+        }
+        // 只针对原记录和原修订清除凭据，不发送网络请求或顺带保存表单。
+        let original = saved.as_ref().clone();
+        self.remote_draft.invalidate();
+        let (generation, _) = self.remote_draft.begin(RemoteWork::Save);
+        self.dialog_busy = true;
+        self.dialog_error = None;
+        self.form["password"].update(cx, |input, cx| input.set_value("", window, cx));
+        let service = self.services.remote.clone();
+        self.job(
+            move || {
+                service
+                    .save(original, SecretChange::Clear)
+                    .map_err(crate::i18n::UiError::from)
+            },
+            move |this, result, cx| {
+                if !this.remote_draft.accepts(generation) || this.dialog != Some(Dialog::Remote) {
+                    return;
+                }
+                this.remote_draft.work = None;
+                this.dialog_busy = false;
+                match result {
+                    Ok(updated) => {
+                        this.remote_connections.retain(|c| c.id != updated.id);
+                        this.remote_connections.push(updated.clone());
+                        this.remote_editor = RemoteEditor::Edit(Box::new(updated));
+                        this.sort_connections();
+                        this.notify_connection_change(cx);
+                    }
+                    Err(error) => this.dialog_error = Some(error),
+                }
+            },
+            cx,
+        );
+        cx.notify();
+    }
+
     pub fn connect_remote(&mut self, test_only: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.dialog_busy || !self.remote_editor.is_form() {
             return;
         }
+        self.remote_draft.secret = crate::state::remotes::SecretIntent::Keep;
         self.remote_draft.tested = false;
         let config = match self.remote_config(cx) {
             Ok(config) => config,
@@ -291,7 +367,7 @@ impl Explorer {
         } else {
             RemoteWork::Save
         });
-        let password = if checking_key {
+        let password = if checking_key || config.auth_method == RemoteAuth::Agent {
             String::new()
         } else {
             let value = self.input("password", cx);

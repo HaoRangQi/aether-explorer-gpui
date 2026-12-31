@@ -128,7 +128,7 @@ impl Explorer {
         cells.extend(
             columns
                 .iter()
-                .map(|&c| self.render_list_cell(index, &entry, c, depth, cx)),
+                .map(|&c| self.render_list_cell(index, &entry, c, depth, None, cx)),
         );
         let fields = self.file_frame(
             index,

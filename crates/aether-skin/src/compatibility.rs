@@ -227,18 +227,13 @@ fn docked(skin: &Skin, viewport: Viewport) -> Value {
         } else {
             0.
         };
-    let sidebar =
-        viewport.sidebar && viewport.width >= reserve + f32::from(skin.geometry.sidebar_width);
-    let preview_fits = viewport.preview.is_some_and(|p| {
-        viewport.width
-            >= reserve
-                + p
-                + if sidebar {
-                    f32::from(skin.geometry.sidebar_width)
-                } else {
-                    0.
-                }
-    });
+    let preview_width = viewport
+        .preview
+        .map(|width| width + 2. * f32::from(skin.geometry.preview_inset))
+        .filter(|width| viewport.width >= reserve + width);
+    let sidebar = viewport.sidebar
+        && viewport.width
+            >= reserve + preview_width.unwrap_or_default() + f32::from(skin.geometry.sidebar_width);
     let mut body = named("dock-files", fill(vec![slot("glass"), slot("files")]));
     for region in regions.into_iter().rev() {
         let (id, part) = match region {
@@ -252,7 +247,9 @@ fn docked(skin: &Skin, viewport: Viewport) -> Value {
                 ),
             ),
             Region::Sidebar(_) if sidebar => ("dock-sidebar", slot("sidebar")),
-            Region::Preview(_) if preview_fits => ("dock-preview", preview(skin, viewport)),
+            Region::Preview(_) if preview_width.is_some() => {
+                ("dock-preview", preview(skin, viewport))
+            }
             Region::Toolbar(_) => ("dock-toolbar", slot("toolbar")),
             Region::Status(_) => ("dock-status", slot("status")),
             _ => continue,
@@ -505,6 +502,34 @@ mod tests {
         }
         skin.ui = Some(Box::new(skin.resolved_ui(viewport)));
         assert!(skin.validate().is_err());
+    }
+
+    #[test]
+    fn docked_preview_releases_the_sidebar_only_while_space_is_tight() {
+        let skin = crate::SkinPackage::parse(include_bytes!("../../../examples/skins/tide.json"))
+            .unwrap()
+            .contributes
+            .skin;
+        let viewport = Viewport {
+            width: 900.,
+            height: 600.,
+            tab_rows: 1,
+            vertical: false,
+            sidebar: true,
+            preview: Some(336.),
+            dark: false,
+        };
+        for (width, show) in [(900., false), (1280., true)] {
+            let mut ui = skin.resolved_ui(Viewport { width, ..viewport });
+            let mut ids = Vec::new();
+            ui.visit_elements_mut(|_, e| {
+                if let Some(id) = &e.id {
+                    ids.push(id.clone())
+                }
+            });
+            assert!(ids.iter().any(|id| id == "dock-preview"));
+            assert_eq!(ids.iter().any(|id| id == "dock-sidebar"), show);
+        }
     }
 
     #[test]

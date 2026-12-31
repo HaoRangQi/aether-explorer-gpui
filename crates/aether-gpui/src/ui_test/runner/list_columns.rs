@@ -637,6 +637,30 @@ async fn column_settings(
         })?,
         "reset did not restore default columns, width, and checkboxes"
     );
+    setting_click(handle, "list-column-visible-ordinal", cx).await?;
+    saved(handle, entity, cx).await?;
+    click(handle, "settings-back-to-files", cx)?;
+    assert_columns(
+        handle,
+        entity,
+        &["name", "modified", "size", "kind", "ordinal"],
+        cx,
+    )?;
+    let order = |cx: &mut AsyncApp| {
+        entity.read_with(cx, |this, _| {
+            (this.tab().browser().sort, this.tab().browser().descending)
+        })
+    };
+    let before = order(cx);
+    let pane = entity.read_with(cx, |this, _| this.tab().active_pane());
+    click(handle, format!("list-heading-{pane}-ordinal"), cx)?;
+    polish::frames(handle, cx, 6).await?;
+    ensure!(before == order(cx), "ordinal header changed the sort");
+    polish::capture(handle, "list-ordinal", cx)?;
+    completed.push("optional-ordinal-column-keeps-current-sort");
+    click(handle, "settings", cx)?;
+    click(handle, ("settings-section", 1usize), cx)?;
+    setting_click(handle, "list-column-visible-ordinal", cx).await?;
     for id in ["created", "extension", "directory", "tags"] {
         setting_click(handle, &format!("list-column-visible-{id}"), cx).await?;
     }

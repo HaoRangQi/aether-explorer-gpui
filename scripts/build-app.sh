@@ -121,7 +121,7 @@ shutil.copy2('examples/skins/finder-classic.json', output / 'Discover')
 (output / 'Menus').mkdir()
 shutil.copy2('plugins/menus/system-context-menu.json', output / 'Menus/system-context-menu.json')
 (output / 'Languages').mkdir()
-for language in ('fr', 'ru', 'ja', 'ko'):
+for language in ('fr', 'ru', 'ja', 'ko', 'de'):
     shutil.copy2(f'plugins/languages/{language}.json', output / f'Languages/{language}.json')
 (output / 'Icons').mkdir()
 shutil.copy2('plugins/icons/soft-color.json', output / 'Icons/soft-color.json')

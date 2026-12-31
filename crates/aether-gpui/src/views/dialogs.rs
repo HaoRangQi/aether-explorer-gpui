@@ -138,6 +138,7 @@ impl Explorer {
             "port",
             "username",
             "password",
+            "remote-key",
             "remote-path",
         ] {
             subscriptions.push(cx.subscribe_in(
@@ -190,6 +191,7 @@ impl Explorer {
                                         | "port"
                                         | "username"
                                         | "password"
+                                        | "remote-key"
                                         | "remote-path"
                                 )
                         }
@@ -217,7 +219,7 @@ impl Explorer {
                         && matches!(event, InputEvent::Change)
                     {
                         this.remote_draft.invalidate();
-                        if matches!(field, "host" | "port" | "username")
+                        if matches!(field, "host" | "port" | "username" | "remote-key")
                             && !this.input("password", cx).is_empty()
                         {
                             this.form["password"]
@@ -238,6 +240,19 @@ impl Explorer {
                 }
             },
         ));
+        for field in ["history-from", "history-to"] {
+            subscriptions.push(cx.subscribe_in(
+                &self.form[field],
+                window,
+                |this, _, event, _, cx| {
+                    if matches!(event, InputEvent::Change)
+                        && this.page == crate::state::Page::History
+                    {
+                        this.apply_history_dates(cx);
+                    }
+                },
+            ));
+        }
         subscriptions.push(cx.subscribe_in(
             &self.form["history-search"],
             window,

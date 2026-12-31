@@ -157,6 +157,10 @@ pub(super) async fn run(
     let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
     opened_files(handle, entity, root, completed, cx).await?;
     store.clear_recents()?;
+    store.set_directory_preference(
+        &directory,
+        Some(aether_core::storage::DirectoryPreference::Pinned),
+    )?;
     store.assign_tags(&folder_location, &["tag-red".into()])?;
     store.assign_tags(&file_location, &["tag-blue".into()])?;
     store.assign_tags(&offline_location, &["project-home".into()])?;
@@ -180,6 +184,22 @@ pub(super) async fn run(
             && this.home.error.is_none())?,
         "Home failed to load the full recent inventory including an unavailable item"
     );
+    let read_ax = |cx: &mut AsyncApp| {
+        handle
+            .update(cx, |_, window, _| window.debug_a11y_tree_json())?
+            .context("Home AX tree")
+    };
+    ensure!(
+        read_ax(cx)?.contains("home-recent-directory · 统计项目"),
+        "expected pinned shortcut before counting"
+    );
+    click(handle, ("home-count", 0usize), cx)?;
+    frames(handle, cx).await?;
+    ensure!(
+        read_ax(cx)?.contains("home-recent-directory · 1 项"),
+        "pinned folder count did not update"
+    );
+    completed.push("home-counts-only-the-requested-fixture-folder");
     let original_volumes = inspect(handle, entity, cx, |this, _, _| this.volumes.clone())?;
     if original_volumes.len() < 3 {
         let template = original_volumes
@@ -237,14 +257,16 @@ pub(super) async fn run(
                 ColorRole::SURFACE_CONTAINER_HIGHEST,
                 "neutral tonal Settings button",
             ),
-            (
-                point(tab.center().x, tab.center().y - px(12.)),
-                ColorRole::SURFACE_CONTAINER_LOWEST,
-                "active tab follows the panel",
-            ),
         ] {
             theme_menus::paint_matches(handle, at, color(role), label, cx)?;
         }
+        theme_menus::paint_matches(
+            handle,
+            point(tab.center().x, tab.center().y - px(12.)),
+            crate::theme::tokens().selected_bg,
+            "active tab uses the selected color",
+            cx,
+        )?;
         let second_row = theme_menus::bounds(handle, ("home-tag", 4usize))?;
         ensure!(
             second_row.top() >= first.bottom() + px(4.),

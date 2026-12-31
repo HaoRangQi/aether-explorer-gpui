@@ -114,6 +114,7 @@ pub struct Explorer {
     pub page: Page,
     pub(crate) home: crate::views::home::HomeState,
     pub language: Language,
+    system_language: String,
     pub settings: Settings,
     pub(crate) appearance: crate::views::skin::Appearance,
     pub(crate) skin_trial: Option<crate::views::skin_trial::SkinTrial>,
@@ -206,6 +207,7 @@ pub struct Explorer {
     pub(crate) text_file_draft: Option<crate::views::dialogs::TextFileDraft>,
     pub history_records: Vec<aether_core::history::HistorySession>,
     pub history_query: aether_core::history::HistoryQuery,
+    pub(crate) history_period: usize,
     pub history_loading: bool,
     pub history_expanded: Option<String>,
     pub history_total: usize,
@@ -275,6 +277,7 @@ impl Explorer {
             "port",
             "username",
             "password",
+            "remote-key",
             "remote-name",
             "remote-search",
             "organize-prefix",
@@ -296,6 +299,8 @@ impl Explorer {
             "tray-name",
             "preference-value",
             "history-search",
+            "history-from",
+            "history-to",
             "plugin-filter",
             "plugin-filter-settings",
             "workbench-name",
@@ -395,6 +400,7 @@ impl Explorer {
             page: Page::Files,
             home: Default::default(),
             language: Language::Chinese,
+            system_language: String::new(),
             // 继承快照从首帧参与布局；bootstrap 仍共用主题与资产消费入口。
             settings: initial_settings.clone().unwrap_or_default(),
             skin_trial: None,
@@ -487,6 +493,7 @@ impl Explorer {
             text_file_draft: None,
             history_records: Vec::new(),
             history_query: Default::default(),
+            history_period: 0,
             history_loading: false,
             history_expanded: None,
             history_total: 0,
@@ -585,6 +592,11 @@ impl Explorer {
                 if window.is_window_active() {
                     this.resume_file_access_check(cx);
                     this.refresh_scheduled_theme(cx);
+                    if this.settings.bool("followSystemLanguage")
+                        && let Some(locale) = Self::preferred_language()
+                    {
+                        this.refresh_system_language(locale, cx);
+                    }
                 }
             }));
         this.subscriptions
@@ -807,6 +819,27 @@ impl Explorer {
             cx,
         );
     }
+    fn preferred_language() -> Option<String> {
+        workspace::preferred_languages().ok()?.into_iter().next()
+    }
+
+    pub(crate) fn refresh_system_language(&mut self, locale: String, cx: &mut Context<Self>) {
+        if self.settings.bool("followSystemLanguage") && self.system_language != locale {
+            self.apply_language(locale, cx);
+            cx.notify();
+        }
+    }
+
+    fn apply_language(&mut self, locale: String, cx: &mut Context<Self>) {
+        self.system_language = locale;
+        self.language = crate::i18n::apply_settings(&self.settings, &self.system_language)
+            .unwrap_or_else(|error| {
+                self.error = Some(crate::i18n::display_error(error));
+                crate::i18n::current_language()
+            });
+        crate::views::native::register_menus(self.settings.bool("enablePermanentDelete"), cx);
+    }
+
     pub fn apply_theme(&mut self, cx: &mut Context<Self>) {
         let old_shell = self.shell();
         self.appearance = self.current_appearance();
@@ -817,18 +850,10 @@ impl Explorer {
         self.file_icons.refresh(&self.settings);
         self.prepare_theme_binding(cx);
         self.seed = theme::seed(&self.settings);
-        self.language = crate::i18n::apply_settings(
-            &self.settings,
-            &workspace::preferred_languages()
-                .ok()
-                .and_then(|v| v.into_iter().next())
-                .unwrap_or_else(|| "en".into()),
-        )
-        .unwrap_or_else(|error| {
-            self.error = Some(crate::i18n::display_error(error));
-            crate::i18n::current_language()
-        });
-        crate::views::native::register_menus(self.settings.bool("enablePermanentDelete"), cx);
+        self.apply_language(
+            Self::preferred_language().unwrap_or_else(|| "en".into()),
+            cx,
+        );
         self.refresh_glass_material();
         let family = self.settings.string("fontFamily");
         let family = if family.is_empty() || family == "system" {
@@ -1399,7 +1424,8 @@ impl Explorer {
         }
         if [
             "txt", "md", "rs", "json", "toml", "csv", "log", "ts", "js", "css", "html", "yaml",
-            "yml", "xml",
+            "yml", "xml", "py", "jsx", "tsx", "jsonc", "sh", "swift", "c", "cpp", "h", "go",
+            "java",
         ]
         .contains(&ext.as_str())
         {

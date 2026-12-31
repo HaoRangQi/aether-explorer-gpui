@@ -33,6 +33,51 @@ pub(super) async fn run(
     frames(handle, cx, 12).await?;
     ensure!(present(handle, "remote-host", cx)? && !present(handle, "remote-search", cx)?);
     capture(handle, "server-form", cx)?;
+    let auth = bounds(handle, "remote-auth")?;
+    pointer(handle, auth.center(), Modifiers::default(), 1, cx)?;
+    frames(handle, cx, 6).await?;
+    ensure!(present(handle, "remote-key-path", cx)?);
+    capture(handle, "sftp-private-key", cx)?;
+    click(handle, "remote-host", cx)?;
+    text(handle, "127.0.0.1", cx)?;
+    click(handle, "remote-key-path", cx)?;
+    text(handle, "relative-key", cx)?;
+    click(handle, "test-remote", cx)?;
+    frames(handle, cx, 4).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| !this.dialog_busy
+            && this.dialog_error.as_deref()
+                == Some(
+                    crate::i18n::tr("请输入私钥文件的绝对路径。").as_str()
+                ))?,
+        "relative private key did not fail locally"
+    );
+    click(handle, "remote-password", cx)?;
+    text(handle, "fixture-only", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, cx| this.input("password", cx)
+            == "fixture-only")?,
+        "passphrase did not reach the field"
+    );
+    let auth = bounds(handle, "remote-auth")?;
+    pointer(
+        handle,
+        point(auth.right() - px(50.), auth.center().y),
+        Modifiers::default(),
+        1,
+        cx,
+    )?;
+    frames(handle, cx, 6).await?;
+    ensure!(
+        !present(handle, "remote-key-path", cx)?
+            && inspect(handle, entity, cx, |this, _, cx| this
+                .remote_draft
+                .connection
+                .auth_method
+                == aether_core::remote::RemoteAuth::Agent
+                && this.input("password", cx).is_empty())?
+    );
+    completed.push("sftp-private-key-form-and-agent-switch-at-900x600");
     let group = bounds(handle, "remote-protocol")?;
     pointer(
         handle,
@@ -49,6 +94,7 @@ pub(super) async fn run(
         "SMB selector"
     );
     click(handle, "remote-host", cx)?;
+    key(handle, "cmd-a", cx)?;
     text(handle, "https://files.local:8443/shared", cx)?;
     frames(handle, cx, 6).await?;
     ensure!(
@@ -60,7 +106,7 @@ pub(super) async fn run(
     capture(handle, "server-paste", cx)?;
     ensure!(
         !present(handle, "remote-port", cx)?
-            && bounds(handle, "remote-host")?.bottom() < group.top()
+            && bounds(handle, "remote-host")?.bottom() < bounds(handle, "remote-protocol")?.top()
     );
     click(handle, "remote-advanced", cx)?;
     frames(handle, cx, 4).await?;

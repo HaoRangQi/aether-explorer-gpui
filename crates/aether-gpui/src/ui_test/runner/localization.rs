@@ -9,7 +9,7 @@ pub(super) async fn run(
     cx: &mut AsyncApp,
 ) -> Result<()> {
     click(handle, "settings", cx)?;
-    for code in ["fr", "ru", "ja", "ko"] {
+    for code in ["fr", "ru", "ja", "ko", "de"] {
         plugin_platform::press(
             handle,
             format!("language-install:official.language-{code}"),
@@ -19,13 +19,45 @@ pub(super) async fn run(
     }
     click(handle, "settings-back-to-files", cx)?;
     go(handle, entity, root, cx).await?;
+    // 注入激活时读到的首选语言，不修改测试机的系统设置。
+    for (locale, expected) in [
+        ("de-DE", "Diesen Ordner durchsuchen"),
+        ("zh-Hans", "搜索当前目录"),
+    ] {
+        entity.update(cx, |this, cx| {
+            this.settings
+                .set("followSystemLanguage", json!(true))
+                .unwrap();
+            this.refresh_system_language(locale.into(), cx);
+        });
+        polish::frames(handle, cx, 6).await?;
+        ensure!(
+            entity.read_with(cx, |this, cx| this
+                .search_input
+                .read(cx)
+                .presentation()
+                .placeholder()
+                .as_ref()
+                == expected),
+            "live locale did not reach the search input: {locale}"
+        );
+    }
+    entity.update(cx, |this, cx| {
+        this.settings
+            .set("followSystemLanguage", json!(false))
+            .unwrap();
+        this.refresh_system_language("de-DE".into(), cx);
+    });
+    ensure!(crate::i18n::tr("设置") == "设置");
+    completed.push("simulated-system-language-refresh-respects-follow-setting");
     for (language, expected) in [
-        ("zh", "文件名已存在"),
-        ("en", "File name already exists"),
-        ("fr", "Ce nom de fichier existe déjà"),
-        ("ja", "ファイル名はすでに存在します"),
-        ("ko", "파일 이름이 이미 존재합니다."),
-        ("ru", "Файл с таким именем уже существует"),
+        ("zh", "复制时遇到同名项目"),
+        ("en", "Name conflicts while copying"),
+        ("fr", "Conflits de noms lors de la copie"),
+        ("ja", "コピー時の名前の競合"),
+        ("ko", "복사 중 이름 충돌"),
+        ("de", "Namenskonflikte beim Kopieren"),
+        ("ru", "Совпадения имён при копировании"),
     ] {
         handle.update(cx, |_, window, cx| {
             entity.update(cx, |this, cx| {
@@ -44,6 +76,7 @@ pub(super) async fn run(
             !this.dialog_busy && this.operation_conflict
         })
         .await?;
+        polish::capture(handle, &format!("copy-conflict-{language}"), cx)?;
         let tree = handle
             .update(cx, |_, window, _| window.debug_a11y_tree_json())?
             .context("AX tree")?;
@@ -57,15 +90,16 @@ pub(super) async fn run(
                 "Conserver les deux",
                 "Dossier",
             ),
+            "de" => ("Diesen Ordner durchsuchen", "Beide behalten", "Ordner"),
             "ru" => ("Поиск в этой папке", "Сохранить оба", "Папка"),
             "ja" => ("現在のディレクトリを検索", "両方保持", "フォルダ"),
             "ko" => ("현재 디렉토리 검색", "둘 다 유지", "폴더"),
             "en" => ("Search this folder", "Keep both", "Folders"),
-            _ => ("搜索当前目录", "同时保留", "文件夹"),
+            _ => ("搜索当前目录", "保留两者", "文件夹"),
         };
         ensure!(
             inspect(handle, entity, cx, |this, _, _| this
-                .t("同时保留", "Keep both"))?
+                .t("保留两者", "Keep both"))?
                 == keep_both,
             "unlocalized Keep both action in {language}"
         );
@@ -87,7 +121,6 @@ pub(super) async fn run(
             })?,
             "search placeholder or file kind did not follow {language}"
         );
-        polish::capture(handle, &format!("copy-conflict-{language}"), cx)?;
         click(handle, "dialog-cancel", cx)?;
         settings_controls::saved(handle, entity, cx).await?;
         ensure!(std::fs::read_to_string(root.join("alpha.txt"))? == "alpha fixture\n");

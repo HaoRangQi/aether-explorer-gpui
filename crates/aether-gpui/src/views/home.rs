@@ -10,6 +10,7 @@ use aether_platform::{volumes::VolumeInfo, workspace};
 use gpui_kit::{base::Scrollbar, prelude::*, *};
 use gpui_kit_material::prelude::*;
 use std::collections::HashSet;
+mod counts;
 mod tags;
 
 const GRID_WIDTH: f32 = 640.;
@@ -24,6 +25,7 @@ pub(crate) struct HomeRecent {
 
 pub(crate) struct HomeState {
     shortcuts: Suggestions,
+    counts: counts::ShortcutCounts,
     pub(crate) recents: Vec<HomeRecent>,
     pub(crate) selected: HashSet<String>,
     pub(crate) loading: bool,
@@ -38,6 +40,7 @@ impl Default for HomeState {
     fn default() -> Self {
         Self {
             shortcuts: Suggestions::default(),
+            counts: Default::default(),
             recents: Vec::new(),
             selected: HashSet::new(),
             loading: false,
@@ -52,6 +55,7 @@ impl Default for HomeState {
 
 impl HomeState {
     fn receive(&mut self, (recents, shortcuts): (Vec<HomeRecent>, Vec<Suggestion>)) {
+        self.counts = Default::default();
         self.shortcuts.rows = shortcuts;
         self.selected.retain(|key| {
             recents
@@ -396,19 +400,30 @@ impl Explorer {
                                     }
                                     _ => ("folder", self.home.shortcuts.row_name(index)),
                                 };
-                                crate::ui_test::probe(
-                                    ("home-shortcut", index),
-                                    MaterialButton::new(("home-shortcut", index))
-                                        .variant(ButtonVariant::Tonal)
-                                        .flex_1()
-                                        .min_w_0()
-                                        .icon(icon(symbol))
-                                        .accessibility_label(path.display().to_string())
-                                        .child(div().min_w_0().truncate().child(title))
-                                        .on_click(cx.listener(move |this, _, window, cx| {
-                                            this.navigate(Location::Local(path.clone()), window, cx)
-                                        })),
-                                )
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(crate::ui_test::probe(
+                                        ("home-shortcut", index),
+                                        MaterialButton::new(("home-shortcut", index))
+                                            .variant(ButtonVariant::Tonal)
+                                            .w_full()
+                                            .min_w_0()
+                                            .icon(icon(symbol))
+                                            .accessibility_label(path.display().to_string())
+                                            .child(div().min_w_0().truncate().child(title))
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.navigate(
+                                                    Location::Local(path.clone()),
+                                                    window,
+                                                    cx,
+                                                )
+                                            })),
+                                    ))
+                                    .child(self.shortcut_count_button(index, cx))
                             },
                         )),
                 )

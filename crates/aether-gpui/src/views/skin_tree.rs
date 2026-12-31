@@ -116,26 +116,27 @@ impl Explorer {
             self.prepare_toolbar_inputs(window, cx);
         }
         let nav = self.navigation_tokens();
-        let selection = !self.tab().pane().selection.selected.is_empty();
         let ui = self.appearance.ui.clone();
         let ui = ui.as_ref();
         self.skin_ui.sync(&self.appearance.id, ui);
         let values = self.skin_ui.values.clone();
         let mut panels = layout::Panels {
-            sidebar: self.sidebar_visible && self.page != Page::Settings,
-            preview: self.show_preview
-                && tools
-                && !self.plugin_workbench.commands_open
-                && !self.plugin_workbench.result_open,
+            ui: Some(ui),
+            values: &values,
+            facts: state::Facts {
+                sidebar: self.sidebar_visible && self.page != Page::Settings,
+                preview: self.show_preview
+                    && tools
+                    && !self.plugin_workbench.commands_open
+                    && !self.plugin_workbench.result_open,
+                ..self.skin_facts()
+            },
             rail: self.geometry().sidebar_width.into(),
             preview_width: self.preview_panel_width()
                 + 2. * f32::from(self.geometry().preview_inset),
-            selection,
         };
         panels.fit(&tree.body, window.viewport_size().width.into());
-        let mut facts = self.skin_facts();
-        facts.sidebar = panels.sidebar;
-        facts.preview = panels.preview;
+        let facts = panels.facts;
         let title_bottom = std::rc::Rc::new(std::cell::Cell::new(px(0.)));
         let canvas = Canvas {
             title_bottom: Some(title_bottom.clone()),
@@ -201,10 +202,10 @@ impl Explorer {
                             .child(self.horizontal_tab_region(window, cx)),
                     ),
                     Widget::VerticalTabs => probe("tree-tabs", self.render_vertical_tabs(cx)),
-                    Widget::Sidebar if panels.sidebar => {
+                    Widget::Sidebar if facts.sidebar => {
                         probe("tree-sidebar", self.render_sidebar(cx))
                     }
-                    Widget::Preview if panels.preview => {
+                    Widget::Preview if facts.preview => {
                         probe("tree-preview", self.render_preview(row, window, cx))
                     }
                     Widget::Status if self.page == Page::Files => {

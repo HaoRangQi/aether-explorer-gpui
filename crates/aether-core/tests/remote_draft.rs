@@ -158,6 +158,41 @@ fn clear_draft_does_not_read_or_delete_the_saved_secret() {
 }
 
 #[test]
+fn private_key_passphrase_stays_bound_to_the_key_and_can_be_forgotten_offline() {
+    let (service, secrets, _) = service();
+    let mut config = RemoteConnection::new("fixture", RemoteProtocol::Sftp, "fixture.invalid");
+    config.auth_method = RemoteAuth::PrivateKey;
+    config.private_key_path = Some(std::env::temp_dir().join("fixture-key"));
+    let saved = service
+        .save(
+            config,
+            SecretChange::Set(SecretString::new("fixture-passphrase")),
+        )
+        .unwrap();
+    assert!(saved.secret_id.is_some());
+    assert!(
+        !serde_json::to_string(&saved)
+            .unwrap()
+            .contains("fixture-passphrase")
+    );
+    let mut changed = saved.clone();
+    changed.private_key_path = Some(std::env::temp_dir().join("other-key"));
+    assert_eq!(
+        service.save(changed, SecretChange::Keep).unwrap_err().kind,
+        AppErrorKind::Conflict
+    );
+    assert_eq!(secrets.values.lock().unwrap().len(), 1);
+    let cleared = service.save(saved.clone(), SecretChange::Clear).unwrap();
+    assert!(cleared.secret_id.is_none());
+    assert_eq!(cleared.private_key_path, saved.private_key_path);
+    assert!(secrets.values.lock().unwrap().is_empty());
+    assert_eq!(
+        service.save(saved, SecretChange::Clear).unwrap_err().kind,
+        AppErrorKind::Conflict
+    );
+}
+
+#[test]
 fn changed_identity_keep_is_rejected_before_reading_saved_credential() {
     let (service, secrets, _) = service();
     let connection = service

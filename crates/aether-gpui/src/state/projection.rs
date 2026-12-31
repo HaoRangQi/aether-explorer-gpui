@@ -70,8 +70,16 @@ pub struct Projection {
     pub has_media: bool,
     pub rows: Vec<Row>,
     pub alternating_rows: Vec<bool>,
+    pub(crate) headers: Vec<usize>,
     pub indices: Vec<usize>,
     pub keys: Vec<EntryKey>,
+}
+
+impl Projection {
+    /// 分组标题不占序号，树形展开也不改变根目录的次序。
+    pub(crate) fn ordinal(&self, row: usize) -> usize {
+        row + 1 - self.headers.partition_point(|header| *header < row)
+    }
 }
 
 pub fn project_entries(
@@ -270,18 +278,21 @@ fn project_references(
     });
     let keys = indices.iter().map(|i| entries[*i].key.clone()).collect();
     let mut rows = Vec::with_capacity(indices.len());
+    let mut headers = Vec::new();
     let mut previous = None;
     let mut previous_bucket = None;
     for index in &indices {
         if let Some(view) = view {
             let (bucket, label) = view.group(&entries[*index].display_name);
             if previous_bucket != Some(bucket) {
+                headers.push(rows.len());
                 rows.push(Row::Header(label.into()));
                 previous_bucket = Some(bucket);
             }
         } else if group != Group::None {
             let label = group_label(entries[*index], group, metadata);
             if previous.as_ref() != Some(&label) {
+                headers.push(rows.len());
                 rows.push(Row::Header(label.clone()));
                 previous = Some(label);
             }
@@ -292,6 +303,7 @@ fn project_references(
         category_counts,
         has_media,
         alternating_rows: alternating_rows(&rows),
+        headers,
         rows,
         indices,
         keys,
@@ -463,6 +475,16 @@ mod date_tests {
 #[cfg(test)]
 mod alternating_row_tests {
     use super::*;
+
+    #[test]
+    fn ordinal_excludes_headers_even_after_the_first_group() {
+        let projection = Projection {
+            headers: vec![0, 3],
+            ..Default::default()
+        };
+        assert_eq!([1, 2, 4, 5].map(|i| projection.ordinal(i)), [1, 2, 3, 4]);
+        assert_eq!(Projection::default().ordinal(0), 1);
+    }
 
     #[test]
     fn group_headers_do_not_change_file_row_alternation() {

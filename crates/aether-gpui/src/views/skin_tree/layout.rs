@@ -4,7 +4,7 @@ use super::*;
 use crate::theme::WorkbenchTokens;
 use aether_core::skin_plugins::{
     canvas::Layout,
-    ui::{Condition, Group, Tone, Ui},
+    ui::{Group, Tone, Ui},
 };
 use gpui_kit::base::ElementExt;
 
@@ -256,81 +256,117 @@ impl Canvas<'_> {
     }
 }
 
-fn visible(when: Condition, selection: bool) -> bool {
-    Facts {
-        selection,
-        ..Facts::default()
-    }
-    .visible(when)
-}
-
 // 只在本次排版折叠面板，不改用户偏好。嵌套行累加宽度，列只取最宽子项。
-pub(super) struct Panels {
-    pub sidebar: bool,
-    pub preview: bool,
+pub(super) struct Panels<'a> {
+    pub ui: Option<&'a Ui>,
+    pub values: &'a std::collections::BTreeMap<String, bool>,
+    pub facts: Facts,
     pub rail: f32,
     pub preview_width: f32,
-    pub selection: bool,
 }
-impl Panels {
+impl Panels<'_> {
     pub fn fit(&mut self, body: &Node, available: f32) {
-        if self.preview && self.width(body) > available {
-            self.preview = false;
+        // 仅当让出侧栏确实能放下预览时才折叠它；否则保留仍能放下的导航。
+        if self.facts.preview && self.width(body) > available {
+            let sidebar = self.facts.sidebar;
+            self.facts.sidebar = false;
+            if self.width(body) <= available {
+                return;
+            }
+            self.facts.preview = false;
+            self.facts.sidebar = sidebar;
         }
-        if self.sidebar && self.width(body) > available {
-            self.sidebar = false;
+        if self.facts.sidebar && self.width(body) > available {
+            self.facts.sidebar = false;
         }
+    }
+
+    fn content_width(&self, children: &[Node], row: bool, gap: f32) -> f32 {
+        let mut width: f32 = 0.;
+        for child in children {
+            let w = self.width(child);
+            if w > 0. {
+                width = if row {
+                    width + w + if width > 0. { gap } else { 0. }
+                } else {
+                    width.max(w)
+                };
+            }
+        }
+        width
     }
 
     fn width(&self, node: &Node) -> f32 {
         match node {
             Node::Row(group) | Node::Column(group) => {
-                if !visible(group.when, self.selection) {
+                if !self.facts.visible(group.when) {
                     return 0.;
                 }
-                let row = matches!(node, Node::Row(_));
-                let mut width: f32 = 0.;
-                for child in &group.children {
-                    let w = self.width(child);
-                    if w == 0. {
-                        continue;
-                    }
-                    width = if row {
-                        width + w + if width > 0. { f32::from(group.gap) } else { 0. }
-                    } else {
-                        width.max(w)
-                    };
-                }
-                if width > 0. {
-                    width + 2. * f32::from(group.padding)
+                let content = self.content_width(
+                    &group.children,
+                    matches!(node, Node::Row(_)),
+                    group.gap.into(),
+                );
+                if content > 0. {
+                    content + 2. * f32::from(group.padding)
                 } else {
                     0.
                 }
             }
-            Node::Element(element) => match element.style.width {
-                Some(aether_core::skin_plugins::canvas::Length::Dp(v)) => f32::from(v),
-                _ if element.layout == Layout::Row => {
-                    element.children.iter().map(|n| self.width(n)).sum()
+            Node::Element(element) => {
+                if element
+                    .when
+                    .as_ref()
+                    .is_some_and(|k| !self.values.get(k).copied().unwrap_or(false))
+                {
+                    return 0.;
                 }
-                _ => element
-                    .children
-                    .iter()
-                    .map(|n| self.width(n))
-                    .fold(0., f32::max),
-            },
-            Node::Use { .. } => 0.,
-            Node::Switch { yes, no, .. } => self
-                .width(yes)
-                .max(no.as_ref().map_or(0., |n| self.width(n))),
+                let s = &element.style;
+                let class = element.class.as_ref().and_then(|k| self.ui?.styles.get(k));
+                if s.absolute.or_else(|| class?.absolute).unwrap_or(false) {
+                    return 0.;
+                }
+                if let Some(aether_core::skin_plugins::canvas::Length::Dp(v)) =
+                    s.width.or_else(|| class?.width)
+                {
+                    return f32::from(v);
+                }
+                // 与画布绘制保持一致：先应用 class，再用内联样式覆盖各边。
+                let gap = s.gap.or_else(|| class?.gap).unwrap_or_default();
+                let padding = s.padding.map(u16::from);
+                let side = |inline: Option<u16>, base: Option<u16>| {
+                    f32::from(
+                        inline
+                            .or(padding)
+                            .or(base)
+                            .or_else(|| class?.padding.map(u16::from))
+                            .unwrap_or_default(),
+                    )
+                };
+                self.content_width(&element.children, element.layout == Layout::Row, gap.into())
+                    + side(s.padding_left, class.and_then(|c| c.padding_left))
+                    + side(s.padding_right, class.and_then(|c| c.padding_right))
+            }
+            Node::Use { name } => self
+                .ui
+                .and_then(|ui| ui.components.get(name))
+                .map_or(0., |n| self.width(n)),
+            Node::Switch { when, yes, no } => {
+                if self.facts.visible(*when) {
+                    self.width(yes)
+                } else {
+                    no.as_ref().map_or(0., |n| self.width(n))
+                }
+            }
             Node::Graphic(graphic) => f32::from(graphic.size),
             Node::Slot { name } => match name {
                 Widget::PanelSurface
                 | Widget::SidebarSurface
                 | Widget::ToolbarSurface
                 | Widget::ActionsSurface => 0.,
-                Widget::Sidebar if !self.sidebar => 0.,
+                Widget::Sidebar if !self.facts.sidebar => 0.,
                 Widget::Sidebar | Widget::VerticalTabs => self.rail,
-                Widget::Preview if self.preview => self.preview_width,
+                Widget::Preview if self.facts.preview => self.preview_width,
                 Widget::Preview => 0.,
                 Widget::Files => 340.,
                 Widget::Search => 190.,
@@ -357,7 +393,8 @@ impl Panels {
 
 #[cfg(test)]
 mod tests {
-    use super::{Condition, Node, Panels, visible};
+    use super::{Facts, Node, Panels};
+    use aether_core::skin_plugins::ui::Condition;
 
     #[test]
     fn fit_removes_only_panels_that_compete_for_the_workspace() {
@@ -373,19 +410,50 @@ mod tests {
         }))
         .unwrap();
         let mut p = Panels {
-            sidebar: true,
-            preview: true,
+            ui: None,
+            values: &Default::default(),
+            facts: Facts {
+                sidebar: true,
+                preview: true,
+                ..Facts::default()
+            },
             rail: 200.,
             preview_width: 336.,
-            selection: false,
         };
+        let canvas: Node = serde_json::from_value(serde_json::json!({
+            "type":"element","layout":"row","style":{"paddingLeft":12,"paddingRight":12,"gap":12},
+            "children":[
+                {"type":"switch","when":"sidebarVisible","yes":{"type":"slot","name":"sidebar"}},
+                {"type":"element","layout":"row","children":[
+                    {"type":"slot","name":"files"},{"type":"slot","name":"preview"}
+                ]}
+            ]
+        }))
+        .unwrap();
+        let requested = p.facts;
+        assert_eq!(p.width(&canvas), 912.);
+        p.fit(&canvas, 900.);
+        assert!(!p.facts.sidebar && p.facts.preview);
+        assert_eq!(p.width(&canvas), 700.);
+        p.facts = requested;
         p.fit(&tree, 904.);
-        assert!(p.sidebar && p.preview);
+        let requested = p.facts;
+        assert!(p.facts.sidebar && p.facts.preview);
         p.fit(&tree, 903.);
-        assert!(p.sidebar && !p.preview);
+        assert!(!p.facts.sidebar && p.facts.preview);
+        p.facts = requested;
+        p.fit(&tree, 580.);
+        assert!(p.facts.sidebar && !p.facts.preview);
+        p.facts = requested;
         p.fit(&tree, 561.);
-        assert!(!p.sidebar && !p.preview);
-        assert!(!visible(Condition::Selection, false));
-        assert!(!visible(Condition::NoSelection, true));
+        assert!(!p.facts.sidebar && !p.facts.preview);
+        assert!(!requested.visible(Condition::Selection));
+        assert!(
+            !Facts {
+                selection: true,
+                ..requested
+            }
+            .visible(Condition::NoSelection)
+        );
     }
 }

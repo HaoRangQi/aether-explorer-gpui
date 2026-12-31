@@ -1,5 +1,7 @@
 use super::*;
+use crate::state::remotes::SecretIntent;
 use RemoteProtocol::*;
+use aether_core::remote::RemoteAuth;
 
 pub(super) fn protocol_name(protocol: RemoteProtocol) -> &'static str {
     match protocol {
@@ -31,9 +33,10 @@ impl Explorer {
             });
         }
         self.remote_draft.connection.protocol = protocol;
+        self.remote_draft.connection.auth_method = RemoteAuth::Password;
         self.remote_draft.invalidate();
         self.dialog_error = None;
-        for field in ["port", "password"] {
+        for field in ["port", "password", "remote-key"] {
             self.form[field].update(cx, |input, cx| input.set_value("", window, cx));
         }
         cx.notify();
@@ -83,6 +86,11 @@ impl Explorer {
         };
         let saved_secret =
             matches!(&self.remote_editor, RemoteEditor::Edit(c) if c.secret_id.is_some());
+        let auth = if protocol == Sftp {
+            self.remote_draft.connection.auth_method
+        } else {
+            RemoteAuth::Password
+        };
         let field = |id: &'static str, key: &'static str, label: String| {
             TextField::new(id, &self.form[key])
                 .disabled(busy)
@@ -97,7 +105,7 @@ impl Explorer {
         div()
             .flex()
             .flex_col()
-            .gap_4()
+            .gap_2()
             .child(
                 field(
                     "remote-host",
@@ -133,14 +141,70 @@ impl Explorer {
                         .map(|group| crate::ui_test::probe("remote-protocol", group)),
                 )
             })
+            .when(protocol == Sftp, |form| {
+                form.child(
+                    ConnectedButtonGroup::new("remote-auth", self.t("认证方式", "Authentication"))
+                        .options([
+                            ("password", tr("密码")),
+                            ("key", self.t("私钥", "Private key")),
+                            ("agent", "SSH Agent".to_owned()),
+                        ])
+                        .selected(match auth {
+                            RemoteAuth::Password => "password",
+                            RemoteAuth::PrivateKey => "key",
+                            RemoteAuth::Agent => "agent",
+                        })
+                        .required(true)
+                        .segmented()
+                        .disabled(busy)
+                        .on_change(cx.listener(|this, value: &SharedString, window, cx| {
+                            let auth = match value.as_ref() {
+                                "key" => RemoteAuth::PrivateKey,
+                                "agent" => RemoteAuth::Agent,
+                                _ => RemoteAuth::Password,
+                            };
+                            if this.dialog_busy || auth == this.remote_draft.connection.auth_method
+                            {
+                                return;
+                            }
+                            this.remote_draft.connection.auth_method = auth;
+                            this.remote_draft.invalidate();
+                            this.dialog_error = None;
+                            this.form["password"]
+                                .update(cx, |input, cx| input.set_value("", window, cx));
+                            cx.notify();
+                        }))
+                        .map(|group| crate::ui_test::probe("remote-auth", group)),
+                )
+            })
+            .when(auth == RemoteAuth::PrivateKey, |form| {
+                form.child(
+                    field(
+                        "remote-key-path",
+                        "remote-key",
+                        self.t("私钥文件的绝对路径", "Absolute path to private key"),
+                    )
+                    .leading_icon(icon("key"))
+                    .map(|field| crate::ui_test::probe("remote-key-path", field)),
+                )
+            })
             .child(
                 row()
                     .child(half().child(
                         field("remote-user", "username", tr("用户名")).leading_icon(icon("person")),
                     ))
-                    .child(
-                        half().child(
-                            field("remote-password", "password", tr("密码"))
+                    .when(auth != RemoteAuth::Agent, |row| {
+                        row.child(
+                            half().child(
+                                field(
+                                    "remote-password",
+                                    "password",
+                                    if auth == RemoteAuth::PrivateKey {
+                                        self.t("私钥口令（可选）", "Passphrase (optional)")
+                                    } else {
+                                        tr("密码")
+                                    },
+                                )
                                 .leading_icon(icon("lock"))
                                 .input_type(TextFieldInputType::Password)
                                 .when(saved_secret, |f| {
@@ -148,10 +212,48 @@ impl Explorer {
                                         "留空沿用已保存的凭据",
                                         "Leave blank to keep saved credentials",
                                     ))
-                                }),
-                        ),
-                    ),
+                                })
+                                .map(|field| crate::ui_test::probe("remote-password", field)),
+                            ),
+                        )
+                    }),
             )
+            .when(saved_secret, |form| {
+                let confirm = self.remote_draft.secret == SecretIntent::Clear;
+                form.child(
+                    row()
+                        .child(
+                            MaterialButton::new("remote-forget")
+                                .variant(ButtonVariant::Text)
+                                .button_size(ButtonSize::Small)
+                                .disabled(busy)
+                                .child(if confirm {
+                                    self.t(
+                                        "确认清除已保存的凭据",
+                                        "Confirm removal of saved credentials",
+                                    )
+                                } else {
+                                    self.t("清除已保存的凭据…", "Forget saved credentials…")
+                                })
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.clear_saved_remote_secret(window, cx)
+                                }))
+                                .map(|button| crate::ui_test::probe("remote-forget", button)),
+                        )
+                        .when(confirm, |row| {
+                            row.child(
+                                MaterialButton::new("remote-keep")
+                                    .variant(ButtonVariant::Text)
+                                    .button_size(ButtonSize::Small)
+                                    .child(tr("取消"))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.remote_draft.secret = SecretIntent::Keep;
+                                        cx.notify();
+                                    })),
+                            )
+                        }),
+                )
+            })
             .child(
                 row()
                     .child(crate::ui_test::probe(

@@ -684,6 +684,7 @@ fn validate_list_columns(settings: &Settings) -> Result<()> {
         "directory",
         "tags",
         "lastOpened",
+        "ordinal",
     ];
     if let Some(value) = settings.values.get("listColumns") {
         let columns = value
@@ -707,7 +708,11 @@ fn validate_list_columns(settings: &Settings) -> Result<()> {
             .as_object()
             .ok_or_else(|| invalid("listColumnWidths must be an object"))?;
         for (id, width) in widths {
-            let minimum = if id == "name" { 160. } else { 80. };
+            let minimum = match id.as_str() {
+                "name" => 160.,
+                "ordinal" => 40.,
+                _ => 80.,
+            };
             if !COLUMNS.contains(&id.as_str())
                 || !width.as_f64().is_some_and(|value| {
                     value.is_finite() && value.fract() == 0. && (minimum..=800.).contains(&value)

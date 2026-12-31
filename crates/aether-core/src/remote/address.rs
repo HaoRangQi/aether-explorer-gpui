@@ -108,6 +108,20 @@ mod tests {
     }
 
     #[test]
+    fn unsupported_shares_never_fall_back_to_the_selected_protocol() {
+        for scheme in ["afp", "nfs", "cloud-drive"] {
+            assert_eq!(RemoteProtocol::from_scheme(scheme), None);
+            let address = format!("{scheme}://files.local/team");
+            for protocol in [Sftp, Smb, Ftp, WebDavHttp, WebDavHttps] {
+                assert!(
+                    RemoteConnection::from_address("", protocol, &address).is_err(),
+                    "{address} as {protocol:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn invalid_or_credential_bearing_addresses_are_not_accepted() {
         for address in [
             "",

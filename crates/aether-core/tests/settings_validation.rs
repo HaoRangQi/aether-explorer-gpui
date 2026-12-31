@@ -143,13 +143,20 @@ fn list_columns_order_widths_and_checkboxes_round_trip_and_migrate() {
     settings
         .set(
             "listColumns",
-            json!(["created", "name", "directory", "tags", "lastOpened"]),
+            json!([
+                "ordinal",
+                "created",
+                "name",
+                "directory",
+                "tags",
+                "lastOpened"
+            ]),
         )
         .unwrap();
     settings
         .set(
             "listColumnWidths",
-            json!({"name":360,"created":280,"directory":400,"tags":180,"lastOpened":220}),
+            json!({"ordinal":64,"name":360,"created":280,"directory":400,"tags":180,"lastOpened":220}),
         )
         .unwrap();
     settings.set("listCheckboxes", json!(false)).unwrap();
@@ -172,6 +179,7 @@ fn list_column_settings_reject_unknown_duplicate_hidden_name_and_invalid_width_a
         ("listColumns", json!(["size"])),
         ("listColumns", json!(["name", "name"])),
         ("listColumns", json!(["name", "owner"])),
+        ("listColumnWidths", json!({"ordinal":39})),
         ("listColumns", json!(["name", 1])),
         ("listColumnWidths", json!({"name":159})),
         ("listColumnWidths", json!({"size":79})),

@@ -432,6 +432,7 @@ impl Explorer {
         {
             self.estimate_visible_folder(pane_index, index, cx);
         }
+        let ordinal = self.tab().panes[pane_index].projected.ordinal(row);
         let mut cells = Vec::with_capacity(columns.len() + 1);
         if self.settings.bool("listCheckboxes") {
             cells.push(self.file_checkbox(
@@ -446,11 +447,9 @@ impl Explorer {
                 cx,
             ));
         }
-        cells.extend(
-            columns
-                .iter()
-                .map(|&column| self.render_list_cell(pane_index, &entry, column, 0, cx)),
-        );
+        cells.extend(columns.iter().map(|&column| {
+            self.render_list_cell(pane_index, &entry, column, 0, Some(ordinal), cx)
+        }));
         let fields = self.file_frame(
             pane_index,
             Some(&entry.key.0.stable_key()),

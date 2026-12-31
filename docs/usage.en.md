@@ -147,9 +147,18 @@ The same `⌘`-click gestures work on sidebar folders, Home drives, and recent f
 
 To save space, turn on vertical tabs in **Appearance → Tab layout**, then collapse the left tab bar to icons. Layout preferences persist across restarts. Open tabs and groups last only for the current session.
 
+## Number rows, filter history and preview code (development branch)
+
+- **Number rows.** In Settings, enable **No.** in List columns. Numbers start at 1 and follow sorting and filtering. Group headings and expanded children are not counted. Reorder or resize the column without changing the sort. The four default columns stay the same.
+- **Find a day’s work.** In History, choose **Custom dates**. Enter `2026-12-31` in both fields to include that whole local day. You can leave one end blank. Invalid dates keep the previous results visible and disable deletion.
+- **Count folder items.** On Home, choose **Count items** under a shortcut. The count covers one level and respects hidden-file settings. A scan over 10,000 entries shows a limit message. Retry if the folder was unavailable.
+- **Read code.** Select a local Rust, Python, JavaScript or JSON file and press `⌘I`. Syntax colors apply to the first 8 KiB at most. In the default layout, a narrow window temporarily hides the sidebar to fit Preview.
+- **Switch to German.** Install the official German plugin and select **Deutsch** under **Appearance → Text & language**. When following the system language, Aether checks the preferred language when the window becomes active again.
+- **Connect with a key.** For SFTP choose **Private key**, enter an absolute path and optionally a passphrase. Password and SSH Agent are also available. When editing, a blank field keeps existing credentials. Before changing identity or key, forget the old credentials or supply new ones. Confirm **Forget saved credentials…** to remove only those credentials without connecting or saving other edits.
+
 ## Sort by date and check transfers
 
-- **Choose columns.** List offers nine fields. Drag headers to reorder them, drag edges to resize, and click a header to change the sort direction. Date sorting mixes folders and files. Last opened uses Aether’s own records and shows `—` when no record exists. Unknown sizes sort last.
+- **Choose columns.** Community build 5 offers nine fields. The development branch adds an optional row number. Drag headers to reorder them, drag edges to resize, and click a sortable header to change direction. Date sorting mixes folders and files. Last opened uses Aether’s own records and shows `—` when no record exists. Unknown sizes sort last.
 - **Read the full timestamp.** When Preview narrows the list, Modified and Created show the date first. Drag the bottom scrollbar to bring the column into view. If the column itself is too narrow, drag its header edge to widen it.
 - **Adjust the size.** Point at the file area, hold `⌘` and scroll to zoom in 10% steps. List, Grid, and Miller columns remember zoom independently. Turn off wheel zoom or reset a view’s zoom in Appearance. List density has four levels: Relaxed, Normal, Compact, and Dense.
 - **Choose a destination.** Copy to and Move to offer recent destinations, favorites, and open folders. Once you select a folder, you can leave the path field blank. Cross-window drops can default to Copy, Move, or Ask. Hold `Option` to copy or `Shift` to move. Cross-volume moves still keep the originals.

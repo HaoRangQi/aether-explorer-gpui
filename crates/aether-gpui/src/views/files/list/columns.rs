@@ -147,9 +147,10 @@ impl Explorer {
                         },
                     ))
                 })
-                .when(matches!(column, Column::Size | Column::Packed), |cell| {
-                    cell.justify_end()
-                })
+                .when(
+                    matches!(column, Column::Size | Column::Packed | Column::Ordinal),
+                    |cell| cell.justify_end(),
+                )
                 .when_some(column.sort(), |cell, sort| {
                     cell.cursor_pointer()
                         .hover(|style| style.bg(theme::tokens().hover_bg))
@@ -184,6 +185,7 @@ impl Explorer {
         entry: &FileEntry,
         layout: RowColumn,
         depth: usize,
+        ordinal: Option<usize>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let miller = self.tab().mode_for(pane_index) == ViewMode::Columns;
@@ -203,8 +205,13 @@ impl Explorer {
         let mut cell = if column == Column::Name {
             cell
         } else {
-            let value =
-                self.file_cell_value(pane_index, entry, column, layout.visible_width * zoom);
+            let value = self.file_cell_value(
+                pane_index,
+                entry,
+                column,
+                layout.visible_width * zoom,
+                ordinal,
+            );
             let template = self
                 .appearance
                 .skin
@@ -241,9 +248,10 @@ impl Explorer {
                     column.id(),
                     entry.key.0.stable_key()
                 ),
-                cell.when(matches!(column, Column::Size | Column::Packed), |d| {
-                    d.justify_end()
-                })
+                cell.when(
+                    matches!(column, Column::Size | Column::Packed | Column::Ordinal),
+                    |d| d.justify_end(),
+                )
                 .child(content),
             );
         };
@@ -300,6 +308,7 @@ impl Explorer {
         entry: &FileEntry,
         column: Column,
         width: f32,
+        ordinal: Option<usize>,
     ) -> AnyElement {
         let zoom = self.file_zoom_factor_for(pane_index);
         let mut cell = div().min_w_0().flex().items_center().gap(px(8. * zoom));
@@ -349,6 +358,11 @@ impl Explorer {
                                 crate::i18n::current_language() == crate::i18n::Language::English,
                             )),
                     );
+                }
+            }
+            Column::Ordinal => {
+                if let Some(n) = ordinal {
+                    cell = cell.child(div().truncate().child(n.to_string()));
                 }
             }
             Column::Size => {

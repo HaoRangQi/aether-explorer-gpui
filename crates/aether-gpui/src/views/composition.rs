@@ -28,9 +28,7 @@ impl Explorer {
             tab_rows: self.vertical_tab_rows(),
             vertical: self.vertical_tabs(),
             sidebar: self.sidebar_visible && self.page != Page::Settings,
-            preview: preview.then(|| {
-                self.preview_panel_width() + 2. * f32::from(self.geometry().preview_inset)
-            }),
+            preview: preview.then(|| self.preview_panel_width()),
             dark: self.dark,
         });
         if self.appearance.ui.as_ref() != &ui {

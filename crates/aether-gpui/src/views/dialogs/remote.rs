@@ -25,6 +25,7 @@ impl Explorer {
         self.remote_draft.advanced = false;
         self.assets.dialog_scroll.set_offset(Point::default());
         self.remote_draft.connection.protocol = RemoteProtocol::Sftp;
+        self.remote_draft.connection.auth_method = aether_core::remote::RemoteAuth::Password;
         self.remote_draft.invalidate();
         self.dialog_error = None;
         for field in [
@@ -32,6 +33,7 @@ impl Explorer {
             "host",
             "username",
             "password",
+            "remote-key",
             "port",
             "remote-path",
         ] {
@@ -48,10 +50,19 @@ impl Explorer {
     ) {
         self.reset_remote_form(window, cx);
         self.remote_draft.connection.protocol = config.protocol;
+        self.remote_draft.connection.auth_method = config.auth_method;
         for (field, value) in [
             ("remote-name", config.name.clone()),
             ("host", config.host.clone()),
             ("username", config.username.clone()),
+            (
+                "remote-key",
+                config
+                    .private_key_path
+                    .as_deref()
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            ),
             (
                 "port",
                 if config.port == config.protocol.default_port() {

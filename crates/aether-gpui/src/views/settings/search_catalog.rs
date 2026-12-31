@@ -147,7 +147,7 @@ const GROUPS: &[Group] = &[
         ("defaultHomePath", "默认首页", "Default home", "启动 默认文件夹 收藏 home startup favorites"),
     ]},
     Group { section: 1, zh: "列表列", en: "List columns", target: Some("listColumns"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("listColumns", "列表列与顺序", "List columns and order", "修改日期 创建日期 名称 标签 列宽 宽度 大小 类型 columns order widths"),
+        ("listColumns", "列表列与顺序", "List columns and order", "修改日期 创建日期 名称 标签 列宽 宽度 大小 类型 序号 columns order widths ordinal"),
     ]},
     Group { section: 1, zh: "终端", en: "Terminal", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("terminalApp", "终端应用", "Terminal application", "Otty iTerm Rex 选择 terminal"),

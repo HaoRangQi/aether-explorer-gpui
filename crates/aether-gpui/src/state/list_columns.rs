@@ -14,10 +14,11 @@ pub enum Column {
     Directory,
     Tags,
     LastOpened,
+    Ordinal,
 }
 
 impl Column {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Name,
         Self::Modified,
         Self::Size,
@@ -27,6 +28,7 @@ impl Column {
         Self::Directory,
         Self::Tags,
         Self::LastOpened,
+        Self::Ordinal,
     ];
     pub const DEFAULT_VISIBLE: [Self; 4] = [Self::Name, Self::Modified, Self::Size, Self::Kind];
 
@@ -42,6 +44,7 @@ impl Column {
             Self::Directory => "directory",
             Self::Tags => "tags",
             Self::LastOpened => "lastOpened",
+            Self::Ordinal => "ordinal",
         }
     }
 
@@ -61,6 +64,7 @@ impl Column {
             Self::Directory => ("所在目录", "Location"),
             Self::Tags => ("标签", "Tags"),
             Self::LastOpened => ("上次打开", "Last opened"),
+            Self::Ordinal => ("序号", "No."),
         }
     }
 
@@ -72,11 +76,16 @@ impl Column {
             Self::Directory => 320.,
             Self::Tags => 180.,
             Self::LastOpened => 220.,
+            Self::Ordinal => 64.,
         }
     }
 
     pub fn minimum_width(self) -> f32 {
-        if self == Self::Name { 160. } else { 80. }
+        match self {
+            Self::Name => 160.,
+            Self::Ordinal => 40.,
+            _ => 80.,
+        }
     }
 
     pub fn sort(self) -> Option<Sort> {
@@ -91,6 +100,7 @@ impl Column {
             Self::Directory => Some(Sort::Directory),
             Self::Tags => Some(Sort::Tags),
             Self::LastOpened => Some(Sort::LastOpened),
+            Self::Ordinal => None,
         }
     }
 
@@ -220,7 +230,7 @@ mod tests {
         assert!(
             Column::ALL
                 .into_iter()
-                .all(|column| column.sort().is_some())
+                .all(|column| column.sort().is_some() == (column != Column::Ordinal))
         );
         assert!(
             Column::ALL
