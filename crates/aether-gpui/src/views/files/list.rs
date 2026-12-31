@@ -8,6 +8,13 @@ use std::rc::Rc;
 mod columns;
 mod tree;
 
+#[derive(Clone, Copy)]
+struct RowColumn {
+    column: Column,
+    width: f32,
+    visible_width: f32,
+}
+
 impl Explorer {
     pub(super) fn render_list(&mut self, pane_index: usize, cx: &mut Context<Self>) -> AnyElement {
         self.sync_tree(pane_index, cx);
@@ -123,8 +130,28 @@ impl Explorer {
                         uniform_list(("entries", pane_index), rows, move |range, _, cx| {
                             weak.update(cx, |this, cx| {
                                 this.probe_tree(pane_index, range.clone(), cx);
+                                // 横滚只改变可显示的内容，不改变表头、拖动手柄和保存的列宽。
+                                let tab = this.tab();
+                                let scroll =
+                                    &tab.browsers[tab.panes[pane_index].browser_index].table_scroll;
+                                let mut remaining =
+                                    f32::from(scroll.bounds().size.width - scroll.offset().x)
+                                        / zoom
+                                        - (inset - 12.);
+                                let cells = visible
+                                    .iter()
+                                    .map(|&(column, width)| {
+                                        let visible_width = remaining.min(width);
+                                        remaining -= width;
+                                        RowColumn {
+                                            column,
+                                            width,
+                                            visible_width,
+                                        }
+                                    })
+                                    .collect::<Vec<_>>();
                                 range
-                                    .map(|row| this.render_file_row(pane_index, row, &visible, cx))
+                                    .map(|row| this.render_file_row(pane_index, row, &cells, cx))
                                     .collect()
                             })
                             .unwrap_or_default()
@@ -319,7 +346,7 @@ impl Explorer {
         &mut self,
         pane_index: usize,
         row: usize,
-        columns: &[(Column, f32)],
+        columns: &[RowColumn],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let pane = &self.tab().panes[pane_index];
@@ -401,7 +428,7 @@ impl Explorer {
         let row_key = (pane_id, entry.key.clone());
         if directory
             && matches!(entry.key.0, Location::Local(_))
-            && columns.iter().any(|c| c.0 == Column::Size)
+            && columns.iter().any(|c| c.column == Column::Size)
         {
             self.estimate_visible_folder(pane_index, index, cx);
         }

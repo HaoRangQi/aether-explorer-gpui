@@ -1,5 +1,74 @@
 use super::*;
 
+pub(super) async fn compact_date(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let (table, id, widths, pane_bounds) = entity.read_with(cx, |this, _| {
+        let pane = this.tab().pane();
+        let key = pane
+            .entries
+            .iter()
+            .find(|e| e.display_name == "destination")
+            .unwrap()
+            .key
+            .0
+            .stable_key();
+        (
+            this.tab().browsers[pane.browser_index].table_scroll.clone(),
+            format!("list-date-{}-modified-{key}", pane.id),
+            this.settings.values["listColumnWidths"].clone(),
+            this.pointer
+                .panes
+                .borrow()
+                .get(&this.tab().active_pane())
+                .copied(),
+        )
+    });
+    let view = table.bounds();
+    // 文件行仅响应纵向滚轮，横滚必须命中底部轨道。
+    let track = point(
+        view.center().x,
+        pane_bounds.context("missing file pane")?.bottom() - px(5.),
+    );
+    let short = settings_controls::bounds(handle, id.clone())?;
+    ensure!(
+        short.right() <= view.right() && short.size.width > px(50.),
+        "date clipped at viewport: {short:?} vs {view:?}"
+    );
+    zoom::scroll(
+        handle,
+        track,
+        ScrollDelta::Pixels(point(px(-160.), px(0.))),
+        false,
+        cx,
+    )?;
+    polish::frames(handle, cx, 4).await?;
+    let full = settings_controls::bounds(handle, id)?;
+    ensure!(
+        table.offset().x < px(0.)
+            && full.size.width > short.size.width + px(35.)
+            && full.right() <= view.right(),
+        "scroll must reveal the full timestamp: {short:?}, {full:?}, {view:?}"
+    );
+    capture(handle, "skin-mulan-time", cx).await?;
+    zoom::scroll(
+        handle,
+        track,
+        ScrollDelta::Pixels(point(px(160.), px(0.))),
+        false,
+        cx,
+    )?;
+    polish::frames(handle, cx, 3).await?;
+    ensure!(
+        table.offset().x == px(0.)
+            && entity.read_with(cx, |this, _| this.settings.values["listColumnWidths"]
+                == widths)
+    );
+    Ok(())
+}
+
 pub(super) async fn layout(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,

@@ -57,11 +57,29 @@ fn glyph(layout: PaneLayout, side: f32, ink: Rgba, active: Option<usize>) -> Div
                 .when(i > 0 && !rows, |d| d.border_l(stroke))
                 .children((0..count).map(|j| {
                     cell()
-                        .when(active == Some(start + j), |d| d.bg(ink.opacity(0.58)))
+                        .when(active == Some(start + j), |d| d.bg(ink.opacity(0.78)))
                         .when(j > 0 && rows, |d| d.border_l(stroke))
                         .when(j > 0 && !rows, |d| d.border_t(stroke))
                 }))
         }))
+}
+
+// 选中时继承按钮实际前景，兼容 Tonal、透明材质和声明式工具栏。
+#[derive(gpui_kit::IntoElement)]
+struct LayoutGlyph {
+    layout: PaneLayout,
+    active: Option<usize>,
+}
+
+impl RenderOnce for LayoutGlyph {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let ink = if self.layout == PaneLayout::Single {
+            theme::tokens().icon
+        } else {
+            window.text_style().color.into()
+        };
+        glyph(self.layout, 17., ink, self.active)
+    }
 }
 
 struct RecentWorkset {
@@ -187,18 +205,12 @@ impl Explorer {
         active_cell(layout, self.native_workset_layout(), self.active_slot()?)
     }
 
-    pub(in crate::views) fn layout_glyph(&self) -> Div {
+    pub(in crate::views) fn layout_glyph(&self) -> impl IntoElement + use<> {
         let layout = self.orient_layout(self.tab().layout.current());
-        glyph(
+        LayoutGlyph {
             layout,
-            17.,
-            if layout == PaneLayout::Single {
-                theme::tokens().icon
-            } else {
-                color(ColorRole::PRIMARY)
-            },
-            self.active_layout_cell(layout),
-        )
+            active: self.active_layout_cell(layout),
+        }
     }
 
     pub(in crate::views) fn apply_pane_layout(

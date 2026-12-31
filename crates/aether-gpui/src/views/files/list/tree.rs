@@ -105,7 +105,7 @@ impl Explorer {
         index: usize,
         entry: FileEntry,
         depth: usize,
-        columns: &[(Column, f32)],
+        columns: &[RowColumn],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let pane = &self.tab().panes[index];
@@ -215,7 +215,7 @@ impl Explorer {
         folder: FileEntry,
         notice: Notice,
         depth: usize,
-        columns: &[(Column, f32)],
+        columns: &[RowColumn],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let message = match notice {
@@ -229,8 +229,8 @@ impl Explorer {
         let zoom = self.file_zoom_factor_for(index);
         let before = columns
             .iter()
-            .take_while(|c| c.0 != Column::Name)
-            .map(|c| c.1)
+            .take_while(|c| c.column != Column::Name)
+            .map(|c| c.width)
             .sum::<f32>();
         let indent = before
             + 48.

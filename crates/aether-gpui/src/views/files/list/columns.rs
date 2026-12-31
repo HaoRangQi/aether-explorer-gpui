@@ -182,13 +182,14 @@ impl Explorer {
         &mut self,
         pane_index: usize,
         entry: &FileEntry,
-        (column, width): (Column, f32),
+        layout: RowColumn,
         depth: usize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let miller = self.tab().mode_for(pane_index) == ViewMode::Columns;
         let zoom = self.file_zoom_factor_for(pane_index);
-        let width = width * zoom;
+        let column = layout.column;
+        let width = layout.width * zoom;
         let cell = div()
             .h_full()
             .min_w_0()
@@ -202,7 +203,8 @@ impl Explorer {
         let mut cell = if column == Column::Name {
             cell
         } else {
-            let value = self.file_cell_value(pane_index, entry, column, width);
+            let value =
+                self.file_cell_value(pane_index, entry, column, layout.visible_width * zoom);
             let template = self
                 .appearance
                 .skin
@@ -310,13 +312,21 @@ impl Explorer {
                     entry.created
                 };
                 let mut value = format_date(date);
-                if (matches!(self.shell(), Shell::Workset | Shell::Transfer)
-                    || self.tab().visible_browsers().len() > 2)
-                    && width < 188. * zoom
-                {
+                if width < (188. * zoom).max(f32::from(theme::text_size(160.))) {
                     value.truncate(10);
                 }
-                cell = cell.child(div().min_w_0().truncate().child(value));
+                let stamp = div().min_w_0().truncate().child(value);
+                #[cfg(all(feature = "visual-test", target_os = "macos"))]
+                let stamp = crate::ui_test::probe(
+                    format!(
+                        "list-date-{}-{}-{}",
+                        self.tab().panes[pane_index].id,
+                        column.id(),
+                        entry.key.0.stable_key()
+                    ),
+                    stamp,
+                );
+                cell = cell.child(stamp);
                 if width >= (250. * zoom).max(f32::from(theme::text_size(190.))) {
                     cell = cell.child(
                         div()

@@ -1,5 +1,29 @@
 use super::*;
 
+// 直接采样已选按钮：轮廓、激活格与空格共用真实着色链（含明暗主题）。
+fn layout_contrast(handle: AnyWindowHandle, mirrored: bool, cx: &mut AsyncApp) -> Result<()> {
+    use gpui_kit_material::color::Color;
+    let center = settings_controls::bounds(handle, "dual-layout")?.center();
+    handle.update(cx, |_, window, cx| -> Result<()> {
+        window.draw(cx).clear(cx);
+        let image = window.render_to_image()?;
+        let pixel = |x: f32, y: f32| {
+            let scale = window.scale_factor();
+            let x = ((f32::from(center.x) + x) * scale) as u32;
+            let y = ((f32::from(center.y) + y) * scale) as u32;
+            let [r, g, b, _] = image.get_pixel(x, y).0;
+            Color::hex(u32::from_be_bytes([0, r, g, b]))
+        };
+        let x = if mirrored { -4. } else { 4. };
+        let background = pixel(-x, -4.);
+        let active = pixel(x, 4.);
+        let stroke = pixel(0., -7.8);
+        ensure!(stroke.contrast(background) >= 3. && active.contrast(background) >= 3.,
+            "layout contrast at {center:?}: stroke={stroke:?}, active={active:?}, background={background:?}");
+        Ok(())
+    })?
+}
+
 async fn drawer(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     click(handle, "sidebar-devices", cx)?;
     polish::frames(handle, cx, 4).await?;
@@ -236,6 +260,7 @@ pub(in crate::ui_test::runner) async fn run(
         "Wrong folder or query on original tab"
     );
     capture(handle, "yehang-tabs", cx).await?;
+    layout_contrast(handle, false, cx)?;
     click(handle, ("side-tab", 2usize), cx)?;
     polish::frames(handle, cx, 5).await?;
     ensure!(
@@ -317,6 +342,7 @@ pub(in crate::ui_test::runner) async fn run(
     handle.update(cx, |_, window, _| window.resize(size(px(900.), px(650.))))?;
     polish::frames(handle, cx, 8).await?;
     capture(handle, "zhuxu-compact", cx).await?;
+    layout_contrast(handle, false, cx)?;
     click(handle, "settings", cx)?;
     category_settings::select_section(handle, entity, 0, cx).await?;
     category_settings::reveal_setting(handle, 0, "skin-apply:new.zhuxu", cx)?;
@@ -466,6 +492,7 @@ async fn external_layout(
     apply(handle, entity, ID, cx).await?;
     ensure!(mirrored()?, "Expected main pane on the right");
     capture(handle, "workset-mirrored", cx).await?;
+    layout_contrast(handle, true, cx)?;
     install("update", cx)?;
     settled(handle, entity, cx).await?;
     ensure!(

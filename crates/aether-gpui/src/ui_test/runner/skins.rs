@@ -287,6 +287,7 @@ pub(super) async fn run(
     ensure!(inspect(handle, entity, cx, |this, _, _| snapshot(this))? == before);
     completed.push("sidebar-compact-status-keeps-counts-actions-and-tasks");
     capture(handle, "skin-mulan-compact", cx).await?;
+    usability::compact_date(handle, entity, cx).await?;
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
     polish::frames(handle, cx, 8).await?;
     completed.push("skin-navigation-inspector-and-compact-layout");
