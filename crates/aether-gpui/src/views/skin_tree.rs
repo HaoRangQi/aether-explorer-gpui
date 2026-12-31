@@ -57,6 +57,18 @@ impl Explorer {
         if self.skin_ui.file_template.as_ref() != template {
             self.skin_ui.file_template = template.cloned();
         }
+        // 每帧只解析一次背景，不让虚拟网格中的每个文件重复遍历皮肤树。
+        self.skin_ui.transparent_panel = facts.files
+            && state::active_control(ui, tree, facts, &self.skin_ui.values, &|node| {
+                matches!(
+                    node,
+                    Node::Slot {
+                        name: Widget::PanelSurface
+                    }
+                )
+            })
+            .is_some()
+            && self.canvas_surface_fill(None, facts.files).a < 1.;
     }
     fn skin_facts(&self) -> state::Facts {
         state::Facts {
@@ -148,6 +160,10 @@ impl Explorer {
                     | Widget::SidebarFooter
                     | Widget::NavigationShortcuts
                     | Widget::Artwork
+                    | Widget::ActionsSurface
+                    | Widget::SidebarSurface
+                    | Widget::ToolbarSurface
+                    | Widget::PanelSurface
                     | Widget::Glass => self.skin_host_widget(*name, row, tools, window, cx)?,
                     Widget::Files => probe("tree-files", center.take()?),
                     Widget::Tabs => probe(
@@ -179,7 +195,16 @@ impl Explorer {
                         .child(self.render_directory_search(true, cx))
                         .into_any_element(),
                     Widget::Views => {
-                        let views = self.render_view_switcher(None, window, cx);
+                        let palette = state::active_control(ui, tree, facts, &values, &|node| {
+                            matches!(
+                                node,
+                                Node::Slot {
+                                    name: Widget::ToolbarSurface
+                                }
+                            )
+                        })
+                        .and_then(|_| self.toolbar_palette());
+                        let views = self.render_view_switcher(palette, window, cx);
                         // 紧凑版可能收起独立按钮。仅在当前树没有其他布局入口时补到视图组旁。
                         if state::active_control(ui, tree, facts, &values, &|node| {
                             matches!(
@@ -321,6 +346,13 @@ pub(super) fn thumbnail(
                 )
                 .bg(navigation),
             Node::Slot { name } => match name {
+                Widget::SidebarSurface => div().absolute().inset_0().bg(navigation),
+                Widget::ActionsSurface => {
+                    div().absolute().inset_0().rounded_full().bg(tokens.block)
+                }
+                Widget::ToolbarSurface | Widget::PanelSurface => {
+                    div().absolute().inset_0().bg(tokens.panel)
+                }
                 Widget::Files => strip
                     .flex()
                     .flex_col()

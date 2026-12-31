@@ -87,6 +87,9 @@ fn finder_classic_places_three_file_tools_before_views_without_replacing_the_def
         panic!("Expected a horizontal file tools group");
     };
     let [
+        Node::Slot {
+            name: Widget::ActionsSurface,
+        },
         Node::Button { action: first, .. },
         Node::Slot { name },
         Node::Button { action: last, .. },

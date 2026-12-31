@@ -2,6 +2,33 @@ use super::*;
 use aether_core::material_plugins::{SurfaceColor, SurfaceStyle, ToolbarPalette, ToolbarStyle};
 
 impl Explorer {
+    pub(in crate::views) fn toolbar_palette(&self) -> Option<&ToolbarPalette> {
+        self.toolbar_style().map(palette)
+    }
+
+    pub(in crate::views) fn skin_actions_surface(
+        &self,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let base = div().absolute().inset_0().rounded_full();
+        let Some(palette) = self.toolbar_palette() else {
+            return base.bg(theme::tokens().block).into_any_element();
+        };
+        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+        if self.toolbar_backdrop("toolbar-actions-glass", window, cx) {
+            return self.toolbar_backdrop_layer(
+                "toolbar-actions-glass",
+                &palette.container,
+                window,
+                cx,
+            );
+        }
+        #[cfg(not(all(feature = "toolbar-glass", target_os = "macos")))]
+        let _ = (window, cx);
+        surface(base, &palette.container).into_any_element()
+    }
+
     pub(crate) fn toolbar_style(&self) -> Option<&ToolbarStyle> {
         if !self.transparent_surfaces_allowed() {
             return None;

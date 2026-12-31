@@ -33,7 +33,9 @@
 
 首次使用本分支的桌面安装包，默认显示**原版**。在“设置 → 外观 → 界面皮肤”点预览，即可切到[暮岚](../../plugins/skins/mulan.json)、[晴屿](../../plugins/skins/qingyu.json)、[夜航](../../plugins/skins/yehang.json)或[竹序](../../plugins/skins/zhuxu.json)。想回到原版，直接点“原版”，或在插件页点“恢复原版”。
 
-想用[访达 · 经典](../../examples/skins/finder-classic.json)，点击“发现皮肤与图标 → 安装并使用”。它作为独立样包分发，不预装。从 1.1.1 起，新建文件夹、终端和刷新在视图切换左侧，选中数和总数在底部路径栏。旧版可在“我的插件”中点“更新…”选择新版 JSON。图标可以单独选择。
+想用[访达 · 经典](../../examples/skins/finder-classic.json)，点击“发现皮肤与图标 → 安装并使用”。它作为独立样包分发，不预装。新建文件夹、终端和刷新在视图切换左侧，选中数和总数在底部路径栏。图标可以单独选择。
+
+访达 1.2.0 支持壁纸和液态玻璃。旧版用户请先更新到支持背景槽的应用，再到“我的插件”点“更新…”选择新版 JSON。在外观设置中选择壁纸即可看到连续的文件区背景；要让侧栏和顶栏折射壁纸，另需启用[壁纸折射材质](material-plugins.md)。系统原生玻璃与壁纸折射二选一，工具栏玻璃可以独立开关。
 
 ### 安装、更新和找回皮肤
 
@@ -208,6 +210,19 @@ cargo run --locked -p aether-plugin-cli -- skin check /tmp/tide.json --expected-
 真实集合见 [workspace.json](../../examples/skins/workspace.json)：`tabs` 使用真实标签模板并保留激活、关闭和拖动；`history` 绑定 `title/path/icon` 并调用原路径历史；`tasks` 绑定 `title/status/progress/path/icon` 并订阅现有任务中心；`tree` 使用原目录树；`files` 使用原虚拟文件容器和文件模板。其余导航来源还包括 `types/locations/remote`。同一来源不得重复挂载，`tabs/files` 也不能与同名槽位并存。窗口标签、选区、当前路径、搜索和任务数均读取原 owner，不写入局部状态。
 
 原生语义叶子还包括 `logo/windowControls/tabMenu/toolbar/sidebarNavigation/sidebarFooter/navigationShortcuts/artwork/glass`。它们由皮肤定位，执行仍归宿主。`tabLayout` 动作显式允许用户切换标签方向；原版外部副本具有相同能力。没有该动作时，标签方向由当前宽窄版中实际显示的 `tabs/verticalTabs` 槽位或标签集合的 `axis` 决定，不继承其他皮肤的方向，也不改写用户偏好。画布可自行用图形、文字、容器和命令构造工具控件，不必使用这些预制叶子。
+
+### 让自绘区域使用宿主材质
+
+在宽、窄两版中，把背景槽放在相应容器的第一个子节点，例如文件区用 `{"type":"slot","name":"panelSurface"}`，后面照常放 `files`。背景槽铺满父容器，不占布局空间，也不接收点击。不要再给整窗或该区域铺不透明底色，否则会盖住壁纸。
+
+| 背景槽 | 放置位置 | 同一分支不能同时使用 |
+| --- | --- | --- |
+| `sidebarSurface` | 自绘侧栏，折叠时随侧栏移除 | `sidebar` |
+| `toolbarSurface` | 自绘顶栏，按实际高度折射；视图组沿用工具栏材质 | `toolbar` |
+| `actionsSurface` | 自绘工具按钮组的胶囊背景 | `toolbar` |
+| `panelSurface` | 文件区，保留壁纸和面板色，透明时网格不再铺卡片底色 | `glass` |
+
+每种背景槽在同一分支只能出现一次。皮肤只声明位置，不读取壁纸文件，也不能替用户开启材质或授予插件权限。关闭透明效果或开启系统增强对比度时，宿主使用实色背景。
 
 ### 排版完整文件视图和页面状态
 

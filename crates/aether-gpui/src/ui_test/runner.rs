@@ -31,6 +31,7 @@ mod file_tag_marks;
 mod file_trays;
 mod file_windows;
 mod finder_link;
+mod finder_material;
 mod finder_services;
 mod folder_sizes;
 mod folder_tools;
@@ -232,6 +233,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-transparency") => appearance_transparency::run(handle, &entity, &mut completed, cx).await,
             Ok("wallpaper-panel") => wallpaper_panel::run(handle, &entity, &mut completed, cx).await,
+            Ok("finder-material") => finder_material::run(handle, &entity, &mut completed, cx).await,
             Ok("wallpaper-toggle") => wallpaper_toggle::run(handle, &entity, &mut completed, cx).await,
             Ok("wallpaper-toggle-reload") => wallpaper_toggle::reload(handle, &entity, &mut completed, cx).await,
             Ok("appearance-color-editor") => appearance_color_editor::run(handle, &entity, &mut completed, cx).await,

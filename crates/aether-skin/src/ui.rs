@@ -101,6 +101,10 @@ pub enum Widget {
     NavigationShortcuts,
     Artwork,
     Glass,
+    SidebarSurface,
+    ToolbarSurface,
+    ActionsSurface,
+    PanelSurface,
     Files,
     Tabs,
     VerticalTabs,
@@ -545,6 +549,19 @@ impl<'a> Check<'a> {
                 use Widget::*;
                 if !self.slots.insert(*name) {
                     return Err(format!("Duplicate slot {name:?}"));
+                }
+                // 自绘表面和预制组件不能同时写入同一块折射区域。
+                for (surface, owner) in [
+                    (SidebarSurface, Sidebar),
+                    (ToolbarSurface, Toolbar),
+                    (ActionsSurface, Toolbar),
+                    (PanelSurface, Glass),
+                ] {
+                    if (*name == surface && self.slots.contains(&owner))
+                        || (*name == owner && self.slots.contains(&surface))
+                    {
+                        return Err(format!("Conflicting slots: {surface:?} and {owner:?}"));
+                    }
                 }
                 if (*name == Terminal && self.slots.contains(&Toolbar))
                     || (*name == Toolbar && self.slots.contains(&Terminal))

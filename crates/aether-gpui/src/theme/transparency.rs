@@ -42,8 +42,8 @@ pub(crate) fn is_background(key: &str) -> bool {
     )
 }
 
-pub(crate) fn surface_opacity(settings: &aether_core::Settings, key: &str) -> u32 {
-    if parse_rgba(settings.string(key)).is_some() {
+pub(crate) fn surface_opacity(settings: &aether_core::Settings, key: Option<&str>) -> u32 {
+    if key.is_some_and(|k| parse_rgba(settings.string(k)).is_some()) {
         100
     } else {
         settings.number("transparency").clamp(0.0, 100.0) as u32
@@ -54,11 +54,15 @@ pub(crate) fn wallpaper_opacity(settings: &aether_core::Settings) -> f64 {
     1.0 - settings.number("wallpaperBlur").clamp(0.0, 100.0) / 100.0 * 0.82
 }
 
-pub(crate) fn wallpaper_surface_opacity(settings: &aether_core::Settings, key: &str) -> u32 {
-    if parse_rgba(settings.string(key)).is_some() {
+pub(crate) fn wallpaper_surface_opacity(
+    settings: &aether_core::Settings,
+    key: Option<&str>,
+) -> u32 {
+    if key.is_some_and(|k| parse_rgba(settings.string(k)).is_some()) {
         100
     } else {
-        (surface_opacity(settings, key) as f64 * settings.number("wallpaperBlur").clamp(0.0, 100.0)
+        (surface_opacity(settings, None) as f64
+            * settings.number("wallpaperBlur").clamp(0.0, 100.0)
             / 100.0)
             .round() as u32
     }
@@ -75,29 +79,37 @@ mod tests {
             settings.set("wallpaperBlur", blur.into()).unwrap();
             assert!((wallpaper_opacity(&settings) - image_alpha).abs() < 1e-12);
             assert_eq!(
-                wallpaper_surface_opacity(&settings, "colorPanelBg"),
+                wallpaper_surface_opacity(&settings, Some("colorPanelBg")),
                 surface
             );
         }
         settings.set("wallpaperBlur", 0.into()).unwrap();
         settings.set("colorPanelBg", "#12345680".into()).unwrap();
-        assert_eq!(wallpaper_surface_opacity(&settings, "colorPanelBg"), 100);
+        assert_eq!(
+            wallpaper_surface_opacity(&settings, Some("colorPanelBg")),
+            100
+        );
+        assert_eq!(wallpaper_surface_opacity(&settings, None), 0);
         settings
             .set("colorPanelBg", serde_json::Value::Null)
             .unwrap();
-        assert_eq!(wallpaper_surface_opacity(&settings, "colorPanelBg"), 0);
+        assert_eq!(
+            wallpaper_surface_opacity(&settings, Some("colorPanelBg")),
+            0
+        );
     }
     #[test]
     fn transparency_explicit_background_alpha_overrides_global_opacity() {
         let mut settings = aether_core::Settings::default();
         settings.set("transparency", 0.into()).unwrap();
-        assert_eq!(surface_opacity(&settings, "colorAppBg"), 0);
+        assert_eq!(surface_opacity(&settings, Some("colorAppBg")), 0);
         settings.set("colorAppBg", "#12345680".into()).unwrap();
-        assert_eq!(surface_opacity(&settings, "colorAppBg"), 100);
+        assert_eq!(surface_opacity(&settings, Some("colorAppBg")), 100);
+        assert_eq!(surface_opacity(&settings, None), 0);
         settings.set("colorAppBg", "#123456".into()).unwrap();
-        assert_eq!(surface_opacity(&settings, "colorAppBg"), 100);
+        assert_eq!(surface_opacity(&settings, Some("colorAppBg")), 100);
         settings.set("colorAppBg", serde_json::Value::Null).unwrap();
-        assert_eq!(surface_opacity(&settings, "colorAppBg"), 0);
+        assert_eq!(surface_opacity(&settings, Some("colorAppBg")), 0);
     }
     #[test]
     fn transparency_hex_round_trip_preserves_zero_partial_and_opaque_alpha() {

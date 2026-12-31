@@ -85,6 +85,9 @@ impl Appearance {
         }
         self.declared_palette(dark)
     }
+    pub(super) fn uses_skin_colors(&self, dark: bool) -> bool {
+        self.palette(dark).is_some()
+    }
     fn declared_palette(&self, dark: bool) -> Option<&Palette> {
         if dark {
             &self.skin.dark

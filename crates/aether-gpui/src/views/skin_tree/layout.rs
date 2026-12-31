@@ -311,6 +311,10 @@ impl Panels {
                 .max(no.as_ref().map_or(0., |n| self.width(n))),
             Node::Graphic(graphic) => f32::from(graphic.size),
             Node::Slot { name } => match name {
+                Widget::PanelSurface
+                | Widget::SidebarSurface
+                | Widget::ToolbarSurface
+                | Widget::ActionsSurface => 0.,
                 Widget::Sidebar if !self.sidebar => 0.,
                 Widget::Sidebar | Widget::VerticalTabs => self.rail,
                 Widget::Preview if self.preview => self.preview_width,

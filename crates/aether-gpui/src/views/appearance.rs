@@ -369,7 +369,9 @@ impl Explorer {
             return theme::surface().alpha(1.0);
         }
         let alpha = if decision.effective == GlassBackend::Native {
-            theme::transparency::surface_opacity(&self.settings, "colorAppBg") as f32 / 100.
+            theme::transparency::surface_opacity(&self.settings, self.surface_key("colorAppBg"))
+                as f32
+                / 100.
         } else {
             1.
         };
@@ -378,23 +380,27 @@ impl Explorer {
     pub(crate) fn transparent_surfaces_allowed(&self) -> bool {
         !self.assets.glass_policy.reduce_transparency && !self.assets.glass_policy.increase_contrast
     }
+    // 换肤后保留的手动颜色不是当前绘制值，不能让旧颜色强制材质不透明。
+    pub(super) fn surface_key(&self, key: &'static str) -> Option<&'static str> {
+        (!self.appearance.uses_skin_colors(self.dark)).then_some(key)
+    }
+    pub(super) fn custom_panel_color(&self) -> bool {
+        self.surface_key("colorPanelBg")
+            .is_some_and(|key| theme::parse_rgba(self.settings.string(key)).is_some())
+    }
     pub(crate) fn panel_background(&self) -> Rgba {
         let panel = theme::tokens().panel;
         if !self.transparent_surfaces_allowed() {
             return panel.alpha(1.0);
         }
-        if self.assets.wallpaper.is_none()
-            || theme::parse_rgba(self.settings.string("colorPanelBg")).is_some()
-        {
+        if self.assets.wallpaper.is_none() || self.custom_panel_color() {
             return panel;
         }
         // 默认面板与玻璃共用一次底色；显式颜色仍使用自己的 alpha。
         match self.glass_decision().requested {
             GlassBackend::Solid => panel.alpha(0.0),
             GlassBackend::WallpaperLens => panel.alpha(
-                theme::transparency::wallpaper_surface_opacity(&self.settings, "colorPanelBg")
-                    as f32
-                    / 100.,
+                theme::transparency::wallpaper_surface_opacity(&self.settings, None) as f32 / 100.,
             ),
             GlassBackend::Native => panel,
         }

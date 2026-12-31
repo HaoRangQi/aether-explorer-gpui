@@ -931,7 +931,13 @@ impl Explorer {
             }
             "showHiddenFiles" => self.load_active(cx),
             "showFolderSizeInList" => self.sync_directory_estimates(cx),
-            "wallpaperEnabled" | "wallpaperUrl" | "wallpaperBlur" => self.load_wallpaper(cx),
+            "wallpaperEnabled" | "wallpaperUrl" | "wallpaperBlur" => {
+                // 重新打开壁纸时，恢复关闭时释放的折射服务。
+                if key == "wallpaperEnabled" && self.settings.bool(key) {
+                    self.refresh_glass_material();
+                }
+                self.load_wallpaper(cx);
+            }
             "aiOpsHistoryRetentionDays" | "maxHistorySessions" => {
                 let store = self.services.store.clone();
                 let days = self.settings.number("aiOpsHistoryRetentionDays") as u32;

@@ -67,7 +67,9 @@ pub(super) async fn settle(
         );
         ensure!(
             Instant::now() < deadline,
-            "glass did not become visible: {phase:?}/{reason:?}"
+            "glass did not become visible: {phase:?}/{reason:?}; service_failed={}, wallpaper_loaded={}",
+            entity.read_with(cx, |this, _| this.assets.glass_ui.service_failed),
+            entity.read_with(cx, |this, _| this.assets.wallpaper.is_some())
         );
     }
 }

@@ -1,5 +1,6 @@
 //! 有状态原生控件是语义叶子；位置、尺寸和组合始终由节点树决定。
 use super::*;
+use crate::views::glass::{GlassBackend, integration::Slot};
 
 impl Explorer {
     pub(super) fn skin_host_widget(
@@ -36,11 +37,52 @@ impl Explorer {
                 .size_full()
                 .object_fit(ObjectFit::Fill)
                 .into_any_element(),
+            Widget::SidebarSurface => self.canvas_surface(Some(Slot::Sidebar), tools),
+            Widget::ToolbarSurface => self.canvas_surface(Some(Slot::Toolbar), tools),
+            Widget::PanelSurface => self.canvas_surface(None, tools),
+            Widget::ActionsSurface if tools => self.skin_actions_surface(window, cx),
             Widget::Glass if self.wallpaper_glass_mode() && tools => {
                 self.glass_panel_probe().into_any_element()
             }
             _ => return None,
         })
+    }
+
+    pub(super) fn canvas_surface_fill(&self, lens: Option<Slot>, tools: bool) -> Rgba {
+        let decision = self.glass_decision();
+        let base = if lens == Some(Slot::Sidebar) {
+            self.navigation_tokens().block
+        } else {
+            theme::tokens().panel
+        };
+        if !tools || !self.transparent_surfaces_allowed() {
+            base.alpha(1.)
+        } else {
+            match decision.effective {
+                // 原生窗口已经在根层按用户选择的不透明度着色。
+                GlassBackend::Native if lens.is_none() && self.custom_panel_color() => base,
+                GlassBackend::Native => rgba(0),
+                // 光学层只给导航区着色一次，文件区保留连续的壁纸和自己的面板色。
+                GlassBackend::WallpaperLens if lens.is_some() => rgba(0),
+                GlassBackend::Solid if decision.requested != GlassBackend::Solid => base.alpha(1.),
+                _ if lens.is_none() => self.panel_background(),
+                _ if self.assets.wallpaper.is_some() => base.opacity(0.46),
+                _ => base,
+            }
+        }
+    }
+
+    // 背景槽只占父容器的绘制范围，不参与排版、焦点或命中。
+    fn canvas_surface(&self, lens: Option<Slot>, tools: bool) -> AnyElement {
+        div()
+            .absolute()
+            .inset_0()
+            .bg(self.canvas_surface_fill(lens, tools))
+            .when_some(
+                lens.filter(|_| tools && self.wallpaper_glass_mode()),
+                |d, slot| d.child(self.glass_probe(slot, 0)),
+            )
+            .into_any_element()
     }
 
     pub(super) fn skin_measured(

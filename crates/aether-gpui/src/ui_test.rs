@@ -56,7 +56,7 @@ pub fn is_running_smoke() -> bool {
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("diagnostics" | "diagnostics-reload" | "diagnostics-seen"))
             && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("window-layout" | "window-layout-reload"))
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("appearance-transparency")
-            && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("wallpaper-panel")
+            && !matches!(std::env::var("AETHER_UI_SCENARIO").as_deref(), Ok("wallpaper-panel" | "finder-material"))
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("settings-search")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("settings-maintenance")
             && std::env::var("AETHER_UI_SCENARIO").as_deref() != Ok("native-menu-actions")
@@ -121,6 +121,20 @@ pub(crate) async fn settle_capture(
         }
     }
     cx.background_executor().timer(settle).await;
+    #[cfg(target_os = "macos")]
+    {
+        // 可见窗口的首帧折射异步生成；已确定回退的状态也应该能截图。
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while entity.read_with(cx, |this, _| {
+            this.page == crate::state::Page::Files
+                && this.glass_decision().reason == Some(crate::views::glass::GlassReason::Loading)
+        }) {
+            anyhow::ensure!(std::time::Instant::now() < deadline, "glass still loading");
+            cx.background_executor()
+                .timer(Duration::from_millis(32))
+                .await;
+        }
+    }
     Ok(())
 }
 

@@ -16,6 +16,7 @@ pub(crate) struct State {
     pub sizes: HashMap<String, f32>,
     pub focus: HashMap<String, FocusHandle>,
     pub file_template: Option<aether_core::skin_plugins::templates::Node>,
+    pub transparent_panel: bool,
     pub toolbar_width: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     pub status_width: std::rc::Rc<std::cell::Cell<Option<f32>>>,
 }

@@ -243,7 +243,7 @@ impl Explorer {
         if directory && !compact {
             self.estimate_visible_folder(pane_index, entry_index, cx);
         }
-        let panorama = self.shell() == Shell::Panorama;
+        let bare = self.shell() == Shell::Panorama || self.skin_ui.transparent_panel;
         let skin = self.appearance.skin.clone();
         let custom = self.skin_ui.file_template.clone();
         let template = custom
@@ -275,7 +275,7 @@ impl Explorer {
                 .w(px((36. * zoom).max(36.)))
                 .h(px((32. * zoom).max(32.)))
                 .rounded(px(8.))
-                .when(!panorama || media, |d| {
+                .when(!bare || media, |d| {
                     d.bg(color(ColorRole::SURFACE_CONTAINER).opacity(0.92))
                 })
                 .flex()
@@ -293,7 +293,7 @@ impl Explorer {
                     cx,
                 ))
         });
-        let panel = if panorama {
+        let panel = if bare {
             rgba(0)
         } else if self.settings.string("colorPanelBg").is_empty() {
             color(ColorRole::SURFACE_CONTAINER)
@@ -349,14 +349,12 @@ impl Explorer {
                 theme::tokens().text
             })
             .border_1()
-            .border_color(if focused || (panorama && selected) {
+            .border_color(if focused || (bare && selected) {
                 color(ColorRole::PRIMARY)
+            } else if bare {
+                rgba(0)
             } else {
-                if panorama {
-                    rgba(0)
-                } else {
-                    theme::tokens().border.opacity(0.45)
-                }
+                theme::tokens().border.opacity(0.45)
             })
             .hover(|s| {
                 s.bg(theme::tokens().hover_bg)

@@ -390,7 +390,10 @@ impl Explorer {
             gradient: self.settings.bool("enableGradient"),
             range,
             opacities: ["colorAppBg", "colorPanelBg", "colorSelectedBg"].map(|key| {
-                crate::theme::transparency::wallpaper_surface_opacity(&self.settings, key)
+                crate::theme::transparency::wallpaper_surface_opacity(
+                    &self.settings,
+                    self.surface_key(key),
+                )
             }),
             auto_contrast: self.settings.bool("liquidGlassAutoContrast"),
         };
