@@ -49,6 +49,12 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 - **Add a connection.** The first time, the form opens directly. Select a protocol and enter the host, or paste an address such as `https://cloud.example.com:8443/team`. You can override the port and starting folder. Enter the username and password separately. For SFTP, FTP and WebDAV, **Test connection** leaves the draft unsaved. Choose **Connect and save** to keep it. Create a new connection to change protocols. macOS handles SMB mounts.
 - **Troubleshoot and send feedback.** In Privacy and diagnostics, enable performance diagnostics for entry, task and window counts. At the next launch after a recorded crash, review the local report and choose **Got it** to dismiss that reminder. Use **About → Report an issue** to open GitHub. Review any details for private information before posting.
 
+### Navigate with mouse side buttons (development branch)
+
+**Back** and **Forward** share the toolbar history. After visiting A → B → C, go back to B and open D. Forward now follows the new branch. At either end, another click does nothing.
+
+In the original layout and 暮岚, the buttons follow the active pane, not the pointer. They pause while you edit a path, search or use a dialog. They do not close or reopen tabs.
+
 ### Discover Finder Classic, Soft color and plugin sets (development branch)
 
 New profiles start with the original layout. Go to **Settings → Appearance → Skins → Discover skins & icons** or search settings for “Finder Classic”. Choose **Install & apply** for 访达 · 经典. Apply Soft color separately if you want its icons. Switch back to the original in Appearance. Use **Edit a copy** to change layout, dimensions and colors, undo changes, or export a separate skin.
@@ -65,6 +71,29 @@ With the CSV / JSON preview and checksum plugins enabled, you can put tables fir
 4. **Save a copy before editing.** Return to **Workbench profiles**, enter “File verification” and choose **Save profile**. The copy keeps the order, menu visibility and preview choices. It doesn’t become active until you choose **Apply**. Then show the checksum command, move it to the top and choose **Built-in** for CSV. Use **Apply** to switch back and forth.
 
 Choose **Export…** to share a JSON file. **Import profile…** won’t apply the profile, install plugins or grant permissions. Changing only the order still exports v1. If you hide commands or set a profile preview (including **Built-in**), the recipient needs a version that supports v2.
+
+### Batch rename with a plugin (development branch)
+
+1. Install the [prefix example](plugins/rename.md) in **Settings → Plugins**, review its permissions and enable it. It receives file names and temporary IDs, not file contents. No model is needed.
+2. Select 1–500 local files. Run the `sorted-` prefix command in the plugin workbench. Files with the prefix are skipped. Review the names, expand a row for the full path, or use the pencil to edit a name and refresh the preview.
+3. Uncheck unwanted changes and confirm the count. Cancelling the review changes nothing. If another window changed the profile or revoked access, run the command again.
+
+Existing files are never overwritten. If you stop the task or a name conflict arises, completed changes remain. You can undo them individually in History, even after disabling the plugin.
+
+### Group by progress (development branch)
+
+With the prefix example `0.1.1` enabled, choose **Sort and group → Group by progress**. The command checks the exact lowercase prefix: `sorted-invoice.txt` counts as done, but `Sorted-cover.jpg` and `trip.jpg` do not. Grouping alone never renames files.
+
+List, Grid and Columns share this choice within the active pane. You can sort within groups or compare the same folder in another pane. Removing the grouping or disabling the plugin keeps the sort and selection. After re-enabling the plugin, choose the grouping again.
+
+### Browse a ZIP without extracting (development branch)
+
+1. Install **ZIP directory preview** `0.1.2` from the official plugins or import `archive-preview.aether-plugin`. Allow access to the selected file. ZIP compression is not required.
+2. Select one local ZIP and run its directory preview in the plugin workbench. Browse from the root, or use `⌘F` to filter the table. Double-click a match, or press `Enter` to reveal the selected row or the first match.
+3. The new tab is read-only. Switch between List, Grid and Columns. Sort by size or compressed size in List. Press `⌘I` for the internal path, original row number and sizes. Use the breadcrumb or `⌘↑` to go up.
+4. Return to the original table to locate the entry by row number. If the filter hides the entry, Aether clears the filter and keeps the sort. Drag column dividers to resize, or double-click to reset.
+
+This snapshot does not extract, open or change the files inside. Run the preview again if the ZIP changes. Ambiguous paths such as `../outside.txt` remain visible in the original table. The [example](../examples/plugin-archive-preview/README.md) accepts archives up to 32 MiB and 10,000 entries.
 
 ## Smart Actions
 
@@ -169,6 +198,14 @@ To save space, turn on vertical tabs in **Appearance → Tab layout**, then coll
 - **Delete and undo.** Move to Trash runs immediately. Check History for undo availability. Permanent deletion is off by default. When enabled, review the selection count, total including folder contents, and size. Press `Esc` to cancel. Confirming bypasses Trash and cannot be undone.
 
 **If a restore fails**, check **History**. On macOS, build 5 verifies items and stages them on the same volume before moving them to Trash. If no safe location is available, it stops instead of deleting anything permanently. If a move to Trash fails and the original path is occupied, check History for a recovery location and inspect the file before moving it. If Undo hits a name conflict, save the conflicting file elsewhere before retrying. Keep the history entries you may still need for undo.
+
+## Jump to settings from Files (development branch)
+
+1. Press `⌘F` or `⌘K` in Files and type `s::wallpaper`. For a specific control, try `s::wallpaper blur`. You can also use `s：：wallpaper` or `set:wallpaper`.
+2. Choose with `↑` `↓` and press `Enter`, or click a result. Aether opens the section, scrolls to the control and highlights it for about three seconds without changing its value. Press `Esc` to cancel and keep your folder filter.
+3. Looking for instructions? Try `s::restore deleted`. Results with a book icon open the matching entry in the operation guide. In Settings, search for “restore deleted” without a prefix.
+
+Without a prefix, `⌘F` filters the current folder and `⌘K` searches favorites, recent locations and open tabs. In a plugin table, `⌘F` still filters the table. Use `⌘L` to enter a full path.
 
 ## Find settings and change colors or languages
 

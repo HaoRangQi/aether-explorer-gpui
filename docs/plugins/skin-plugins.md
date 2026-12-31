@@ -4,6 +4,8 @@
 
 ## 从空文件做出第一扇窗
 
+想先试工作室？在文件窗口按 `⌘K`，输入 `s::界面皮肤` 后回车。用 `s::皮肤工作室` 查看操作指南。皮肤复用宿主的搜索输入框即可获得[设置直达](../usage.md#从文件窗口直达设置开发分支)，无需在 JSON 中解析前缀或维护设置清单。
+
 <spec-entry category="coding" keywords="skins,canvas,studio,switch,third-party" date="2026-12-31" source="examples/skins/start.json:1；examples/skins/win11.json:135；examples/skins/win11.json:187；examples/icons/amber.json:1">
 
 只需支持画布的 Aether 和一个文本编辑器。**新建窗口结构用 JSON；微调已有结构用工作室的“编辑副本”。** 两条路线都不用编译应用或登记插件 ID。

@@ -8,6 +8,8 @@
 
 ## 编写语言包
 
+开发分支的设置搜索也能匹配已启用语言包里的设置名称和操作指南标题。用 `⌘K` 输入 `s::` 加上译名，例如德语的 `s::Gelöschte Dateien`，按回车核对展开的指南。只翻译显示文字，不翻译 `s::`、`set:` 等输入前缀。
+
 保存以下内容为 UTF-8 JSON，使用“我的插件 → 安装插件…”导入。完整示例见[法语](../../plugins/languages/fr.json)、[俄语](../../plugins/languages/ru.json)、[日语](../../plugins/languages/ja.json)、[韩语](../../plugins/languages/ko.json)和[德语](../../plugins/languages/de.json)。
 
 ```json

@@ -257,13 +257,60 @@ def validate_index(root, tracked):
     return errors
 
 
+# 内置指南标题、中英文手册章节、三个入口都应保留的操作或限制。
+GUIDE_TASKS = (
+    ("从文件窗口直达设置", "从文件窗口直达设置", "Jump to settings from Files",
+     ("⌘F", "⌘K", "s::", "s：：", "set:", "Enter", "Esc")),
+    ("鼠标侧键", "用鼠标侧键前后浏览", "Navigate with mouse side buttons", ()),
+    ("插件批量改名与分组", "用插件批量改名", "Batch rename with a plugin", ("sorted-", "500")),
+    ("不解压浏览 ZIP", "不解压浏览 ZIP", "Browse a ZIP without extracting", ("⌘F", "Enter")),
+    ("代码预览与高亮", "查序号、筛历史和预览代码", "Number rows, filter history and preview code",
+     ("⌘I", "8 KiB")),
+)
+
+
+def validate_guides(root, tracked):
+    source = "crates/aether-gpui/src/views/settings/guide/content.rs"
+    manuals = ("docs/usage.md", "docs/usage.en.md")
+    missing = [f"missing or untracked guide: {path}" for path in (source, *manuals)
+               if path not in tracked or not (root / path).is_file()]
+    if missing:
+        return missing
+    # 只读当前指南的四元组；正文限定到对应章节，避免其他章节的快捷键掩盖遗漏。
+    string = r'"((?:[^"\\]|\\.)*)"'
+    row = r"\(\s*" + r"\s*,\s*".join([string] * 4) + r"\s*,?\s*\)"
+    entries = {}
+    errors = []
+    for title, en_title, zh, en in re.findall(row, (root / source).read_text(encoding="utf-8")):
+        if not all(value.strip() for value in (title, en_title, zh, en)) or title in entries:
+            errors.append(f"blank or duplicate guide entry: {title}")
+        entries[title] = (zh, en)
+    sections = []
+    for path in manuals:
+        body = (root / path).read_text(encoding="utf-8")
+        sections.append(dict(re.findall(r"^#{2,3} ([^\n]+)\n(.*?)(?=^#{1,3} |\Z)", body, re.M | re.S)))
+    for title, zh, en, tokens in GUIDE_TASKS:
+        if title not in entries:
+            errors.append(f"missing in-app guide entry: {title}")
+            continue
+        for i, heading in enumerate((zh + "（开发分支）", en + " (development branch)")):
+            section = sections[i].get(heading, "")
+            if not section.strip():
+                errors.append(f"{manuals[i]}: missing or empty section: {heading}")
+            for path, body in ((source, entries[title][i]), (manuals[i], section)):
+                for token in tokens:
+                    if token not in body:
+                        errors.append(f"{path}: {title} missing {token}")
+    return errors
+
+
 def validate(root):
     root = root.resolve()
     tracked = set(subprocess.check_output(
         ["git", "-C", str(root), "ls-files", "-z"], text=True
     ).split("\0")) - {""}
     return (validate_links(root, tracked) + validate_evidence(root, tracked)
-            + validate_index(root, tracked))
+            + validate_index(root, tracked) + validate_guides(root, tracked))
 
 
 if __name__ == "__main__":
@@ -271,4 +318,4 @@ if __name__ == "__main__":
     if problems:
         print("Documentation checks failed:\n" + "\n".join(problems), file=sys.stderr)
         sys.exit(1)
-    print("Documentation checks passed: links, specs, release, evidence, coverage and Aegis index.")
+    print("Documentation checks passed: links, specs, guides, release, evidence, coverage and Aegis index.")

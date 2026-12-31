@@ -1,6 +1,6 @@
 # 交付与验收状态
 
-更新于 2026-12-31 · [发行说明](releases/1.0.1-beta.md) · [开发分支验收](evidence/2026-12-31-midline.md) · [遗留任务核对](evidence/2026-12-31-backlog.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
+更新于 2027-01-01 · [发行说明](releases/1.0.1-beta.md) · [阶段一验收](evidence/README.md) · [遗留任务核对](evidence/2026-12-31-backlog.md) · [逐项覆盖](evidence/feature-coverage.md) · [专项验收](evidence/2026-12-25-community-and-draft.md) · [历史交付](STATUS-history.md)
 
 ## 用户现在能下载什么
 
@@ -37,6 +37,10 @@
 **[23 个随附插件已逐项复验](evidence/2026-12-26-plugins.md)。** 工作台会区分没有命令、未选文件和当前文件没有匹配预览。智能文件计划中，只要勾选了移到废纸篓的步骤，就需要单独确认数量；修改或重新勾选计划后确认失效。
 
 ## 开发分支，未发布
+
+**[从文件窗口直达设置](usage.md#从文件窗口直达设置开发分支)**：按 `⌘F` 或 `⌘K`，输入 `s::壁纸 模糊` 定位控件，或用 `s::恢复误删` 展开对应指南。选中结果才跳转，按 `Esc` 保留原目录筛选。
+
+Apple Silicon 阶段一：[文件保护与撤销](evidence/core-security-rereview.md) · [大目录响应与四栏窗口回收](evidence/directory-responsiveness.md) · [设置定位、界面与双语指南](evidence/documentation-governance.md)。
 
 **[macOS 双架构隔离试用与验收](evidence/2026-12-31-midline.md)**：本地 build 3 默认使用原版。双击 `隔离试用.command` 从示例开始，直接打开 `.app` 会读取日常配置。按 `⌘,` 搜索“访达经典”，选择“访达 · 经典 → 安装并使用”。[轻彩图标单独选择](usage.md#找到访达轻彩和实用组合开发分支)。以下功能未进入社区 build 5。
 

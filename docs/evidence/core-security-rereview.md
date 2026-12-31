@@ -1,5 +1,22 @@
 # 核心文件保护复核
 
+## 2027-01-01 · 开发分支：替换、恢复与撤销
+
+在 Apple M1 Pro、macOS 27.0.1 上复核 `95ba5db`。21 组共 128 项通过：核心集成 16 组 111 项、核心操作单测 1 项、macOS 适配器 4 组 16 项。范围为本机源码和测试夹具，不包括独立外审、外置盘或网络卷。
+
+- [替换与清理](../../crates/aether-core/src/operations/execute.rs)核对预期身份；[私有暂存](../../crates/aether-core/src/operations/staging.rs)恢复失败时，不覆盖原位置新出现的文件。只有能核实保留项目身份时才向用户提示取回路径。
+- [历史撤销](../../crates/aether-core/src/history.rs)按逆序处理，步骤执行前后记录进度。中断后，已标记运行中但未确认完成的操作不能直接重放。[历史界面](../../crates/aether-gpui/src/views/operations/history.rs)通过统一任务队列执行撤销，遇到不可撤销的记录不跳过它去处理更早的操作。
+
+复跑命令（本机已缓存依赖）：
+
+```sh
+cargo test --release --locked --offline -p aether-core --test ai_boundaries --test ai_archive --test history_concurrency --test operation_races --test operations --test organize --test permanent_delete \
+  --test permanent_delete_review --test batch_transfer \
+  --test history_import --test folder_tools --test history_query --test transfer_progress --test quick_transfer --test archive --test delete_history_migration
+cargo test --release --locked --offline -p aether-platform-macos --test ai_execution --test atomic_fs --test trash_handoff --test trash_restore
+cargo test --release --locked --offline -p aether-core --lib operations::
+```
+
 ## 2026-12-26 · 本机源码：R1、R2 定向复核通过
 
 对照 `66bd922` 的实际调用与 12 月 25 日的[修复记录](2026-12-25-community-and-draft.md)，复验 macOS 本地目录的两条文件保护约束。R2 已随 `35447fc` 发布；R1 在其后的 `1e38fdd` 修复，公开 build 4 不含 R1。此次是本地复核，不替代独立外部模型评审。

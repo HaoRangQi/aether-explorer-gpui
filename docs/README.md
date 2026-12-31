@@ -7,7 +7,7 @@
 | 要做的事 | 从这里开始 | 使用边界 |
 | --- | --- | --- |
 | 下载、校验或升级 | [双平台发行说明](releases/1.0.1-beta.md) · [Windows 说明](windows.md) | 按标签、打包提交和摘要核对，不以开发分支代替公开包。 |
-| 整理文件和调整偏好 | [使用指南](usage.md) · [User guide](usage.en.md) | 目录多选、标签分组、传输、外观、终端脚本和恢复设置均以 macOS 为例。 |
+| 整理文件和调整偏好 | [使用指南](usage.md) · [User guide](usage.en.md) | 以 macOS 为例。应用内看“设置 → 操作指南”；开发分支可用 [`s::` 直达设置或指南](usage.md#从文件窗口直达设置开发分支)。 |
 | 了解产品或修改交互 | [产品范围](../PRODUCT.md) · [设计约定](../DESIGN.md) · [列表树形评审](research/2026-12-27-list-tree.md) · [Finder 服务](finder-services-feasibility.md) | 产品定位、实际交互与调研建议分别维护。 |
 | 开发插件 | [开发指南](plugins/README.md) · [SDK 与 WIT](../sdk/README.md) · [独立示例](../examples/README.md) | 先选声明式包或代码组件，再核对 API、权限与平台打包差异。 |
 | 构建与发布 | [发布、更新和回退](release.md) · [Windows 原生构建](windows.md) | 区分开发包、社区签名和正式发行，发行说明按版本保留。 |
@@ -18,6 +18,10 @@
 | 核对授权与来源 | [项目许可证](../LICENSE) · [第三方声明](../THIRD_PARTY_NOTICES.md) | 上游、SDK 与示例分别按各自许可处理。 |
 
 ## 变更时同步哪些文档
+
+**用户操作改变时，先从应用里走一遍。** 在[内置操作指南](../crates/aether-gpui/src/views/settings/guide/content.rs)给出最短步骤、限制与失败后的选择，标题应能被搜索。两份使用指南补完整例子，区分开发分支和已发布版本。涉及语言包的更新见[翻译规则](plugins/language-and-menu-plugins.md#编写语言包)。快捷键以运行时绑定为准。
+
+跨入口的关键步骤登记在 [`GUIDE_TASKS`](../scripts/check-docs.py)：同一条记录关联应用内标题、两份手册的章节和关键字。改名或调整操作时一起更新。自动检查覆盖这些明确登记的任务；用 `operation-guide` 检查展开和实际按键，用 `settings-search` 检查键盘、点击、滚动和高亮。
 
 1. **行为或接口改变**：按影响范围同步中英文 README 和使用指南、DESIGN、所属决策及平台或插件指南。改变决策时保留旧理由和替代关系；示例同步可执行命令与依赖。研究材料只补时间边界和后续去向。
 2. **验收完成**：更新 STATUS、[证据首页](evidence/README.md)及[清单](evidence/manifest.json)。记录验证对象、结果、未覆盖项和复验条件。当前报告列入 `currentReports`，被替代时移入 `historicalReports`；两组不重叠，文件都保留在 `assets`。已结束任务的文字检查点、JSON 与恢复提示保持一致。

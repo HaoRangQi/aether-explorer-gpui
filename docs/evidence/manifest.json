@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-31",
+  "asOf": "2027-01-01",
   "releaseTag": "v1.0.1-beta",
   "currentBuild": 5,
   "releaseCommit": "a313ed9",
@@ -10,6 +10,8 @@
   "candidateBuild": null,
   "candidateStatus": "not-designated",
   "currentReports": [
+    "core-security-rereview.md",
+    "directory-responsiveness.md",
     "2026-12-31-backlog.md",
     "2026-12-31-midline.md",
     "2026-12-26-plugins.md",
@@ -456,7 +458,6 @@
     "rustyfiles-research-verification.json",
     "rustyfiles-refresh-native.json",
     "rustyfiles-quick-jump.json",
-    "directory-responsiveness.md",
     "directory-snapshots.md",
     "file-trays-verification.json",
     "native-share-final.json",

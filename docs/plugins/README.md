@@ -1,5 +1,7 @@
 # 插件开发指南
 
+开发分支可以在文件窗口按 `⌘K`，输入 `s::安装与管理插件` 打开插件设置，或输入 `s::插件批量改名`、`s::不解压浏览 ZIP` 查看应用内步骤。[双语用户手册](../README.md#按任务查找)介绍如何安装和使用；下文介绍如何开发和交付。
+
 制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)。第一次动手，按[从空文件做出第一扇窗](skin-plugins.md#从空文件做出第一扇窗)预览一个只有标签、路径和文件区的窗口，再看[视窗 · Win 11](../../examples/skins/win11.json) 如何组合命令栏、目录树和[独立图标](icon-plugins.md)。无需登记 ID 或重编译 Aether。
 
 [完整原版](../../plugins/skins/default.json)与外部皮肤共用画布和文件模板解释器。用[自由画布](../../examples/skins/canvas.json)制作局部状态、抽屉和可调整面板；用[文件视图模板](../../examples/skins/surfaces.json)排版行、树、多列和详情。不同骨架可参考[弧线](../../examples/skins/arc.json)、[镜湾](../../examples/skins/finder.json)、[序窗](../../examples/skins/explorer.json)。

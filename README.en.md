@@ -118,7 +118,7 @@ To sort photos from Downloads into a project folder:
 ### Find files without losing your place
 
 - **Jump by name.** Focus the file area and type `xm` or `xiangmu` for 项目说明, or `cq` or `chongqing` for 重庆. Literal prefixes take priority. Keep pauses between letters under a second, or repeat a letter to cycle. The current sort and filters stay in place.
-- **Browse by folder.** Press `⌘3` for Miller columns. Click a folder to open the next column. Press `⌘K` to jump to favorites, recent locations, or open tabs, or type an absolute path or a path starting with `~/`.
+- **Browse by folder.** Press `⌘3` for Miller columns. Click a folder to open the next column. Press `⌘K` to jump to favorites, recent locations or open tabs. Use `⌘L` to enter an absolute path or a path starting with `~/`.
 - **Return to a frequent folder.** Double-click the address bar pencil or press `⌘L` to select the path. Type a folder name, pinyin initials or part of a path, then press `Tab` to complete it. Suggestions learn from local visits. Pin folders you want to keep at the top.
 - **Peek inside a folder in List.** Press `⌘1` on a Mac’s internal drive or `Ctrl+1` on a local fixed drive in Windows. Click the arrow beside a folder. Indented items are for browsing only. Double-click the folder to enter it before checking items inside. [How selection works](docs/usage.en.md#expand-folders-in-list).
 - **Check items at the same level.** When checkboxes are visible, clicking a name or icon moves focus. Only the box toggles the checkmark. Hold `Shift` and click a second checkbox to select a range.
@@ -178,6 +178,7 @@ When extracting into the current folder, choose Keep both, Skip, or Replace for 
 | `⌘⇧.` | Toggle hidden files |
 | `⌘,` | Open settings |
 | `⌘F` | Search the current folder, or search settings while in Settings |
+| `⌘F` or `⌘K` → `s::wallpaper` | [Find settings or instructions](docs/usage.en.md#jump-to-settings-from-files-development-branch). Choose with `↑` `↓`, then press `Enter` (development branch) |
 | `+` / `-` or `⌘` + scroll | Zoom the current file view |
 
 **Settings → Operation guide** covers 15 topics and lists your current shortcut bindings at the end. See the [user guide](docs/usage.en.md) for folder selection, tab groups, terminal scripts, and restoring preferences.

@@ -370,6 +370,12 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 
 分类切换只挂载当前页面，位置使用 Material `DefaultSpatial`、透明度使用 `DefaultEffects`；静止后换页从 12dp 位移入场，连续改选沿用当前进度，立即响应当前页操作，不排队播放或保留旧表单。Reduce Motion 将空间位移直接就位，透明度保持有界并结束。动效状态只存窗口局部进度，保存仍由原有 Explorer/settings 链持有。见[本轮实施与验收计划](docs/aegis/plans/2026-12-03-md3-settings.md)。
 
+<spec-entry category="arch" keywords="settings,search,quick-jump,guide" date="2027-01-01" source="crates/aether-gpui/src/state/quick_jump.rs:4；crates/aether-gpui/src/views/quick_jump.rs:348；crates/aether-gpui/src/views/settings/search_catalog.rs:390；f4bcc16">
+文件页目录搜索和快速前往共享 `s::` 前缀，接受全角冒号和 `set:`。完整前缀才进入快速前往的设置模式；目录查询恢复到输入前，普通关键字和插件表格筛选保留原行为。已打开标签与收藏仍走原匹配，异步返回不覆盖设置结果的选中行。
+
+设置页和弹窗共用可见项目录。只在搜索时追加操作指南的中英文标题、当前译名和别名，设置优先，不将指南正文纳入匹配。选定后共用 `jump_to_setting`。指南标题用作窗口内定位键，按需展开所在主题，不覆盖已展开的其他主题。
+</spec-entry>
+
 <spec-entry category="arch" keywords="settings,search,navigation,anchor,window-state,guide" date="2026-12-10" source="crates/aether-gpui/src/app.rs:108；crates/aether-gpui/src/views/settings/search.rs:10；crates/aether-gpui/src/views/settings/search_catalog.rs:209；crates/aether-gpui/src/views/settings/navigation.rs；crates/aether-gpui/src/views/settings/guide.rs；crates/aether-gpui/src/ui_test/runner/settings_position.rs；docs/aegis/adr/implemented/feature/2026-12-04-settings-customization.md">
 设置追加“操作指南”，原分类编号保持，按 15 个功能主题展开／收起，末尾读取当前实际快捷键。内容与渲染归 `settings/guide`，展开实体由当前窗口的 `SettingsSearch.guide_expanded` 保留，离开设置仍保留，不写入偏好。
 

@@ -23,6 +23,16 @@ class DocumentationChecks(unittest.TestCase):
         self.git("init", "-q")
         self.write("README.md", "[Status](docs/STATUS.md)\n")
         self.write("docs/STATUS.md", "# Status\n")
+        self.guide = "crates/aether-gpui/src/views/settings/guide/content.rs"
+        rows, chinese, english = [], [], []
+        for title, zh, en, tokens in check_docs.GUIDE_TASKS:
+            body = "Example " + " ".join(tokens)
+            rows.append(f'("{title}", "{en}", "{body}", "{body}"),')
+            chinese.append(f"## {zh}（开发分支）\n{body}\n")
+            english.append(f"## {en} (development branch)\n{body}\n")
+        self.write(self.guide, "\n".join(rows))
+        self.write("docs/usage.md", "\n".join(chinese))
+        self.write("docs/usage.en.md", "\n".join(english))
         self.write("docs/aegis/INDEX.md", "| Date | Kind | Path | Title |\n")
         self.write("docs/evidence/report.json", '{"passed": true}\n')
         self.write(
@@ -46,6 +56,34 @@ class DocumentationChecks(unittest.TestCase):
 
     def test_valid_repository(self):
         self.assertEqual(self.errors(), "")
+
+    def test_missing_in_app_topic(self):
+        self.write(self.guide, "")
+        self.assertIn("missing in-app guide entry", self.errors())
+
+    def test_untracked_manual(self):
+        self.git("rm", "--cached", "docs/usage.en.md")
+        self.assertIn("missing or untracked guide", self.errors())
+
+    def test_duplicate_guide_titles(self):
+        rows = (self.root / self.guide).read_text()
+        self.write(self.guide, rows + rows)
+        self.assertIn("blank or duplicate guide entry", self.errors())
+
+    def test_missing_translation_step(self):
+        rows = (self.root / self.guide).read_text()
+        self.write(self.guide, rows.replace("8 KiB", "", 1))
+        self.assertIn("missing 8 KiB", self.errors())
+
+    def test_keywords_must_be_in_the_matching_manual_section(self):
+        manual = (self.root / "docs/usage.en.md").read_text()
+        self.write("docs/usage.en.md", manual.replace("s::", "") + "\ns::")
+        self.assertIn("docs/usage.en.md: 从文件窗口直达设置 missing s::", self.errors())
+
+    def test_manual_heading_needs_instructions(self):
+        manual = (self.root / "docs/usage.md").read_text()
+        self.write("docs/usage.md", manual.replace("Example \n", "\n"))
+        self.assertIn("missing or empty section", self.errors())
 
     def test_broken_link(self):
         self.write("README.md", "[Missing](docs/missing.md)\n")
