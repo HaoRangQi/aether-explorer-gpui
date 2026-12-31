@@ -168,6 +168,23 @@ pub(super) async fn run(
     );
     polish::capture(handle, "language-french-appearance", cx)?;
     completed.push("language-plugins-install-enable-select-and-disable-without-changing-files");
+    key(handle, "cmd-k", cx)?;
+    polish::frames(handle, cx, 5).await?;
+    text(handle, "s::Restaurer des fichiers", cx)?;
+    polish::frames(handle, cx, 5).await?;
+    click(handle, "quick-setting-恢复误删的文件", cx)?;
+    polish::frames(handle, cx, 10).await?;
+    ensure!(
+        entity.read_with(cx, |this, _| this.settings_section == 7
+            && this.settings_search.highlighted == Some("恢复误删的文件")
+            && this.settings_search.pending.get().is_none())
+            && operation_guide::labels(handle, cx)?
+                .iter()
+                .any(|label| label == "Restaurer des fichiers supprimés"),
+        "French query did not reveal the translated guide entry"
+    );
+    polish::capture(handle, "language-french-guide", cx)?;
+    completed.push("localized-quick-search-reveals-the-translated-guide-entry");
     Ok(())
 }
 
