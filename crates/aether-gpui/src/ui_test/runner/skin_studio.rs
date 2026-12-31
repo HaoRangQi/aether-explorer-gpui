@@ -29,6 +29,9 @@ pub(super) async fn run(
         std::fs::write(folder.join(n), b"studio")?;
     }
     go(handle, entity, &folder, cx).await?;
+    // 暮岚的导航底色始终偏暗。只有浅色模式的深色工作区文字与它构成低对比样本。
+    entity.update(cx, |this, cx| this.set_setting("mode", "light".into(), cx));
+    settings_controls::saved(handle, entity, cx).await?;
     toolbar_layout::resize_to(handle, 1220., 810., cx).await?;
     let base = entity.read_with(cx, |this, _| SkinRegistry::from_settings(&this.settings));
     ensure!(
