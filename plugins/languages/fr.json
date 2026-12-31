@@ -1700,7 +1700,9 @@
         "，留在原处": " ; les éléments ignorés restent en place",
         "来源之间有重名。选“保留两者”会自动改名，选“跳过”只传送名称未被占用的项目。": "Des sources portent le même nom. « Conserver les deux » renomme les éléments entrants. « Ignorer » ne transfère que les noms libres.",
         "不能用文件替换自身，请选择保留两者或跳过。": "Un fichier ne peut pas se remplacer lui-même. Choisissez « Conserver les deux » ou « Ignorer ».",
-        "保留两者会自动改名。替换会覆盖目标里的同名项目，无法撤销。": "« Conserver les deux » renomme les éléments entrants. Le remplacement écrase définitivement les éléments de même nom."
+        "保留两者会自动改名。替换会覆盖目标里的同名项目，无法撤销。": "« Conserver les deux » renomme les éléments entrants. Le remplacement écrase définitivement les éléments de même nom.",
+        "跨目录移动": "Déplacer vers un autre dossier",
+        "可能无法自动撤销": "L’annulation automatique peut être impossible"
       }
     }
   }

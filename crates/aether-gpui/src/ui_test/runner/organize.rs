@@ -276,9 +276,16 @@ pub(super) async fn run(
     key(handle, "cmd-shift-r", cx)?;
     click(handle, "organize-describe", cx)?;
     let untouched = batch.join("Cover.jpg");
-    let inputs = aether_core::ai::ApprovedInputs::capture(std::slice::from_ref(&untouched), &[])?;
+    let other = batch.join("IMG_0025.jpg");
+    let inputs = aether_core::ai::ApprovedInputs::capture(
+        &[untouched.clone(), other.clone()],
+        std::slice::from_ref(&files),
+    )?;
     let plan = aether_core::ai::parse_plan(
-        r#"{"schemaVersion":1,"summary":"No changes","operations":[{"type":"trash","id":"t","source":"input:0"}]}"#,
+        r#"{"schemaVersion":1,"summary":"No changes","operations":[
+            {"type":"trash","id":"t","source":"input:0"},
+            {"type":"move","id":"m","source":"input:1","destination":"dir:0"}
+        ]}"#,
         &inputs,
     )?;
     entity.update(cx, |this, cx| {
@@ -288,6 +295,22 @@ pub(super) async fn run(
     });
     frames(handle, cx, 5).await?;
     capture(handle, "trash-review", cx)?;
+    let tree = handle
+        .update(cx, |_, window, _| window.debug_a11y_tree_json())?
+        .context("AX tree")?;
+    for expected in [
+        crate::i18n::tr("跨目录移动"),
+        crate::i18n::tr("可能无法自动撤销"),
+        untouched.display().to_string(),
+        files.join("IMG_0025.jpg").display().to_string(),
+    ] {
+        ensure!(tree.contains(&expected), "Missing review fact: {expected}");
+    }
+    click(handle, ("organize-detail", 1usize), cx)?;
+    frames(handle, cx, 4).await?;
+    capture(handle, "move-review", cx)?;
+    click(handle, ("organize-detail", 1usize), cx)?;
+    completed.push("review-shows-resolved-paths-and-warnings-despite-misleading-summary");
     click(handle, "dialog-confirm", cx)?;
     ensure!(
         entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx)
@@ -300,7 +323,7 @@ pub(super) async fn run(
     click(handle, ("organize-check", 0usize), cx)?;
     ensure!(entity.read_with(cx, |this, cx| this.organize_submit_disabled(cx)));
     click(handle, "dialog-cancel", cx)?;
-    ensure!(untouched.is_file());
+    ensure!(untouched.is_file() && other.is_file() && !files.join("IMG_0025.jpg").exists());
     completed.push("trash-requires-separate-confirmation-revoked-on-reselection");
 
     // 在预览之后占用拟建目录。预检只返回警告，不能把零个文件回执当成成功。

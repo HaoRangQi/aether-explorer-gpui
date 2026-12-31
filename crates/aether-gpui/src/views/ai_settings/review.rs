@@ -1,6 +1,6 @@
 use super::{organize::Mode, *};
 use crate::{ui_test::probe, views::icon};
-use aether_core::{ai::AiPlan, operations::FileOperation};
+use aether_core::{ai::AiPlan, operations::FileOperation, plans::PlanWarning};
 use gpui_kit::prelude::*;
 use gpui_kit_material::prelude::*;
 use std::path::Path;
@@ -548,7 +548,7 @@ impl Explorer {
                     let mut section = div().flex().flex_col().flex_shrink_0().child(group);
                     if expanded {
                         for (i, (step, on)) in rows.iter().enumerate().take(end).skip(start) {
-                            section = section.child(self.review_row(i, step, *on, true, cx));
+                            section = section.child(self.review_row(i, step, *on, true, None, cx));
                         }
                     }
                     // 置顶用户刚打开的分类，其他分组保留勾选概况。
@@ -561,7 +561,14 @@ impl Explorer {
                     continue;
                 }
             }
-            list = list.child(self.review_row(index, op, included, false, cx));
+            list = list.child(self.review_row(
+                index,
+                op,
+                included,
+                false,
+                plan.step_warning(index),
+                cx,
+            ));
             index += 1;
         }
         list = list.children(sections);
@@ -675,6 +682,7 @@ impl Explorer {
         op: &FileOperation,
         included: bool,
         nested: bool,
+        warning: Option<PlanWarning>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let paths = |paths: &[PathBuf]| {
@@ -705,7 +713,13 @@ impl Explorer {
                 leaf(&sources[0]),
                 format!("{}/", leaf(target_dir)),
                 None,
-                format!("{} → {}/", paths(sources), target_dir.display()),
+                format!(
+                    "{} → {}",
+                    paths(sources),
+                    target_dir
+                        .join(sources[0].file_name().unwrap_or_default())
+                        .display()
+                ),
             ),
             FileOperation::CreateDirectory { parent, name } => (
                 self.t("新建文件夹", "Create folder"),
@@ -717,7 +731,11 @@ impl Explorer {
                 leaf(&sources[0]),
                 self.t("移到废纸篓", "Move to Trash"),
                 None,
-                paths(sources),
+                format!(
+                    "{} → {}",
+                    paths(sources),
+                    self.t("移到废纸篓", "Move to Trash")
+                ),
             ),
             FileOperation::Compress { sources, output } => (
                 format!("{} · {}", self.t("压缩", "Compress"), sources.len()),
@@ -726,6 +744,23 @@ impl Explorer {
                 format!("{} → {}", paths(sources), output.display()),
             ),
             _ => unreachable!("only approved plan operations can be reviewed"),
+        };
+        let (target, details) = match warning {
+            Some(PlanWarning::MoveToAnotherFolder) => {
+                let action = crate::i18n::tr("跨目录移动");
+                (
+                    format!("{action} · {target}"),
+                    format!("{action}：{details}"),
+                )
+            }
+            Some(PlanWarning::Trash) => {
+                let caution = crate::i18n::tr("可能无法自动撤销");
+                (
+                    format!("{target} · {caution}"),
+                    format!("{details} · {caution}"),
+                )
+            }
+            None => (target, details),
         };
         let expanded = self.ai_settings.organizer.detail == Some(index);
         let danger = matches!(op, FileOperation::Trash { .. });

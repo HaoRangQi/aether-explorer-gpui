@@ -1700,7 +1700,9 @@
         "，留在原处": "; übersprungene Objekte bleiben am alten Ort",
         "来源之间有重名。选“保留两者”会自动改名，选“跳过”只传送名称未被占用的项目。": "Mehrere Quellen haben denselben Namen. „Beide behalten“ benennt eingehende Objekte um. „Überspringen“ überträgt nur freie Namen.",
         "不能用文件替换自身，请选择保留两者或跳过。": "Eine Datei kann sich nicht selbst ersetzen. Wähle „Beide behalten“ oder „Überspringen“.",
-        "保留两者会自动改名。替换会覆盖目标里的同名项目，无法撤销。": "„Beide behalten“ benennt eingehende Objekte um. „Ersetzen“ überschreibt vorhandene Objekte unwiderruflich."
+        "保留两者会自动改名。替换会覆盖目标里的同名项目，无法撤销。": "„Beide behalten“ benennt eingehende Objekte um. „Ersetzen“ überschreibt vorhandene Objekte unwiderruflich.",
+        "跨目录移动": "In einen anderen Ordner verschieben",
+        "可能无法自动撤销": "Automatisches Rückgängigmachen eventuell nicht möglich"
       }
     }
   }

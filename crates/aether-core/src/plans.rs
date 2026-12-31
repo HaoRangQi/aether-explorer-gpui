@@ -244,6 +244,13 @@ pub struct FilePlan {
 }
 #[derive(Clone, Debug)]
 pub struct ConfirmedFilePlan(FilePlan);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlanWarning {
+    MoveToAnotherFolder,
+    Trash,
+}
+
 impl FilePlan {
     pub fn is_model(&self) -> bool {
         matches!(self.origin, Origin::Model)
@@ -273,6 +280,22 @@ impl FilePlan {
             .filter(|s| s.included)
             .map(|s| describe(&s.resolved))
             .collect()
+    }
+    /// 按审阅行的实际路径判断。未勾选的行仍需在用户选中前展示提示。
+    pub fn step_warning(&self, index: usize) -> Option<PlanWarning> {
+        match &self.steps.get(index)?.resolved {
+            FileOperation::Trash { .. } => Some(PlanWarning::Trash),
+            FileOperation::Move {
+                sources,
+                target_dir,
+            } if sources
+                .iter()
+                .any(|source| source.parent() != Some(target_dir.as_path())) =>
+            {
+                Some(PlanWarning::MoveToAnotherFolder)
+            }
+            _ => None,
+        }
     }
     pub fn risks(&self) -> Vec<String> {
         if self
