@@ -4,6 +4,10 @@
 
 官方[轻彩包](../../plugins/icons/soft-color.json)随 macOS 应用放在 `Contents/Resources/Plugins/Icons/`。默认图标不在插件目录中，不参与安装、卸载和批量启停。官方包只能禁用，第三方包可以卸载。更新同 ID 包保持选择和启停状态，非法更新不会替换原包。官方行出现“安装随附版本”时，点击才应用随应用分发的版本。
 
+## 安装琥珀 · 黄文件夹
+
+在“设置 → 插件 → 我的插件 → 安装插件…”选择 [amber.json](../../examples/icons/amber.json)，然后在“设置 → 外观 → 图标”选“琥珀 · 黄文件夹”。它提供 19 种图标：文件夹用暖黄色，文件用折角白纸和彩色扩展名。可与[视窗 · Win 11](../../examples/skins/win11.json) 搭配，也可以单独使用。只想改文件夹颜色时不必换皮肤，修改 `icons.folder.svg` 后同步更新 `folderTints` 中的原色。
+
 ## 安装岚彩
 
 [岚彩 1.0.0](../../plugins/icons/lan-color.json)是独立 JSON 图标包：紫色层叠文件夹，彩色圆角字签，白色扩展名居中。DMG、PDF、MD、XLSX、ZIP、DOCX、JSON、MOV 等使用实际文件扩展名；覆盖全部 19 个角色，文件夹有颜色标签时仍会换色。可搭配原版或暮岚皮肤，不改变结构或主题配色。

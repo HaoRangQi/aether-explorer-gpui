@@ -2,6 +2,44 @@
 
 开发分支支持安装声明式皮肤包。皮肤改变完整界面骨架、区域组织和组件形态；主题只改变颜色。目录、标签、勾选、拖放、快捷键与文件操作仍由 Aether 管理。公开的 `1.0.1-beta` 安装包尚不包含这项能力。
 
+## 从空文件做出第一扇窗
+
+<spec-entry category="coding" keywords="skins,canvas,studio,switch,third-party" date="2026-12-31" source="examples/skins/start.json:1；examples/skins/win11.json:135；examples/skins/win11.json:187；examples/icons/amber.json:1">
+
+只需支持画布的 Aether 和一个文本编辑器。**新建窗口结构用 JSON；微调已有结构用工作室的“编辑副本”。** 两条路线都不用编译应用或登记插件 ID。
+
+1. 在自己的目录新建 `my-window.json`。按[起步画布](../../examples/skins/start.json)填写包头和 `contributes.skin`，先换成自己的 `id` 和 `name`。保留 `layout`、`geometry`、`light` 和 `dark`；即使已经写了 `ui`，也不能省掉 `geometry`。
+2. 先打开一个有文件的目录，再到“设置 → 外观 → 界面皮肤 → 实时预览…”选中这份 JSON。应该看到标签行、路径和搜索行，文件列表占满余下区域。试着将 `path` 的 `style.height` 从 `50` 改为 `64`，保存后不用重新选文件。
+3. 在 `ui.wide.body.children` 中，紧接文件槽插入下面这个节点。记得在前一个节点后加逗号。勾选文件，底部出现勾选数；全部取消后，这一行消失。
+
+```json
+{
+  "type": "switch", "when": "selection",
+  "yes": {
+    "type": "row", "gap": 6,
+    "children": [
+      {"type":"label","text":"已选择"},
+      {"type":"label","bind":"selected"},
+      {"type":"label","text":"项"}
+    ]
+  }
+}
+```
+
+如果提示 `Invalid canvas element or reference`，先检查条件写在哪里。`element.when` 读取 `ui.state` 中的局部状态。要读宿主的勾选状态，使用上面的 `switch`。
+
+如果切到设置页后仍有空工具栏，像起步画布的路径行一样，用 `switch` 的 `files` 条件控制**整行容器**，包括背景、留白和分隔线，别只隐藏按钮。保留承载页面的 `files` 槽。
+
+### 完整例子：视窗 · Win 11
+
+[视窗 1.1.0](../../examples/skins/win11.json) 把标签、路径与搜索、文件命令分成三行。宽窗左栏用 `repeat` 读取真实收藏、设备和目录树；低于 `960 dp` 时切到 `compact`，收起左栏并缩短命令行。标题和路径用 `glass`，文件区用 `surface`，操作组用 `controlGlass`。实际效果取决于用户的[壁纸与材质设置](#让自绘区域使用宿主材质)。
+
+- **试用和更新**：实时预览 `win11.json`，点“安装并应用”。改自己的包时保持 ID，递增版本，再预览并安装。到“设置 → 插件 → 我的插件”核对版本和“使用中”。想保留两个版本，请在开始新预览前换 ID。
+- **搭配图标**：黄色文件夹来自独立的[琥珀图标包](../../examples/icons/amber.json)。按[图标指南](icon-plugins.md)安装并选择。卸载当前皮肤只恢复原版布局，不会切走琥珀。
+- **操作边界**：窗口控制和文件操作仍由宿主处理。当前画布没有 `up`、`copy` 动作；点路径中的父目录返回上级，复制用应用原有命令。自绘按钮也只能调用已开放的动作。
+
+</spec-entry>
+
 ## 不写代码，先编辑副本
 
 在“设置 → 外观 → 界面皮肤”选中要借用的结构，点“编辑副本”。为副本起名，直接在文件窗口看效果。

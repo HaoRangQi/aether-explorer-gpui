@@ -1,6 +1,8 @@
 # 插件开发指南
 
-制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)。[完整原版](../../plugins/skins/default.json)与外部皮肤共用画布和文件模板解释器。用[自由画布](../../examples/skins/canvas.json)制作局部状态、抽屉和可调整面板；用[文件视图模板](../../examples/skins/surfaces.json)排版行、树、多列和详情。不同骨架可参考[弧线](../../examples/skins/arc.json)、[镜湾](../../examples/skins/finder.json)、[序窗](../../examples/skins/explorer.json)。在“设置 → 外观 → 界面皮肤 → 实时预览…”打开副本，保存 JSON 即可看效果，无需登记 ID 或重编译 Aether。
+制作整套界面外观，使用[皮肤 JSON 包（开发分支）](skin-plugins.md)。第一次动手，按[从空文件做出第一扇窗](skin-plugins.md#从空文件做出第一扇窗)预览一个只有标签、路径和文件区的窗口，再看[视窗 · Win 11](../../examples/skins/win11.json) 如何组合命令栏、目录树和[独立图标](icon-plugins.md)。无需登记 ID 或重编译 Aether。
+
+[完整原版](../../plugins/skins/default.json)与外部皮肤共用画布和文件模板解释器。用[自由画布](../../examples/skins/canvas.json)制作局部状态、抽屉和可调整面板；用[文件视图模板](../../examples/skins/surfaces.json)排版行、树、多列和详情。不同骨架可参考[弧线](../../examples/skins/arc.json)、[镜湾](../../examples/skins/finder.json)、[序窗](../../examples/skins/explorer.json)。
 
 为选中文件开发算法与数据预览，使用 Rust/WIT Component SDK。调整侧栏分组和目录入口，使用 JSON 布局包。提供命名配色库，使用[主题 JSON 包](theme-plugins.md)。自定义工具栏表面或选择窗口材质，使用[材质 JSON 包](material-plugins.md)。提供界面翻译或系统菜单，使用[语言与菜单 JSON 包](language-and-menu-plugins.md)。为文件菜单添加网页、命令或终端入口，使用“扩展动作”。
 
