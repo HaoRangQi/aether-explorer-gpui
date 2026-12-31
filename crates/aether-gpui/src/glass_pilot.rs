@@ -485,6 +485,39 @@ mod tests {
     }
 
     #[test]
+    fn glass_pilot_crops_at_window_edges_and_releases_capture() -> anyhow::Result<()> {
+        let pane = GlassPane::new(
+            size(DevicePixels(160), DevicePixels(48)),
+            GlassLook::Refractive,
+            false,
+        )?;
+        pane.set_component_style(12., 1., [0.; 4]);
+        let mut renderer = MetalRenderer::new_headless(Arc::new(Default::default()))?;
+        let pixels = size(DevicePixels(240), DevicePixels(120));
+        let mut scene = fixture(&pane, false);
+        // 两次相差四个条纹周期。右下贴边时底板原点被限制，中心采样仍应一致。
+        scene.polychrome_sprites[0].bounds = bounds(32., 24., 160., 48.);
+        let center = renderer.render_scene_to_image(&scene, pixels)?;
+        assert_eq!(renderer.glass_capture_size(), Some((183, 71)));
+        scene.polychrome_sprites[0].bounds = bounds(80., 72., 160., 48.);
+        let edge = renderer.render_scene_to_image(&scene, pixels)?;
+        for x in 16..144 {
+            for y in 12..36 {
+                let a = center.get_pixel(x + 32, y + 24).0;
+                let b = edge.get_pixel(x + 80, y + 72).0;
+                assert!(
+                    a.into_iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 1),
+                    "{x},{y}: {a:?} != {b:?}"
+                );
+            }
+        }
+        scene.polychrome_sprites.clear();
+        renderer.render_scene_to_image(&scene, pixels)?;
+        assert_eq!(renderer.glass_capture_size(), None);
+        Ok(())
+    }
+
+    #[test]
     fn glass_pilot_samples_background_and_keeps_foreground_out_of_lens() -> anyhow::Result<()> {
         let pane = GlassPane::new(
             size(DevicePixels(160), DevicePixels(48)),

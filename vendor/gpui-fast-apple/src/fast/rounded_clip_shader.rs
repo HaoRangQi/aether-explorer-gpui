@@ -36,6 +36,16 @@ pub fn source(source: &str) -> String {
         let body = mask_returns(body);
         source.replace_range(body_start + 1..body_end, &body);
         source.insert_str(signature_end, ", constant FastRoundedClip *fast_clip_shapes [[buffer(28)]], constant uint &fast_clip_enabled [[buffer(29)]]");
+        #[cfg(feature = "backdrop-glass-pilot")]
+        {
+            // 将裁切后的片元位置还原到窗口坐标，包含路径、渐变和嵌套圆角。
+            let brace = signature_end + source[signature_end..].find('{').unwrap();
+            source.insert_str(brace + 1, "\n  input.position.xy += fast_origin;");
+            source.insert_str(
+                signature_end,
+                ", constant float2 &fast_origin [[buffer(27)]]",
+            );
+        }
     }
     let helper = r#"
 struct FastRoundedClip {

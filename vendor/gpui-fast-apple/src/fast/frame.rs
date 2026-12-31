@@ -1,11 +1,11 @@
 // Modified by Longbridge for gpui-fast.
 //! Metal frame encoding for retained tiles and nested rounded clips.
 use super::{
-    CFRetained, CVMetalTexture, DevicePixels, GlobalInputIndex, InstanceBindings,
+    CFRetained, CVMetalTexture, FrameViewport, GlobalInputIndex, InstanceBindings,
     InstanceBufferWriter, MTLClearColor, MTLCommandBuffer, MTLCommandEncoder, MTLCommandQueue,
     MTLRenderCommandEncoder, MTLTexture, MTLViewport, MetalRenderer, PaintedPath, PrimitiveBatch,
-    ProtocolObject, Result, Retained, Scene, Size, mem, new_command_encoder_for_texture, ptr,
-    quad_depth, quad_depth_scale,
+    ProtocolObject, Result, Retained, Scene, mem, new_command_encoder_for_texture, ptr, quad_depth,
+    quad_depth_scale,
 };
 use anyhow::Context as _;
 
@@ -16,15 +16,15 @@ impl MetalRenderer {
         instance_bindings: &InstanceBindings,
         writer: &mut InstanceBufferWriter,
         texture: &ProtocolObject<dyn MTLTexture>,
-        viewport_size: Size<DevicePixels>,
+        viewport: FrameViewport,
         surface_textures: &mut Vec<CFRetained<CVMetalTexture>>,
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
-        if scene.layers.frames.is_empty() {
+        if scene.layers.frames.is_empty() && viewport.origin == [0.; 2] {
             return self.draw_primitives_to_texture(
                 scene,
                 instance_bindings,
                 texture,
-                viewport_size,
+                viewport.size,
                 surface_textures,
             );
         }
@@ -39,7 +39,7 @@ impl MetalRenderer {
             instance_bindings,
             writer,
             texture,
-            viewport_size,
+            viewport,
             &command_buffer,
             MTLClearColor {
                 red: 0.,
@@ -59,7 +59,7 @@ impl MetalRenderer {
         instance_bindings: &InstanceBindings,
         writer: &mut InstanceBufferWriter,
         texture: &ProtocolObject<dyn MTLTexture>,
-        viewport_size: Size<DevicePixels>,
+        viewport: FrameViewport,
         command_buffer: &ProtocolObject<dyn MTLCommandBuffer>,
         clear: MTLClearColor,
         surface_textures: &mut Vec<CFRetained<CVMetalTexture>>,
@@ -69,15 +69,15 @@ impl MetalRenderer {
             command_buffer,
             texture,
             &depth_texture,
-            viewport_size,
+            viewport.size,
             clear,
         )?;
-        crate::fast::rounded_clip::default_mask(&encoder);
+        crate::fast::rounded_clip::default_mask(&encoder, viewport.origin);
         let result = self.encode_fast_batches(
             scene,
             instance_bindings,
             writer,
-            viewport_size,
+            viewport,
             &encoder,
             &mut Vec::new(),
             surface_textures,
@@ -93,13 +93,22 @@ impl MetalRenderer {
         scene: &Scene,
         instance_bindings: &InstanceBindings,
         writer: &mut InstanceBufferWriter,
-        viewport_size: Size<DevicePixels>,
+        viewport: FrameViewport,
         command_encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         clips: &mut Vec<crate::fast::rounded_clip::Clip>,
         surface_textures: &mut Vec<CFRetained<CVMetalTexture>>,
         parent_depth: Option<f64>,
     ) -> Result<()> {
         self.fast_layers.note_composited(scene);
+        let viewport_size = viewport.size;
+        let mut region = MTLViewport {
+            originX: -f64::from(viewport.origin[0]),
+            originY: -f64::from(viewport.origin[1]),
+            width: f64::from(viewport_size.width.0),
+            height: f64::from(viewport_size.height.0),
+            znear: 0.,
+            zfar: 1.,
+        };
         let depth_scale = if parent_depth.is_some() {
             0.
         } else {
@@ -121,6 +130,7 @@ impl MetalRenderer {
         }
 
         if parent_depth.is_none() {
+            command_encoder.setViewport(region);
             self.draw_opaque_quads(scene.quads.len(), instance_bindings, command_encoder);
         }
         command_encoder.setDepthStencilState(Some(&self.depth_test_state));
@@ -138,14 +148,9 @@ impl MetalRenderer {
                 let depth = quad_depth(quad_cursor, depth_scale) as f64;
                 (depth, depth)
             };
-            command_encoder.setViewport(MTLViewport {
-                originX: 0.0,
-                originY: 0.0,
-                width: i32::from(viewport_size.width) as f64,
-                height: i32::from(viewport_size.height) as f64,
-                znear,
-                zfar,
-            });
+            region.znear = znear;
+            region.zfar = zfar;
+            command_encoder.setViewport(region);
 
             match batch {
                 PrimitiveBatch::Shadows(range) => {
@@ -179,7 +184,7 @@ impl MetalRenderer {
                         texture_id,
                         range.clone(),
                         writer,
-                        viewport_size,
+                        viewport,
                         command_encoder,
                         clips,
                         surface_textures,

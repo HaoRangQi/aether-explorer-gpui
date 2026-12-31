@@ -6,7 +6,7 @@
 use std::{mem, ops::Range, ptr::NonNull};
 
 use anyhow::{Context as _, Result};
-use gpui::{AtlasTextureId, DevicePixels, LayerFrame, Scene, Size};
+use gpui::{AtlasTextureId, LayerFrame, Scene};
 use objc2::runtime::ProtocolObject;
 use objc2_core_foundation::CFRetained;
 use objc2_core_video::CVMetalTexture;
@@ -52,12 +52,17 @@ pub(crate) fn configure_native_hole_blend(
     }
 }
 
-pub(crate) fn default_mask(encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>) {
+pub(crate) fn default_mask(
+    encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+    _origin: [f32; 2],
+) {
     let count = 0u32;
     let empty = [0f32; 12];
     // SAFETY: Both values are live for the call, which copies their bytes into
     // the fragment slots the injected clip parameters read.
     unsafe {
+        #[cfg(feature = "backdrop-glass-pilot")]
+        encoder.setFragmentBytes_length_atIndex(NonNull::from(&_origin).cast(), 8, 27);
         encoder.setFragmentBytes_length_atIndex(NonNull::from(&count).cast(), 4, 29);
         encoder.setFragmentBytes_length_atIndex(NonNull::from(&empty).cast(), 48, 28);
     }
@@ -118,7 +123,7 @@ pub(crate) fn draw_group(
     texture_id: AtlasTextureId,
     range: Range<usize>,
     writer: &mut InstanceBufferWriter,
-    viewport: Size<DevicePixels>,
+    viewport: crate::metal_renderer::FrameViewport,
     encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
     clips: &mut Vec<Clip>,
     surface_textures: &mut Vec<CFRetained<CVMetalTexture>>,

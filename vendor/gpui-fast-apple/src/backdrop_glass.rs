@@ -156,6 +156,7 @@ struct Placement {
     id: DynamicTextureId,
     sprite: PolychromeSprite,
     ancestors: Vec<AtlasTextureId>,
+    padding: f32,
 }
 
 fn placements(scene: &Scene) -> Vec<Placement> {
@@ -163,16 +164,22 @@ fn placements(scene: &Scene) -> Vec<Placement> {
         for sprite in &scene.polychrome_sprites {
             let texture = sprite.tile.texture_id;
             if let Some(id) = DynamicTextureId::from_atlas_texture_id(texture)
-                && PANES.with_borrow(|panes| {
-                    panes
-                        .get(&id)
-                        .is_some_and(|pane| !pane.failed.failed.load(Ordering::Acquire))
+                && let Some(padding) = PANES.with_borrow(|panes| {
+                    let pane = panes.get(&id)?;
+                    let scale = pane
+                        .style
+                        .map_or(sprite.bounds.size.height.0 / 40., |s| s.1);
+                    // 与 glass_pilot 的采样核同步：雾化 2.5×3.5；折射 7.5+2.5×0.65，
+                    // 局部缩放只向内收。再留一个设备像素给线性过滤。
+                    (!pane.failed.failed.load(Ordering::Acquire))
+                        .then(|| (9.125 * scale).ceil() + 1.)
                 })
             {
                 output.push(Placement {
                     id,
                     sprite: *sprite,
                     ancestors: ancestors.clone(),
+                    padding,
                 });
             } else if let Some(frame) = crate::fast::rounded_clip::group(scene, texture)
                 && let Some(child) = frame.content.scene()
@@ -221,12 +228,19 @@ pub fn simulate_device_error() {
 #[derive(Default)]
 pub(crate) struct RendererState {
     background: Option<Texture>,
+    depth: Option<Texture>,
     pipeline: Option<Retained<ProtocolObject<dyn MTLComputePipelineState>>>,
 }
 
 impl RendererState {
+    #[cfg(feature = "test-support")]
+    pub(crate) fn capture_size(&self) -> Option<(usize, usize)> {
+        self.background.as_ref().map(|t| (t.width(), t.height()))
+    }
+
     pub(crate) fn fail(&mut self, scene: &Scene) {
         self.background = None;
+        self.depth = None;
         let placements = placements(scene);
         PANES.with_borrow_mut(|panes| {
             for placement in placements {
@@ -244,8 +258,10 @@ impl RendererState {
         scene: &Scene,
         viewport: Size<DevicePixels>,
     ) -> Result<()> {
-        if !contains_pane(scene) {
+        let placements = placements(scene);
+        if placements.is_empty() {
             self.background = None;
+            self.depth = None;
             return Ok(());
         }
         ensure!(
@@ -270,19 +286,34 @@ impl RendererState {
                     .context("creating glass pilot pipeline")?,
             );
         }
+        // 每窗复用最大宽高的单张底板，原点取整并贴住窗口边界，保持 clamp_to_edge。
+        let mut extent = gpui::size(DevicePixels(1), DevicePixels(1));
+        for p in &placements {
+            let span = |length: f32| (length + 2. * p.padding).ceil() as i32 + 1;
+            extent.width.0 = extent
+                .width
+                .0
+                .max(span(p.sprite.bounds.size.width.0))
+                .min(viewport.width.0);
+            extent.height.0 = extent
+                .height
+                .0
+                .max(span(p.sprite.bounds.size.height.0))
+                .min(viewport.height.0);
+        }
         let needs_background = self.background.as_ref().is_none_or(|texture| {
-            texture.width() != viewport.width.0 as usize
-                || texture.height() != viewport.height.0 as usize
+            texture.width() != extent.width.0 as usize
+                || texture.height() != extent.height.0 as usize
         });
         if needs_background {
             self.background = Some(new_texture(
                 &renderer.device,
-                viewport,
+                extent,
                 MTLTextureUsage::RenderTarget | MTLTextureUsage::ShaderRead,
             )?);
         }
         let background = self.background.as_ref().unwrap();
-        for placement in placements(scene) {
+        for placement in placements {
             let id = placement.id;
             let sprite = &placement.sprite;
             let Some((look, dark, style, output, failed)) =
@@ -315,8 +346,24 @@ impl RendererState {
 
             // 按本帧绘制顺序取背景，玻璃及其后的图标均不进入采样。
             let before = scene_before_pane(scene, &placement.ancestors, sprite.order);
-            let captured = renderer.render_frame(&before, background, viewport)?;
-            observe_completion(&captured, failed.clone());
+            let origin = [
+                (sprite.bounds.origin.x.0 - placement.padding)
+                    .floor()
+                    .clamp(0., (viewport.width.0 - extent.width.0) as f32),
+                (sprite.bounds.origin.y.0 - placement.padding)
+                    .floor()
+                    .clamp(0., (viewport.height.0 - extent.height.0) as f32),
+            ];
+            let captured = renderer.encode_region(
+                &before,
+                background,
+                crate::metal_renderer::FrameViewport {
+                    size: viewport,
+                    origin,
+                },
+                Some(&mut self.depth),
+            )?;
+            observe_completion(&captured, failed.clone(), "capture");
             captured.commit();
             let commands = renderer
                 .command_queue
@@ -332,8 +379,8 @@ impl RendererState {
                 [0.; 4],
             ));
             let uniforms = [
-                sprite.bounds.origin.x.0,
-                sprite.bounds.origin.y.0,
+                sprite.bounds.origin.x.0 - origin[0],
+                sprite.bounds.origin.y.0 - origin[1],
                 sprite.bounds.size.width.0,
                 sprite.bounds.size.height.0,
                 output.width() as f32,
@@ -376,7 +423,7 @@ impl RendererState {
                 );
             }
             encoder.endEncoding();
-            observe_completion(&commands, failed);
+            observe_completion(&commands, failed, "compute");
             commands.commit();
         }
         Ok(())
@@ -397,11 +444,25 @@ fn record_completion(failed: &FailureState, status: MTLCommandBufferStatus) {
     }
 }
 
-fn observe_completion(commands: &ProtocolObject<dyn MTLCommandBuffer>, failed: Arc<FailureState>) {
+fn observe_completion(
+    commands: &ProtocolObject<dyn MTLCommandBuffer>,
+    failed: Arc<FailureState>,
+    _stage: &'static str,
+) {
+    #[cfg(feature = "test-support")]
+    let measure = std::env::var_os("AETHER_GLASS_TIMINGS").is_some();
     let handler = RcBlock::new(
         move |commands: NonNull<ProtocolObject<dyn MTLCommandBuffer>>| {
             // Metal 保证回调参数存活；仅写状态并发送一次通知，不访问 UI 线程状态。
-            record_completion(&failed, unsafe { commands.as_ref() }.status());
+            let buffer = unsafe { commands.as_ref() };
+            record_completion(&failed, buffer.status());
+            #[cfg(feature = "test-support")]
+            if measure && buffer.status() == MTLCommandBufferStatus::Completed {
+                let elapsed = buffer.GPUEndTime() - buffer.GPUStartTime();
+                if elapsed > 0. {
+                    eprintln!("glass-gpu-us {_stage} {:.3}", elapsed * 1e6);
+                }
+            }
         },
     );
     // Metal 复制 block；Arc 在 GPU 完成前保持错误标记存活。

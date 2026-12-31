@@ -125,7 +125,7 @@ fn encode(
             &bindings,
             &mut writer,
             &texture,
-            viewport_size,
+            viewport_size.into(),
             &command_buffer,
             clear_color(layer.background),
             &mut surface_textures,

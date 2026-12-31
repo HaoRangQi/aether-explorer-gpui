@@ -48,6 +48,22 @@ const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
 pub type Context = Arc<Mutex<InstanceBufferPool>>;
 pub type Renderer = MetalRenderer;
 
+/// 裁切只改变光栅化原点，所有图元、路径和祖先裁剪仍使用窗口设备坐标。
+#[derive(Clone, Copy)]
+pub(crate) struct FrameViewport {
+    pub size: Size<DevicePixels>,
+    pub origin: [f32; 2],
+}
+
+impl From<Size<DevicePixels>> for FrameViewport {
+    fn from(size: Size<DevicePixels>) -> Self {
+        Self {
+            size,
+            origin: [0.; 2],
+        }
+    }
+}
+
 pub fn new_renderer(
     context: self::Context,
     transparent: bool,
@@ -586,6 +602,11 @@ impl MetalRenderer {
         }
     }
 
+    #[cfg(all(feature = "test-support", feature = "backdrop-glass-pilot"))]
+    pub fn glass_capture_size(&self) -> Option<(usize, usize)> {
+        self.pilot_glass.as_ref()?.capture_size()
+    }
+
     pub(crate) fn render_frame(
         &mut self,
         scene: &Scene,
@@ -601,6 +622,16 @@ impl MetalRenderer {
             }
             self.pilot_glass = Some(glass);
         }
+        self.encode_region(scene, texture, viewport_size.into(), None)
+    }
+
+    pub(crate) fn encode_region(
+        &mut self,
+        scene: &Scene,
+        texture: &ProtocolObject<dyn MTLTexture>,
+        viewport: FrameViewport,
+        mut region_depth: Option<&mut Option<Retained<ProtocolObject<dyn MTLTexture>>>>,
+    ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
         crate::fast::layers::raster::rasterize_tiles(self, scene);
         let mut writer = InstanceBufferWriter::new(
             &self.device,
@@ -620,14 +651,22 @@ impl MetalRenderer {
             )
         })?;
         let mut surface_textures = Vec::new();
-        let command_buffer = self.fast_frame(
+        // 避免每次在整窗和小底板间切换时重建深度纹理，失败也要还原。
+        if let Some(depth) = region_depth.as_deref_mut() {
+            mem::swap(&mut self.depth_texture, depth);
+        }
+        let result = self.fast_frame(
             scene,
             &instance_bindings,
             &mut writer, // fast child scenes append their own instance bindings.
             texture,
-            viewport_size,
+            viewport,
             &mut surface_textures,
-        )?;
+        );
+        if let Some(depth) = region_depth {
+            mem::swap(&mut self.depth_texture, depth);
+        }
+        let command_buffer = result?;
 
         let instance_buffer_pool = self.instance_buffer_pool.clone();
         let frame_resources = Cell::new(Some((writer.finish(), surface_textures)));
@@ -811,7 +850,7 @@ impl MetalRenderer {
                 alpha,
             },
         )?;
-        crate::fast::rounded_clip::default_mask(&command_encoder);
+        crate::fast::rounded_clip::default_mask(&command_encoder, [0.; 2]);
         let depth_scale = quad_depth_scale(scene.quads.len());
         // SAFETY: Metal copies both values, which match every vertex shader's
         // `GlobalInputIndex_ViewportSize` and `GlobalInputIndex_DepthScale` arguments.

@@ -49,7 +49,7 @@ font-kit = [
     "dep:pathfinder_geometry",
 ]
 runtime_shaders = []
-test-support = ["gpui/test-support"]
+test-support = ["gpui/test-support", "objc2-metal/objc2-core-foundation"]
 
 [lib]
 name = "gpui_apple"
