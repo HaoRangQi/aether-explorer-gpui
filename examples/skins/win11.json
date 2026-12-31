@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.win-files",
+  "name": "视窗 · Win 11",
+  "version": "1.1.0",
+  "contributes": {
+    "skin": {
+      "layout": {"shell":"classic","navigation":["tabs","sidebar"],"stack":false},
+      "geometry": {
+        "panelRadius": 0,
+        "rowRadius": 2,
+        "toolbarRadius": 5,
+        "previewRadius": 0,
+        "sidebarWidth": 216,
+        "gap": 4,
+        "selectionMark": 0,
+        "previewInset": 0
+      },
+      "light": {
+        "seed": "#E9F2FC",
+        "selected": "#CBE5FF",
+        "ink": "#142A40",
+        "navigation": {"background":"#E3EEF9","ink":"#1D2730","muted":"#425566"}
+      },
+      "dark": {
+        "seed": "#1D232A",
+        "selected": "#184869",
+        "ink": "#F0F8FF",
+        "navigation": {"background":"#222932","ink":"#F1F4FA","muted":"#C5CFDC"}
+      },
+      "ui": {
+        "canvas": true,
+        "styles": {
+          "cmd": {"height":32,"paddingLeft":7,"paddingRight":7,"align":"center","justify":"center","shrink":false,"gap":7,"radius":5}
+        },
+        "components": {
+          "title": {
+            "type": "element",
+            "id": "title",
+            "layout": "row",
+            "style": {
+              "height": 42,
+              "paddingLeft": 78,
+              "paddingRight": 10,
+              "paddingTop": 3,
+              "gap": 8,
+              "shrink": false,
+              "align": "center",
+              "material": "glass",
+              "background": "$navigation",
+              "foreground": "$navigationText"
+            },
+            "children": [
+              {
+                "type": "graphic",
+                "size": 23,
+                "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M1 6Q1 3 4 3H9L12 6H20Q23 6 23 9V18Q23 21 20 21H4Q1 21 1 18Z\" fill=\"#DD9110\"/><path d=\"M3 8H21V16H3Z\" fill=\"#FFF2CF\"/><path d=\"M1 11L14 10L16 8H21Q23 8 23 10V18Q23 21 20 21H4Q1 21 1 18Z\" fill=\"#FFCE50\"/></svg>"
+              },
+              {"type":"slot","name":"tabs"},
+              {"type":"spacer"},
+              {"type":"button","action":"settings"}
+            ],
+            "dragWindow": true
+          },
+          "path": {
+            "type": "element",
+            "id": "path",
+            "layout": "row",
+            "style": {
+              "height": 50,
+              "paddingLeft": 12,
+              "paddingRight": 14,
+              "gap": 6,
+              "shrink": false,
+              "align": "center",
+              "material": "glass",
+              "background": "$navigation",
+              "foreground": "$navigationText"
+            },
+            "children": [
+              {"type":"button","action":"back"},
+              {"type":"button","action":"forward"},
+              {"type":"button","action":"refresh"},
+              {"type":"slot","name":"address"},
+              {"type":"slot","name":"search"}
+            ]
+          },
+          "create": {
+            "type": "element",
+            "id": "do-newFolder",
+            "layout": "row",
+            "children": [
+              {
+                "type": "graphic",
+                "size": 18,
+                "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke=\"#2081CA\" stroke-width=\"1.7\"/><path d=\"M7 12H17M12 7V17\" fill=\"none\" stroke=\"#2284c5\" stroke-width=\"1.7\"/></svg>"
+              },
+              {"type":"label","text":"新建文件夹","size":13}
+            ],
+            "class": "cmd",
+            "label": "新建文件夹",
+            "hover": {"background":"$selected","foreground":"$selectedText"},
+            "focused": {"border":1,"borderColor":"$accent"},
+            "pressed": {"opacity":72},
+            "onClick": {"kind":"command","action":"newFolder"}
+          },
+          "details": {
+            "type": "element",
+            "id": "do-preview",
+            "layout": "row",
+            "children": [
+              {
+                "type": "graphic",
+                "size": 18,
+                "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" fill=\"none\" stroke=\"#718194\" stroke-width=\"1.5\"/><rect x=\"14\" y=\"6\" width=\"6\" height=\"12\" fill=\"#2387D6\"/></svg>"
+              },
+              {"type":"label","text":"详细信息","size":13}
+            ],
+            "class": "cmd",
+            "label": "详细信息",
+            "hover": {"background":"$selected","foreground":"$selectedText"},
+            "focused": {"border":1,"borderColor":"$accent"},
+            "pressed": {"opacity":72},
+            "onClick": {"kind":"command","action":"preview"}
+          },
+          "rule": {
+            "type": "element",
+            "layout": "row",
+            "style": {"height":1,"shrink":false,"background":"$border"},
+            "children": [{"type":"spacer"}]
+          },
+          "content": {
+            "type": "element",
+            "id": "documents",
+            "layout": "row",
+            "style": {"material":"surface","background":"$panel","foreground":"$text","grow":1,"paddingLeft":12,"paddingRight":12},
+            "children": [{"type":"slot","name":"files"},{"type":"slot","name":"preview"}]
+          },
+          "foot": {
+            "type": "element",
+            "id": "statusbar",
+            "layout": "row",
+            "style": {"height":32,"shrink":false,"gap":7,"align":"center","paddingLeft":14,"paddingRight":8,"background":"$workspace"},
+            "children": [
+              {"type":"label","bind":"items","size":12},
+              {"type":"label","text":"个项目","size":12},
+              {
+                "type": "switch",
+                "when": "selection",
+                "yes": {
+                  "type": "row",
+                  "gap": 5,
+                  "children": [
+                    {"type":"label","text":"·","size":12},
+                    {"type":"label","text":"已选择","size":12},
+                    {"type":"label","bind":"selected","size":12},
+                    {"type":"label","text":"项","size":12}
+                  ]
+                }
+              },
+              {"type":"spacer"},
+              {"type":"button","action":"list"},
+              {"type":"button","action":"grid"}
+            ]
+          },
+          "fileActions": {
+            "type": "element",
+            "id": "tools",
+            "layout": "row",
+            "style": {"material":"controlGlass","gap":4,"radius":5,"align":"center","shrink":false,"background":"$panel"},
+            "children": [
+              {"type":"button","action":"rename"},
+              {"type":"button","action":"addToTray"},
+              {"type":"button","action":"info"},
+              {"type":"button","action":"selectAll"}
+            ]
+          }
+        },
+        "wide": {
+          "body": {
+            "type": "element",
+            "id": "window",
+            "layout": "column",
+            "style": {"width":"fill","height":"fill"},
+            "children": [
+              {"type":"use","name":"title"},
+              {"type":"switch","when":"files","yes":{"type":"use","name":"path"}},
+              {
+                "type": "switch",
+                "when": "files",
+                "yes": {
+                  "type": "element",
+                  "id": "commands",
+                  "layout": "row",
+                  "style": {
+                    "height": 49,
+                    "gap": 8,
+                    "paddingLeft": 12,
+                    "paddingRight": 10,
+                    "align": "center",
+                    "shrink": false,
+                    "background": "$panel",
+                    "foreground": "$text"
+                  },
+                  "children": [
+                    {"type":"use","name":"create"},
+                    {"type":"divider"},
+                    {"type":"use","name":"fileActions"},
+                    {"type":"divider"},
+                    {
+                      "type": "element",
+                      "layout": "row",
+                      "style": {"gap":2,"align":"center","shrink":false},
+                      "children": [{"type":"slot","name":"sort"},{"type":"label","text":"排序"}]
+                    },
+                    {"type":"divider"},
+                    {
+                      "type": "element",
+                      "layout": "row",
+                      "style": {"gap":6,"align":"center","shrink":false},
+                      "children": [{"type":"label","text":"查看"},{"type":"slot","name":"views"}]
+                    },
+                    {"type":"divider"},
+                    {"type":"slot","name":"more"},
+                    {"type":"spacer"},
+                    {"type":"use","name":"details"}
+                  ]
+                }
+              },
+              {"type":"switch","when":"files","yes":{"type":"use","name":"rule"}},
+              {
+                "type": "element",
+                "id": "main",
+                "layout": "row",
+                "style": {"grow":1},
+                "children": [
+                  {
+                    "type": "switch",
+                    "when": "files",
+                    "yes": {
+                      "type": "element",
+                      "id": "places",
+                      "layout": "column",
+                      "style": {"background":"$panel","width":216,"padding":8,"gap":4,"overflow":"scrollY","shrink":false,"foreground":"$text"},
+                      "children": [
+                        {
+                          "type": "element",
+                          "id": "links-favorites",
+                          "layout": "row",
+                          "style": {"shrink":false},
+                          "children": [
+                            {
+                              "type": "repeat",
+                              "source": "favorites",
+                              "axis": "column",
+                              "width": 196,
+                              "gap": 1,
+                              "template": {
+                                "type": "row",
+                                "align": "center",
+                                "gap": 11,
+                                "grow": true,
+                                "children": [{"type":"field","bind":"icon","size":18},{"type":"field","bind":"title","size":13}]
+                              }
+                            }
+                          ]
+                        },
+                        {"type":"use","name":"rule"},
+                        {
+                          "type": "element",
+                          "id": "device-heading",
+                          "layout": "row",
+                          "style": {"align":"center","gap":8,"paddingLeft":6,"height":32,"shrink":false},
+                          "children": [
+                            {
+                              "type": "graphic",
+                              "size": 18,
+                              "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\" fill=\"#3797D7\"/><path d=\"M12 17V21M6 21H18\" fill=\"none\" stroke=\"#86949F\" stroke-width=\"1.7\"/></svg>"
+                            },
+                            {"type":"label","text":"此电脑","size":13}
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "id": "links-devices",
+                          "layout": "row",
+                          "style": {"shrink":false},
+                          "children": [
+                            {
+                              "type": "repeat",
+                              "source": "devices",
+                              "axis": "column",
+                              "width": 196,
+                              "gap": 1,
+                              "template": {
+                                "type": "row",
+                                "align": "center",
+                                "gap": 11,
+                                "grow": true,
+                                "children": [{"type":"field","bind":"icon","size":18},{"type":"field","bind":"title","size":13}]
+                              }
+                            }
+                          ]
+                        },
+                        {"type":"use","name":"rule"},
+                        {
+                          "type": "element",
+                          "id": "links-tree",
+                          "layout": "row",
+                          "style": {"height":270,"shrink":false},
+                          "children": [
+                            {
+                              "type": "repeat",
+                              "source": "tree",
+                              "axis": "column",
+                              "width": 196,
+                              "gap": 1,
+                              "template": {
+                                "type": "row",
+                                "align": "center",
+                                "gap": 11,
+                                "grow": true,
+                                "children": [{"type":"field","bind":"icon","size":18},{"type":"field","bind":"title","size":13}]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "switch",
+                    "when": "files",
+                    "yes": {
+                      "type": "element",
+                      "layout": "column",
+                      "style": {"width":1,"shrink":false,"background":"$border"},
+                      "children": [{"type":"spacer"}]
+                    }
+                  },
+                  {"type":"use","name":"content"}
+                ]
+              },
+              {"type":"switch","when":"files","yes":{"type":"use","name":"rule"}},
+              {"type":"switch","when":"files","yes":{"type":"use","name":"foot"}}
+            ]
+          }
+        },
+        "compact": {
+          "below": 960,
+          "layout": {
+            "body": {
+              "type": "element",
+              "id": "window",
+              "layout": "column",
+              "style": {"width":"fill","height":"fill"},
+              "children": [
+                {"type":"use","name":"title"},
+                {"type":"switch","when":"files","yes":{"type":"use","name":"path"}},
+                {
+                  "type": "switch",
+                  "when": "files",
+                  "yes": {
+                    "type": "element",
+                    "id": "commands",
+                    "layout": "row",
+                    "style": {
+                      "height": 49,
+                      "gap": 6,
+                      "paddingLeft": 12,
+                      "paddingRight": 10,
+                      "align": "center",
+                      "shrink": false,
+                      "background": "$panel",
+                      "foreground": "$text"
+                    },
+                    "children": [
+                      {"type":"use","name":"create"},
+                      {"type":"divider"},
+                      {"type":"use","name":"fileActions"},
+                      {"type":"divider"},
+                      {"type":"slot","name":"sort"},
+                      {"type":"divider"},
+                      {"type":"slot","name":"views"},
+                      {"type":"divider"},
+                      {"type":"slot","name":"more"},
+                      {"type":"spacer"},
+                      {"type":"button","action":"preview"}
+                    ]
+                  }
+                },
+                {"type":"switch","when":"files","yes":{"type":"use","name":"rule"}},
+                {"type":"element","id":"main","layout":"row","style":{"grow":1},"children":[{"type":"use","name":"content"}]},
+                {"type":"switch","when":"files","yes":{"type":"use","name":"rule"}},
+                {"type":"switch","when":"files","yes":{"type":"use","name":"foot"}}
+              ]
+            }
+          }
+        }
+      },
+      "templates": {
+        "tab": {
+          "type": "row",
+          "gap": 9,
+          "align": "center",
+          "grow": true,
+          "children": [{"type":"field","bind":"icon","size":17},{"type":"field","bind":"title","size":13},{"type":"field","bind":"close"}]
+        },
+        "listName": {
+          "type": "row",
+          "gap": 9,
+          "align": "center",
+          "grow": true,
+          "children": [{"type":"field","bind":"icon","size":24},{"type":"field","bind":"name","size":13},{"type":"field","bind":"tags"}]
+        }
+      },
+      "views": {"metrics":{"rowHeight":38,"headerHeight":35,"gridWidth":132,"gridHeight":122}}
+    }
+  }
+}

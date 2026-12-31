@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.first-window",
+  "name": "第一扇窗",
+  "version": "1.0.0",
+  "contributes": {
+    "skin": {
+      "layout": {"shell":"classic","navigation":["tabs","sidebar"],"stack":false},
+      "geometry": {
+        "panelRadius":0,"rowRadius":3,"toolbarRadius":5,"previewRadius":0,
+        "sidebarWidth":216,"gap":4,"selectionMark":0,"previewInset":0
+      },
+      "light": {"seed":"#E9F2FC","selected":"#CBE5FF","ink":"#142A40"},
+      "dark": {"seed":"#1D232A","selected":"#184869","ink":"#F0F8FF"},
+      "ui": {
+        "canvas": true,
+        "wide": {
+          "body": {
+            "type": "element", "layout": "column",
+            "style": {"width":"fill","height":"fill"},
+            "children": [
+              {
+                "type": "element", "id": "title", "layout": "row", "dragWindow": true,
+                "style": {"height":44,"paddingLeft":78,"align":"center","background":"$navigation","foreground":"$navigationText"},
+                "children": [
+                  {"type":"slot","name":"tabs"},
+                  {"type":"spacer"},
+                  {"type":"button","action":"settings"}
+                ]
+              },
+              {
+                "type": "switch", "when": "files",
+                "yes": {
+                  "type": "element", "id": "path", "layout": "row",
+                  "style": {"height":50,"align":"center","padding":6,"gap":6},
+                  "children": [
+                    {"type":"button","action":"back"},
+                    {"type":"slot","name":"address"},
+                    {"type":"slot","name":"search"}
+                  ]
+                }
+              },
+              {"type":"slot","name":"files"}
+            ]
+          }
+        }
+      }
+    }
+  }
+}

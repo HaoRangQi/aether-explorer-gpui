@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "studio.amber-folders",
+  "name": "琥珀 · 黄文件夹",
+  "version": "1.0.0",
+  "description": "暖黄色文件夹、折角白纸与彩色扩展名，适合搭配视窗。",
+  "contributes": {
+    "fileIcons": {
+      "icons": {
+        "folder": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path fill=\"#D38C0D\" d=\"M3 15Q3 10 8 10H24Q27 10 30 13L33 16H55Q61 16 61 22V49Q61 55 55 55H9Q3 55 3 49Z\"/><path fill=\"#F7AA20\" d=\"M3 15Q3 10 8 10H23Q26 10 29 13L32 16H55Q61 16 61 22H3Z\"/><rect x=\"7\" y=\"20\" width=\"50\" height=\"22\" rx=\"2\" fill=\"#FFF5D6\"/><path fill=\"#FFE08D\" d=\"M3 29Q3 25 8 25H31L36 21H56Q61 21 61 26V48Q61 54 55 54H9Q3 54 3 48Z\"/><path fill=\"#FFCE55\" d=\"M3 30Q3 27 8 27H31L36 23H56Q61 23 61 27V48Q61 54 55 54H9Q3 54 3 48Z\"/></svg>",
+          "extensionBadge": false
+        },
+        "document": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#2362B6\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#2362B6\"/></svg>",
+          "extensionBadge": true
+        },
+        "presentation": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#C04725\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#C04725\"/></svg>",
+          "extensionBadge": true
+        },
+        "spreadsheet": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#137B52\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#137B52\"/></svg>",
+          "extensionBadge": true
+        },
+        "apk": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#417832\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#417832\"/></svg>",
+          "extensionBadge": true
+        },
+        "installer": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#765328\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#765328\"/></svg>",
+          "extensionBadge": true
+        },
+        "disk-image": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#3C657D\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#3C657D\"/></svg>",
+          "extensionBadge": true
+        },
+        "ebook": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#9B5C15\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#9B5C15\"/></svg>",
+          "extensionBadge": true
+        },
+        "design": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#813CAF\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#813CAF\"/></svg>",
+          "extensionBadge": true
+        },
+        "pdf": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#C33237\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#C33237\"/></svg>",
+          "extensionBadge": true
+        },
+        "archive": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#9A620F\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#9A620F\"/></svg>",
+          "extensionBadge": true
+        },
+        "json": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#84520F\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#84520F\"/></svg>",
+          "extensionBadge": true
+        },
+        "image": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#007892\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#007892\"/></svg>",
+          "extensionBadge": true
+        },
+        "video": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#8035B6\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#8035B6\"/></svg>",
+          "extensionBadge": true
+        },
+        "audio": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#C23169\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#C23169\"/></svg>",
+          "extensionBadge": true
+        },
+        "application": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#205CBA\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#205CBA\"/></svg>",
+          "extensionBadge": true
+        },
+        "code": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#5147BC\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#5147BC\"/></svg>",
+          "extensionBadge": true
+        },
+        "text": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#3D6C90\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#3D6C90\"/></svg>",
+          "extensionBadge": true
+        },
+        "generic": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M12 8Q12 4 16 4H39L53 18V56Q53 60 49 60H16Q12 60 12 56Z\" fill=\"#FCFDFF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M39 4V15Q39 18 42 18H53\" fill=\"#CBDDEF\" stroke=\"#899CB1\" stroke-width=\"2\"/><path d=\"M20 17H32M20 24H44M20 31H38\" stroke=\"#526174\" stroke-width=\"3\"/><rect x=\"7\" y=\"36\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#526174\"/></svg>",
+          "extensionBadge": true
+        }
+      },
+      "folderTints": {"#D38C0D":0,"#F7AA20":0.12,"#FFE08D":0.65,"#FFCE55":0.32}
+    }
+  }
+}
