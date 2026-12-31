@@ -1,6 +1,9 @@
 use aether_core::{ObjectIdentity, OperationResult, RequestKey, platform::ClipboardSnapshot};
 use std::path::{Path, PathBuf};
 
+mod impact;
+pub(crate) use impact::TransferImpact;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum TargetOrigin {
     Pane(usize),
@@ -57,6 +60,12 @@ pub(crate) fn directory_names(source: &Path, target: &Path) -> (String, String) 
     (name(source), name(target))
 }
 
+pub(crate) struct TargetReview {
+    pub impact: TransferImpact,
+    // 切策略前核对同一批目标，不能把只读统计用的 Skip 计划保存为待执行操作。
+    pub destinations: Vec<Option<ObjectIdentity>>,
+}
+
 pub(crate) struct TransferDraft {
     pub tray_items: Vec<aether_core::file_trays::FileTrayItem>,
     pub source_directory: Option<PathBuf>,
@@ -71,6 +80,7 @@ pub(crate) struct TransferDraft {
     pub creating: bool,
     pub expanded: bool,
     pub conflicts_seen: bool,
+    pub review: Option<TargetReview>,
 }
 
 #[derive(Default)]
@@ -98,6 +108,7 @@ impl TransferTargetState {
             creating: false,
             expanded: false,
             conflicts_seen: false,
+            review: None,
         });
     }
 

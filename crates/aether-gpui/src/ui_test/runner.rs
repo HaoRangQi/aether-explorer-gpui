@@ -107,6 +107,7 @@ mod theme_menus;
 mod theme_sidebar;
 mod toolbar_layout;
 mod tooltips;
+mod transfer_impact;
 mod transfer_tracking;
 mod ui_followups;
 mod vertical_tabs;
@@ -330,6 +331,7 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("zoom") => zoom::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("zoom-reload") => zoom::reload(handle, &entity, &mut completed, cx).await,
             Ok("operation-review") => operation_review::run(handle, &entity, &root, &mut completed, cx).await,
+            Ok("transfer-impact") => transfer_impact::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("quick-transfer") => quick_transfer::run(handle, &entity, &root, &mut completed, cx).await,
             Ok("quick-transfer-results") => quick_transfer::results(handle, &entity, &root, &mut completed, cx).await,
             Ok("quick-transfer-ownership") => quick_transfer::ownership(handle, &entity, &root, &mut completed, cx).await,
@@ -341,7 +343,8 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         };
         let error = result.err().map(|error| format!("{error:#}"));
         // 仅对已核对使用窗口内派发的场景报告未激活；不替原生窗口场景推断结果。
-        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "storage" | "storage-image" | "preview-selection" | "remote-history" | "remote-smb" | "permission-panes" | "permission-onboarding" | "permission-onboarding-reload" | "directory-reconnect" | "file-trays" | "file-trays-reload" | "list-tree" | "dual-pane" | "multi-pane" | "workspace-soak" | "skin-chrome" | "skin-studio" | "settings-search" | "local-recipes" | "local-recipes-reload" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload" | "terminal-switcher" | "terminal-switcher-reload"))
+        let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "storage" | "storage-image" | "preview-selection" | "remote-history" | "remote-smb" | "permission-panes" | "permission-onboarding" | "permission-onboarding-reload" | "directory-reconnect" | "file-trays" | "file-trays-reload" | "list-tree" | "dual-pane" | "multi-pane" | "workspace-soak" | "skin-chrome" | "skin-studio" | "settings-search" | "local-recipes" | "local-recipes-reload" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload" | "terminal-switcher" | "terminal-switcher-reload"
+            | "transfer-impact" | "operation-review" | "quick-transfer" | "quick-transfer-results" | "quick-transfer-ownership" | "paste-undo" | "permanent-delete" | "list-columns" | "list-columns-reload"))
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && crate::ui_test::pinned_display() && crate::ui_test::is_running_smoke();
         let input = match scenario.as_deref() {

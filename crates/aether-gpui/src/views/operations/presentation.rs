@@ -276,6 +276,41 @@ mod tests {
     }
 
     #[test]
+    fn receipts_show_only_committed_replacements_and_actual_delete_kind() {
+        use crate::{
+            state::transfer_target::FileTaskKind::Apply, views::file_tasks::summary::ResultSummary,
+        };
+        let mut ok = effect(ActionKind::Copy, "/a/c", "/b/c");
+        ok.outcome = ItemOutcome::Copied;
+        ok.overwritten = true;
+        let mut failed = ok.clone();
+        failed.outcome = ItemOutcome::Failed;
+        let mut skipped = ok.clone();
+        skipped.outcome = ItemOutcome::SkippedConflict;
+        let counts = ResultSummary::new(&[ok.clone(), failed, skipped], Apply);
+        assert_eq!(
+            counts.message(Language::Chinese, Apply, true),
+            "已复制 1 · 其中替换 1 · 跳过 1 · 失败 1"
+        );
+        ok.overwritten = false;
+        ok.outcome = ItemOutcome::Trashed;
+        ok.action = ActionKind::Trash;
+        ok.undo = UndoEligibility::Unavailable("No receipt".into());
+        let counts = ResultSummary::new(std::slice::from_ref(&ok), Apply);
+        assert_eq!(
+            counts.message(Language::Chinese, Apply, false),
+            "已移到废纸篓 1"
+        );
+        ok.outcome = ItemOutcome::Deleted;
+        ok.action = ActionKind::Delete;
+        let counts = ResultSummary::new(&[ok], Apply);
+        assert_eq!(
+            counts.message(Language::English, Apply, false),
+            "Permanently deleted 1"
+        );
+    }
+
+    #[test]
     fn undo_summary_uses_restore_results_instead_of_the_original_success() {
         let mut restored = effect(ActionKind::Trash, "/a/one.txt", "/trash/one.txt");
         restored.outcome = ItemOutcome::Trashed;

@@ -1,10 +1,12 @@
 use crate::{
     app::{Dialog, Explorer},
-    state::transfer_target::{TargetCandidate, TargetOrigin, resolve_path},
+    state::transfer_target::{
+        TargetCandidate, TargetOrigin, TargetReview, TransferImpact, resolve_path,
+    },
 };
 use aether_core::{
     AppError, AppErrorKind, ConflictStrategy, FileKind, Location, ObjectIdentity,
-    operations::{FileOperation, prepare_operation, prepare_transfer},
+    operations::{FileOperation, OperationPlan, prepare_operation, prepare_transfer},
 };
 use gpui_kit::{prelude::*, *};
 use std::{collections::HashSet, path::Path};
@@ -15,6 +17,50 @@ fn directory_identity(path: &Path) -> aether_core::Result<ObjectIdentity> {
         return Err(AppError::new(AppErrorKind::InvalidPath, "目标位置不是文件夹").at(path));
     }
     ObjectIdentity::read_follow(path)
+}
+
+fn review_transfer(
+    sources: &[(std::path::PathBuf, ObjectIdentity)],
+    target: &Path,
+    identity: &ObjectIdentity,
+    moving: bool,
+    strategy: ConflictStrategy,
+    previous: Option<TargetReview>,
+) -> aether_core::Result<(TargetReview, Option<OperationPlan>)> {
+    let prepare = |choice| prepare_transfer(sources, target.to_owned(), moving, choice);
+    let (plan, read_only) = match prepare(strategy) {
+        Err(error)
+            if strategy == ConflictStrategy::Abort && error.kind == AppErrorKind::Conflict =>
+        {
+            (prepare(ConflictStrategy::Skip)?, true)
+        }
+        result => (result?, false),
+    };
+    plan.verify_target_directory(target, identity)?;
+    let impact = TransferImpact::from_plan(&plan);
+    let destinations = plan
+        .items()
+        .iter()
+        .map(|item| item.destination_identity.clone())
+        .collect();
+    if previous
+        .as_ref()
+        .is_some_and(|old| old.destinations != destinations)
+        || (read_only && !impact.has_conflicts())
+        || (strategy == ConflictStrategy::Replace && (!impact.can_replace() || previous.is_none()))
+    {
+        return Err(AppError::new(
+            AppErrorKind::SourceChanged,
+            "Transfer targets changed during review",
+        ));
+    }
+    Ok((
+        TargetReview {
+            impact,
+            destinations,
+        },
+        (!read_only).then_some(plan),
+    ))
 }
 
 impl Explorer {
@@ -138,6 +184,10 @@ impl Explorer {
             draft.highlighted = 0;
             draft.target = None;
             draft.conflicts_seen = false;
+            draft.review = None;
+            if self.conflict == ConflictStrategy::Replace {
+                self.conflict = ConflictStrategy::Abort;
+            }
             self.transfer_target.invalidate();
             self.operation_plan = None;
             self.pending_operation = None;
@@ -180,7 +230,7 @@ impl Explorer {
 
     pub(crate) fn choose_transfer_target(
         &mut self,
-        candidate: TargetCandidate,
+        mut candidate: TargetCandidate,
         cx: &mut Context<Self>,
     ) {
         let Some(draft) = self.transfer_target.draft.as_mut() else {
@@ -189,13 +239,18 @@ impl Explorer {
         if draft.creating {
             return;
         }
-        if draft
-            .target
-            .as_ref()
-            .is_none_or(|previous| previous.path != candidate.path)
-        {
+        if let Some(previous) = draft.target.as_ref().filter(|p| p.path == candidate.path) {
+            if candidate.identity.is_none() {
+                candidate.identity = previous.identity.clone();
+            }
+        } else {
             draft.conflicts_seen = false;
+            draft.review = None;
+            if self.conflict == ConflictStrategy::Replace {
+                self.conflict = ConflictStrategy::Abort;
+            }
         }
+        let previous = draft.review.take();
         draft.target = Some(candidate.clone());
         let sources = draft.sources.clone();
         let tray_items = draft.tray_items.clone();
@@ -224,11 +279,14 @@ impl Explorer {
                 {
                     return Err("此历史位置已被其他目录替换，请通过“其他位置”重新选择。".into());
                 }
-                let result = prepare_transfer(&sources, candidate.path.clone(), moving, conflict)
-                    .and_then(|plan| {
-                        plan.verify_target_directory(&candidate.path, &identity)?;
-                        Ok(plan)
-                    });
+                let result = review_transfer(
+                    &sources,
+                    &candidate.path,
+                    &identity,
+                    moving,
+                    conflict,
+                    previous,
+                );
                 Ok((identity, result))
             },
             move |this, result, _| {
@@ -247,21 +305,18 @@ impl Explorer {
                             target.identity = Some(identity);
                         }
                         match result {
-                            Ok(plan) => {
+                            Ok((review, plan)) => {
                                 if let Some(draft) = this.transfer_target.draft.as_mut() {
-                                    draft.conflicts_seen |= plan.items().iter().any(|item| {
-                                        item.destination_identity.is_some()
-                                            && item.source != item.destination
-                                    });
+                                    draft.conflicts_seen |= review.impact.has_conflicts();
+                                    draft.review = Some(review);
                                 }
-                                this.pending_operation = Some(plan.operation().clone());
-                                this.operation_plan = Some(plan);
+                                this.operation_conflict = plan.is_none();
+                                this.pending_operation =
+                                    plan.as_ref().map(|p| p.operation().clone());
+                                this.operation_plan = plan;
                             }
                             Err(error) => {
-                                this.operation_conflict = error.kind == AppErrorKind::Conflict;
-                                if let Some(draft) = this.transfer_target.draft.as_mut() {
-                                    draft.conflicts_seen |= this.operation_conflict;
-                                }
+                                this.conflict = ConflictStrategy::Abort;
                                 this.dialog_error = Some(crate::i18n::display_error(error));
                             }
                         }
@@ -326,6 +381,7 @@ impl Explorer {
             return;
         };
         draft.creating = true;
+        draft.review = None;
         let session = self.transfer_target.session;
         let ticket = self.transfer_target.invalidate();
         self.operation_plan = None;

@@ -38,6 +38,15 @@ fn path_label(path: &std::path::Path) -> String {
     };
     format!("{name}   ·   {}", parent.display())
 }
+fn root_label(roots: &[PathBuf], i: usize) -> String {
+    if let [a, b] = roots
+        && a.file_name() == b.file_name()
+    {
+        let (first, second) = crate::state::transfer_target::directory_names(a, b);
+        return if i == 0 { first } else { second };
+    }
+    leaf(&roots[i])
+}
 fn relative_label(path: &std::path::Path, roots: &[PathBuf]) -> String {
     let Some((i, root)) = roots
         .iter()
@@ -47,7 +56,7 @@ fn relative_label(path: &std::path::Path, roots: &[PathBuf]) -> String {
     else {
         return path_label(path);
     };
-    let name = leaf(root);
+    let name = root_label(roots, i);
     let prefix = if roots
         .iter()
         .enumerate()
@@ -187,14 +196,22 @@ impl Explorer {
                     (i + 1).to_string()
                 };
                 let full = path.display().to_string();
+                let name = root_label(&scope.roots, i);
+                let display = if name == leaf(path) {
+                    path_label(path)
+                } else {
+                    name.clone()
+                };
                 let mut line = row().child(muted().child(label)).child(
                     div()
                         .id(("scan-root", i))
+                        .role(accesskit::Role::Group)
+                        .aria_label(name)
                         .flex_1()
                         .min_w_0()
                         .truncate()
                         .text_size(px(13.))
-                        .child(path_label(path))
+                        .child(display)
                         .tooltip(move |w, cx| {
                             gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(w, cx)
                         }),

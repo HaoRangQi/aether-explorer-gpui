@@ -69,7 +69,13 @@ impl Explorer {
             self.t("复制", "Copy")
         };
         if action {
-            format!("{verb} {} {}", draft.sources.len(), self.t("项", "items"))
+            let count = draft.review.as_ref().map_or(draft.sources.len(), |review| {
+                review.impact.transferred(self.conflict)
+            });
+            if count == 0 {
+                return self.t("全部跳过", "Skip all");
+            }
+            format!("{verb} {count} {}", self.t("项", "items"))
         } else {
             format!("{verb}{}", self.t("到…", " to…"))
         }
@@ -118,7 +124,9 @@ impl Explorer {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(
+                    .child(if let Some(review) = &draft.review {
+                        self.transfer_summary(review.impact)
+                    } else {
                         div()
                             .text_size(px(14.))
                             .font_weight(FontWeight::MEDIUM)
@@ -126,8 +134,8 @@ impl Explorer {
                                 "{} {}",
                                 draft.sources.len(),
                                 self.t("个已选项目", "selected items")
-                            )),
-                    )
+                            ))
+                    })
                     .child(
                         MaterialButton::new("transfer-sources-toggle")
                             .variant(ButtonVariant::Text)
@@ -146,6 +154,55 @@ impl Explorer {
                             .map(|button| crate::ui_test::probe("transfer-sources-toggle", button)),
                     ),
             )
+            // 摘要和选择放在目录列表之前，窄窗不必滚到最底部才能确认后果。
+            .when(draft.conflicts_seen, |body| {
+                body.child(
+                    div().flex().flex_wrap().gap_2().children(
+                        [
+                            (ConflictStrategy::Abort, "停止并提示", "Stop"),
+                            (ConflictStrategy::KeepBoth, "保留两者", "Keep both"),
+                            (ConflictStrategy::Skip, "跳过", "Skip"),
+                            (ConflictStrategy::Replace, "替换", "Replace"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(index, (strategy, zh, en))| {
+                            let selected = self.conflict == strategy;
+                            MaterialButton::new(("target-conflict", index))
+                                .variant(if selected {
+                                    ButtonVariant::Tonal
+                                } else {
+                                    ButtonVariant::Outlined
+                                })
+                                .button_size(ButtonSize::Small)
+                                .aria_selected(selected)
+                                .disabled(
+                                    self.dialog_busy
+                                        || draft.review.as_ref().is_none_or(|r| {
+                                            strategy == ConflictStrategy::Replace
+                                                && !r.impact.can_replace()
+                                        }),
+                                )
+                                .accessibility_label(self.t(zh, en))
+                                .child(self.t(zh, en))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    if let Some(target) = this
+                                        .transfer_target
+                                        .draft
+                                        .as_ref()
+                                        .and_then(|draft| draft.target.clone())
+                                    {
+                                        this.conflict = strategy;
+                                        this.choose_transfer_target(target, cx);
+                                    }
+                                }))
+                                .map(|button| {
+                                    crate::ui_test::probe(("target-conflict", index), button)
+                                })
+                        }),
+                    ),
+                )
+            })
             .when(draft.expanded, |body| {
                 body.child(
                     div()
@@ -396,70 +453,6 @@ impl Explorer {
                                 "创建后取消传送，也会保留新文件夹。",
                                 "A created folder is kept if you cancel the transfer.",
                             )),
-                    ),
-            );
-        }
-        // 保留已出现的策略选择，重预检时不能移除当前键盘焦点所在的按钮。
-        if draft.conflicts_seen
-            || self.operation_conflict
-            || self.operation_plan.as_ref().is_some_and(|plan| {
-                plan.items().iter().any(|item| {
-                    item.destination_identity.is_some() && item.source != item.destination
-                })
-            })
-        {
-            body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .child(self.t("本批同名项目的处理", "Name conflicts in this batch"))
-                    .child(
-                        div().flex().flex_wrap().gap_2().children(
-                            [
-                                (ConflictStrategy::Abort, "停止并提示", "Stop"),
-                                (ConflictStrategy::KeepBoth, "保留两者", "Keep both"),
-                                (ConflictStrategy::Skip, "跳过", "Skip"),
-                                (ConflictStrategy::Replace, "替换", "Replace"),
-                            ]
-                            .into_iter()
-                            .enumerate()
-                            .map(|(index, (strategy, zh, en))| {
-                                MaterialButton::new(("target-conflict", index))
-                                    .variant(if self.conflict == strategy {
-                                        ButtonVariant::Tonal
-                                    } else {
-                                        ButtonVariant::Outlined
-                                    })
-                                    .button_size(ButtonSize::Small)
-                                    .aria_selected(self.conflict == strategy)
-                                    .accessibility_label(self.t(zh, en))
-                                    .child(self.t(zh, en))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.conflict = strategy;
-                                        if let Some(target) = this
-                                            .transfer_target
-                                            .draft
-                                            .as_ref()
-                                            .and_then(|draft| draft.target.clone())
-                                        {
-                                            this.choose_transfer_target(target, cx);
-                                        }
-                                    }))
-                                    .map(|button| {
-                                        crate::ui_test::probe(("target-conflict", index), button)
-                                    })
-                            }),
-                        ),
-                    )
-                    .child(div().text_size(px(12.)).text_color(color(if self.conflict == ConflictStrategy::Replace {ColorRole::ERROR} else {ColorRole::ON_SURFACE_VARIANT}))
-                        .child(match self.conflict {
-                            ConflictStrategy::Abort => self.t("还没有写入。选“保留两者”可为传入的同名项目自动改名。", "Nothing has been written. Keep both renames incoming items that share a name."),
-                            ConflictStrategy::Skip => self.t("同名项目不处理，继续传送其他项目。", "Leave conflicting items untouched and transfer the rest."),
-                            ConflictStrategy::KeepBoth => self.t("目标里的原件保留，传入的同名项目自动改名。", "Keep existing items and rename incoming items that share a name."),
-                            ConflictStrategy::Replace => self.t("将覆盖目标里的同名项目，无法撤销。", "This overwrites matching items at the destination and cannot be undone."),
-                        }
-                        ),
                     ),
             );
         }

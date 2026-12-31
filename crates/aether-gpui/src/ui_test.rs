@@ -30,6 +30,9 @@ pub fn is_running_smoke() -> bool {
                     || matches!(
                         name.as_str(),
                         "settings-search"
+                            | "permanent-delete"
+                            | "list-columns"
+                            | "list-columns-reload"
                             | "workspace-soak"
                             | "pinyin-typeahead"
                             | "permission-onboarding"

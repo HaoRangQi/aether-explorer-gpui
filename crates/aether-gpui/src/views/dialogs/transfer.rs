@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::transfer_target::TransferImpact;
 use aether_core::ConflictStrategy;
 use std::path::Path;
 
@@ -39,6 +40,7 @@ fn path_summary(label: String, path: &Path, symbol: &str) -> Div {
                         .text_size(px(12.))
                         .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                         .truncate()
+                        .text_ellipsis_middle()
                         .child(
                             path.parent()
                                 .map(|parent| parent.display().to_string())
@@ -49,10 +51,52 @@ fn path_summary(label: String, path: &Path, symbol: &str) -> Div {
 }
 
 impl Explorer {
+    pub(super) fn transfer_summary(&self, impact: TransferImpact) -> Div {
+        let counts = impact.counts(self.language);
+        let effect = impact.consequence(self.conflict, self.language);
+        let warning = self.conflict == ConflictStrategy::Replace && impact.has_conflicts();
+        div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(
+                div()
+                    .id("transfer-counts")
+                    .role(accesskit::Role::Group)
+                    .aria_label(counts.clone())
+                    .text_size(px(14.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(counts),
+            )
+            .child(
+                div()
+                    .id("transfer-effect")
+                    .role(accesskit::Role::Group)
+                    .aria_label(effect.clone())
+                    .text_size(px(13.))
+                    .text_color(color(if warning {
+                        ColorRole::ERROR
+                    } else {
+                        ColorRole::ON_SURFACE_VARIANT
+                    }))
+                    .child(effect),
+            )
+    }
+
     pub(super) fn transfer_labels(&self) -> (String, String) {
         if self.operation_conflict {
             return (
-                self.t("文件名已存在", "File name already exists"),
+                match self.pending_operation {
+                    Some(FileOperation::Move { .. }) => {
+                        self.t("移动时遇到同名项目", "Name conflicts while moving")
+                    }
+                    Some(FileOperation::Copy { .. }) => {
+                        self.t("复制时遇到同名项目", "Name conflicts while copying")
+                    }
+                    _ => self.t("文件名已存在", "File name already exists"),
+                },
                 self.t("继续", "Continue"),
             );
         }
@@ -103,6 +147,7 @@ impl Explorer {
             self.pending_operation,
             Some(FileOperation::Copy { .. } | FileOperation::Move { .. })
         );
+        let impact = plan.filter(|_| direct).map(TransferImpact::from_plan);
         let has_conflict = self.operation_conflict
             || plan.is_some_and(|plan| {
                 !extracting
@@ -121,7 +166,7 @@ impl Explorer {
         };
         let mut items = div()
             .id("plan-items")
-            .max_h(px(280.))
+            .max_h(px(if direct { 196. } else { 280. }))
             .overflow_y_scroll()
             .flex()
             .flex_col()
@@ -160,6 +205,7 @@ impl Explorer {
             }));
         }
         div().flex().flex_col().gap_4()
+            .when_some(impact, |body, impact| body.child(self.transfer_summary(impact)))
             .child(items)
             .when(self.dialog_busy, |body| body.child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
                 .child(self.t("正在检查目标位置…", "Checking destination…"))))
@@ -170,7 +216,9 @@ impl Explorer {
             // Extraction plans contain the output directory rather than archive members.
             .when(has_conflict || extracting, |body| {
                 body.child(div().flex().flex_col().gap_3()
-                    .child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(if has_conflict {
+                    .child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(if direct {
+                        self.t("选择后立即应用到本批同名项目", "Choose to apply immediately to all conflicts")
+                    } else if has_conflict {
                         self.t("目标位置已有同名项目", "The destination contains an item with the same name")
                     } else {
                         self.t("解压时的同名文件处理", "Name conflicts during extraction")
@@ -179,23 +227,19 @@ impl Explorer {
                         .aria_label(self.t("同名项目处理", "Name conflict handling")).flex().flex_wrap().gap_2()
                         .children([
                             (ConflictStrategy::Abort, "停止并提示", "Stop and notify"),
-                            (ConflictStrategy::KeepBoth, "同时保留", "Keep both"),
+                            (ConflictStrategy::KeepBoth, "保留两者", "Keep both"),
                             (ConflictStrategy::Skip, "跳过", "Skip"),
                             (ConflictStrategy::Replace, "替换", "Replace"),
                         ].into_iter().enumerate().filter(|(_, (strategy, _, _))| !direct || *strategy != ConflictStrategy::Abort).map(|(index, (strategy, label, english))| {
                             MaterialButton::new(("conflict", index))
                                 .variant(if self.conflict == strategy { ButtonVariant::Tonal } else { ButtonVariant::Outlined })
                                 .button_size(ButtonSize::Small)
-                                .disabled(self.dialog_busy || (strategy == ConflictStrategy::Replace && self.transfer_replaces_source()))
+                                .disabled(self.dialog_busy || (strategy == ConflictStrategy::Replace && impact.is_some_and(|i| !i.can_replace())))
                                 .child(self.t(label, english))
                                 .on_click(cx.listener(move |this, _, window, cx| this.resolve_transfer_conflict(strategy, window, cx)))
                                 .map(|button| crate::ui_test::probe(("conflict", index), button))
                         })))
-                    .when(direct, |d| d.child(div().text_size(px(13.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(if self.transfer_replaces_source() {
-                        self.t("不能用文件替换自身，请选择同时保留或跳过。", "A file cannot replace itself. Choose Keep both or Skip.")
-                    } else {
-                        self.t("选择将应用于本次所有同名项目。替换会覆盖已有内容，无法撤销。", "Your choice applies to all name conflicts in this operation. Replacing overwrites existing contents and cannot be undone.")
-                    }))))
+                )
             })
             .into_any_element()
     }

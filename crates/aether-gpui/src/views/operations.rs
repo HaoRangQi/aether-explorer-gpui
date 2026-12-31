@@ -1,6 +1,6 @@
 use crate::{
     app::{Dialog, Explorer},
-    state::projection::format_size,
+    state::{projection::format_size, transfer_target::TransferImpact},
     views::icon,
 };
 use aether_core::{
@@ -312,6 +312,13 @@ impl Explorer {
             move || {
                 let prepared = prepare_operation(operation, preflight).and_then(|plan| {
                     if let Some(frozen) = frozen {
+                        if let FileOperation::Copy { target_dir, .. }
+                        | FileOperation::Move { target_dir, .. } = plan.operation()
+                        {
+                            let target = aether_core::ObjectIdentity::read_follow(target_dir)?;
+                            frozen.verify_target_directory(target_dir, &target)?;
+                            plan.verify_target_directory(target_dir, &target)?;
+                        }
                         for (before, after) in frozen.items().iter().zip(plan.items()) {
                             if before.source_identity != after.source_identity
                                 || before.destination_identity != after.destination_identity
@@ -334,20 +341,9 @@ impl Explorer {
                 this.dialog_busy = false;
                 match result {
                     Ok(Ok(plan)) => {
-                        let mut destinations = std::collections::HashSet::new();
                         let conflicts = direct
                             && strategy == aether_core::ConflictStrategy::Abort
-                            && plan.items().iter().any(|item| {
-                                if matches!(plan.operation(), FileOperation::Move { .. })
-                                    && item.source == item.destination
-                                {
-                                    return false;
-                                }
-                                item.destination
-                                    .as_ref()
-                                    .is_some_and(|path| !destinations.insert(path))
-                                    || item.destination_identity.is_some()
-                            });
+                            && TransferImpact::from_plan(&plan).has_conflicts();
                         this.operation_plan = Some(plan);
                         if conflicts {
                             this.operation_conflict = true;
@@ -394,7 +390,10 @@ impl Explorer {
     ) {
         if self.dialog_busy
             || (strategy == aether_core::ConflictStrategy::Replace
-                && self.transfer_replaces_source())
+                && self
+                    .operation_plan
+                    .as_ref()
+                    .is_some_and(|plan| !TransferImpact::from_plan(plan).can_replace()))
         {
             return;
         }
@@ -409,14 +408,10 @@ impl Explorer {
         }
     }
 
-    pub(crate) fn transfer_replaces_source(&self) -> bool {
-        self.operation_plan.as_ref().is_some_and(|plan| {
-            plan.items()
-                .iter()
-                .any(|item| item.source.is_some() && item.source == item.destination)
-        })
-    }
     pub fn execute_plan(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.operation_conflict && self.dialog == Some(Dialog::Transfer) {
+            return false;
+        }
         if let Some(snapshot) = &self.clipboard_snapshot
             && let Err(error) = self.native_clipboard.borrow().validate_snapshot(snapshot)
         {

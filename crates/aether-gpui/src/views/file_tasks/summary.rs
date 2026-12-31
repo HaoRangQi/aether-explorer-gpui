@@ -8,6 +8,8 @@ pub(crate) struct ResultSummary {
     pub skipped: usize,
     pub cancelled: usize,
     pub failed: usize,
+    common_outcome: Option<ItemOutcome>,
+    replaced: usize,
 }
 
 impl ResultSummary {
@@ -24,7 +26,15 @@ impl ResultSummary {
                 }
             } else {
                 match effect.outcome {
-                    outcome if outcome.succeeded() => summary.succeeded += 1,
+                    outcome if outcome.succeeded() => {
+                        if summary.succeeded == 0 {
+                            summary.common_outcome = Some(outcome);
+                        } else if summary.common_outcome != Some(outcome) {
+                            summary.common_outcome = None;
+                        }
+                        summary.succeeded += 1;
+                        summary.replaced += usize::from(effect.overwritten);
+                    }
                     outcome if outcome.skipped() => summary.skipped += 1,
                     ItemOutcome::Failed => summary.failed += 1,
                     ItemOutcome::Cancelled => summary.cancelled += 1,
@@ -39,10 +49,19 @@ impl ResultSummary {
         let done = if kind == FileTaskKind::Undo {
             language.text("已撤销", "Undone")
         } else {
-            language.text("完成", "Done")
+            match self.common_outcome {
+                Some(ItemOutcome::Trashed) => language.text("已移到废纸篓", "Moved to Trash"),
+                Some(ItemOutcome::Deleted) => language.text("已永久删除", "Permanently deleted"),
+                Some(ItemOutcome::Copied | ItemOutcome::CopiedCrossDevice) => {
+                    language.text("已复制", "Copied")
+                }
+                Some(ItemOutcome::Moved) => language.text("已移动", "Moved"),
+                _ => language.text("完成", "Done"),
+            }
         };
         let mut parts = vec![format!("{done} {}", self.succeeded)];
         for (count, zh, en) in [
+            (self.replaced, "其中替换", "including replacements:"),
             (self.skipped, "跳过", "skipped"),
             (self.cancelled, "取消", "cancelled"),
         ] {

@@ -97,6 +97,13 @@ pub(super) async fn run(
         "missing collision choice"
     );
     polish::capture(handle, "paste-name-conflict", cx)?;
+    let labels = operation_guide::labels(handle, cx)?;
+    ensure!(labels.iter().any(|s| s == "已选 1 项 · 新增 0 · 同名 1"));
+    ensure!(
+        labels
+            .iter()
+            .any(|s| s.contains("替换") && s.contains("无法撤销"))
+    );
     key(handle, "enter", cx)?;
     ensure!(
         std::fs::read_to_string(&output)? == "alpha fixture\n",

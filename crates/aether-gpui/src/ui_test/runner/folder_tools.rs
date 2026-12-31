@@ -30,8 +30,9 @@ pub(super) async fn run(
     completed: &mut Vec<&'static str>,
     cx: &mut AsyncApp,
 ) -> Result<()> {
-    let a = root.join("原片");
-    let b = root.join("交付");
+    let parent = root.join("摄影作品整理与交付归档/2026/十二月/复核清单");
+    let a = parent.join("原片/照片");
+    let b = parent.join("交付/照片");
     for path in [&a, &b] {
         fs::create_dir_all(path.join("风景"))?;
         fs::write(path.join("说明.txt"), "same")?;
@@ -56,7 +57,16 @@ pub(super) async fn run(
     click(handle, "folders-all-new", cx)?;
     submit(handle, entity, cx).await?;
     ensure!(!b.join("风景/湖畔.jpg").exists());
+    toolbar_layout::resize_to(handle, 900., 600., cx).await?;
     capture(handle, "sync-review", cx)?;
+    let labels = operation_guide::labels(handle, cx)?;
+    for path in ["原片/照片", "交付/照片"] {
+        ensure!(
+            labels.iter().any(|s| s == path),
+            "ambiguous sync endpoint {path}"
+        );
+    }
+    toolbar_layout::resize_to(handle, 1200., 800., cx).await?;
     click(handle, "folders-back", cx)?;
     click(handle, ("folders-check", 0usize), cx)?;
     submit(handle, entity, cx).await?;

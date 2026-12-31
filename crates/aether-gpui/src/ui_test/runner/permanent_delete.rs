@@ -71,6 +71,11 @@ pub(super) async fn run(
 
     review(handle, entity, cx).await?;
     polish::capture(handle, "permanent-delete-confirmation", cx)?;
+    ensure!(
+        operation_guide::labels(handle, cx)?
+            .iter()
+            .any(|s| s.contains("已选 1 项") && s.contains("含子项共 1 项") && s.contains("14 B"))
+    );
     key(handle, "enter", cx)?;
     polish::frames(handle, cx, 8).await?;
     ensure!(
@@ -89,6 +94,15 @@ pub(super) async fn run(
     );
     completed
         .push("dedicated-confirmation-requires-deliberate-action-cancel-and-enter-preserve-file");
+
+    review(handle, entity, cx).await?;
+    key(handle, "escape", cx)?;
+    ensure!(
+        root.join("alpha.txt").exists()
+            && entity.read_with(cx, |this, _| this.dialog.is_none()
+                && this.operation_plan.is_none())
+    );
+    completed.push("escape-discards-inventory-without-deleting");
 
     let store = inspect(handle, entity, cx, |this, _, _| this.services.store.clone())?;
     let before = store.history_page(&HistoryQuery::default())?.total;

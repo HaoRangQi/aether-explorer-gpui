@@ -339,7 +339,15 @@ impl Explorer {
             shortcuts.refresh,
             (
                 Trash,
-                self.t("移到废纸篓", "Move to Trash"),
+                if selected.indices.len() > 1 {
+                    let n = selected.indices.len();
+                    self.language.text(
+                        &format!("将 {n} 项移到废纸篓"),
+                        &format!("Move {n} items to Trash"),
+                    )
+                } else {
+                    self.t("移到废纸篓", "Move to Trash")
+                },
                 "delete",
                 trashable,
             ),

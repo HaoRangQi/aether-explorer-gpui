@@ -130,7 +130,9 @@ async fn preflight(
     wait(handle, entity, cx, "tray transfer preflight", |this| {
         this.dialog == Some(Dialog::TransferTarget)
             && !this.dialog_busy
-            && (this.operation_plan.is_some() || this.dialog_error.is_some())
+            && (this.operation_plan.is_some()
+                || this.operation_conflict
+                || this.dialog_error.is_some())
     })
     .await
 }
@@ -355,6 +357,14 @@ pub(super) async fn run(
                 .is_some_and(|draft| draft.sources.len() == 5))?,
         "same-name sources did not require a conflict strategy"
     );
+    draw(handle, cx)?;
+    ensure!(
+        operation_guide::labels(handle, cx)?
+            .iter()
+            .any(|s| s == "已选 5 项 · 新增 4 · 来源重名 1"),
+        "tray references were counted as incoming files or overwrites"
+    );
+    polish::capture(handle, "tray-source-conflicts", cx)?;
     click(handle, ("target-conflict", 1usize), cx)?;
     preflight(handle, entity, cx).await?;
     ensure!(

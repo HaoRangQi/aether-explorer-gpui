@@ -211,24 +211,26 @@ async fn checkboxes(
     let folder = check_id(handle, entity, 0, Some("destination"), cx)?;
     click(handle, folder, cx)?;
     ensure!(
-        inspect(handle, entity, cx, |this, _, _| this.tab().panes.len())? == 1,
+        inspect(handle, entity, cx, |this, _, _| this.tab().pane_indices(0))? == [0],
         "Miller checkbox expanded the folder"
     );
     row(handle, entity, "destination", Modifiers::default(), 1, cx)?;
     wait(handle, entity, cx, "Miller checkbox child", |this| {
-        this.tab().panes.len() == 2 && this.tab().pane().loading == LoadState::Ready
+        this.tab().pane_indices(0).len() == 2 && this.tab().pane().loading == LoadState::Ready
     })
     .await?;
-    let child = check_id(handle, entity, 1, Some("child.txt"), cx)?;
+    // 收起的第二个浏览器仍保留自己的窗格，不能按全局下标推断子列。
+    let child_index = entity.read_with(cx, |this, _| this.tab().pane_indices(0)[1]);
+    let child = check_id(handle, entity, child_index, Some("child.txt"), cx)?;
     click(handle, child, cx)?;
     ensure!(
-        selected(handle, entity, 0, cx)? == 1 && selected(handle, entity, 1, cx)? == 1,
+        selected(handle, entity, 0, cx)? == 1 && selected(handle, entity, child_index, cx)? == 1,
         "child checkbox discarded the parent Miller selection"
     );
-    let child_all = check_id(handle, entity, 1, None, cx)?;
+    let child_all = check_id(handle, entity, child_index, None, cx)?;
     click(handle, child_all, cx)?;
     ensure!(
-        selected(handle, entity, 0, cx)? == 1 && selected(handle, entity, 1, cx)? == 0,
+        selected(handle, entity, 0, cx)? == 1 && selected(handle, entity, child_index, cx)? == 0,
         "Miller select-all changed the parent column"
     );
     polish::capture(handle, "list-columns-miller-checkboxes", cx)?;
@@ -279,10 +281,16 @@ async fn wheel_axes(
     go(handle, entity, &directory, cx).await?;
     polish::frames(handle, cx, 6).await?;
     let (horizontal, vertical, viewport) = inspect(handle, entity, cx, |this, _, _| {
+        let right = this.tab().pane_for_browser(1);
         (
             this.tab().browsers[1].table_scroll.clone(),
-            this.tab().panes[1].scroll.0.borrow().base_handle.clone(),
-            this.pointer.panes.borrow().get(&1).copied(),
+            this.tab().panes[right]
+                .scroll
+                .0
+                .borrow()
+                .base_handle
+                .clone(),
+            this.pointer.panes.borrow().get(&right).copied(),
         )
     })?;
     let viewport = viewport.context("right wheel fixture viewport missing")?;
@@ -296,7 +304,7 @@ async fn wheel_axes(
     let left_before = inspect(handle, entity, cx, |this, _, _| {
         (
             this.tab().browsers[0].table_scroll.offset(),
-            this.tab().panes[0].scroll_offset(),
+            this.tab().panes[this.tab().pane_for_browser(0)].scroll_offset(),
         )
     })?;
     for delta in [
@@ -388,7 +396,7 @@ async fn wheel_axes(
         inspect(handle, entity, cx, |this, _, _| {
             (
                 this.tab().browsers[0].table_scroll.offset(),
-                this.tab().panes[0].scroll_offset(),
+                this.tab().panes[this.tab().pane_for_browser(0)].scroll_offset(),
             )
         })? == left_before,
         "right list wheel or scrollbar drag moved the opposite browser"
@@ -557,19 +565,24 @@ async fn resize_last_column(
         )
     })?;
     let expected = width + 36.;
-    let start = bounds(handle, "list-resize-0-kind")?.center();
+    let pane = entity.read_with(cx, |this, _| this.tab().active_pane());
+    let start = bounds(handle, format!("list-resize-{pane}-kind"))?.center();
     let target = start + point(px(36. * LIST_SCALE), px(0.));
     polish::move_pointer(handle, start, cx)?;
     polish::capture(handle, "list-columns-last-divider-hover", cx)?;
     drag_start(handle, start, target, cx)?;
     ensure!(
-        (f32::from(bounds(handle, "list-heading-0-kind")?.size.width) - expected * LIST_SCALE)
+        (f32::from(
+            bounds(handle, format!("list-heading-{pane}-kind"))?
+                .size
+                .width
+        ) - expected * LIST_SCALE)
             .abs()
             < 1.
             && inspect(handle, entity, cx, |this, _, _| {
                 Column::Kind.width(&this.settings) == width && this.settings.revision == revision
             })?,
-        "quiet last-column handle lost its drag preview or persisted before release"
+        "pane {pane} did not preview last-column width {expected} at revision {revision}"
     );
     drag_release(handle, target, cx)?;
     saved(handle, entity, cx).await?;
@@ -653,7 +666,8 @@ async fn column_settings(
     setting_click(handle, "listCheckboxes", cx).await?;
     saved(handle, entity, cx).await?;
     click(handle, "settings-back-to-files", cx)?;
-    let all = check_id(handle, entity, 0, None, cx)?;
+    let pane = entity.read_with(cx, |this, _| this.tab().active_pane());
+    let all = check_id(handle, entity, pane, None, cx)?;
     ensure!(
         ax_node(handle, &all, cx)?.is_none(),
         "checkbox setting did not remove the file checkbox control"

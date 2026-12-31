@@ -96,18 +96,33 @@ impl Explorer {
             Some(FileOperation::Delete { sources }) => sources.as_slice(),
             _ => &[],
         };
+        let scope = match summary {
+            Some(summary) => {
+                let size = crate::state::projection::format_size(Some(summary.bytes));
+                self.language.text(
+                    &format!(
+                        "已选 {} 项 · 含子项共 {} 项 · {size}",
+                        paths.len(),
+                        summary.items
+                    ),
+                    &format!(
+                        "{} selected · {} including contents · {size}",
+                        paths.len(),
+                        summary.items
+                    ),
+                )
+            }
+            None => self.t(
+                "正在检查所选项目及文件夹内容…",
+                "Inspecting the selected items and folder contents…",
+            ),
+        };
         div().flex().flex_col().gap_3()
             .child(div().p_3().rounded(px(16.)).bg(color(ColorRole::ERROR_CONTAINER)).text_color(color(ColorRole::ON_ERROR_CONTAINER))
                 .flex().items_start().gap_3().child(icon("delete_forever").size(px(24.)))
                 .child(div().flex_1().child(self.t("这些项目将直接永久删除，不会移到废纸篓，无法撤销。", "These items will be permanently deleted, bypassing Trash. This cannot be undone."))))
-            .child(div().text_size(theme::text_size(14.)).font_weight(theme::font_weight(FontWeight::SEMIBOLD)).child(match summary {
-                Some(summary) => if self.language == crate::i18n::Language::Chinese {
-                    format!("已检查 {} 个所选项目，共 {} 个文件与文件夹 · {}", paths.len(), summary.items, crate::state::projection::format_size(Some(summary.bytes)))
-                } else {
-                    format!("{} selected · {} items in total · {}", paths.len(), summary.items, crate::state::projection::format_size(Some(summary.bytes)))
-                },
-                None => self.t("正在检查所选项目及文件夹内容…", "Inspecting the selected items and folder contents…"),
-            }))
+            .child(div().id("delete-scope").role(accesskit::Role::Group).aria_label(scope.clone())
+                .text_size(theme::text_size(14.)).font_weight(theme::font_weight(FontWeight::SEMIBOLD)).child(scope))
             .child(div().flex().flex_col().gap_2().children(paths.iter().map(|path| {
                 div().p_2().rounded(px(10.)).bg(color(ColorRole::SURFACE_CONTAINER_LOW))
                     .child(div().text_size(theme::text_size(14.)).font_weight(theme::font_weight(FontWeight::MEDIUM))
