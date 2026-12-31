@@ -149,6 +149,7 @@ impl Explorer {
         };
         let files = self.file_shortcuts();
         let mut center = Some(center);
+        let selection = self.studio_selection(ui);
         let (header, body) = canvas.draw(tree, |node, row, block| {
             let flex = || {
                 div()
@@ -163,7 +164,11 @@ impl Explorer {
             Some(match node {
                 Node::Element(element) => {
                     let (block, path) = block?;
-                    self.styled_control(element, block, path, tools, window, cx)
+                    let feedback = selection
+                        .as_ref()
+                        .filter(|(e, _)| std::ptr::eq(*e, element.as_ref()))
+                        .map(|(_, feedback)| feedback.clone());
+                    self.styled_control(element, block, path, tools, feedback, window, cx)
                 }
                 Node::Graphic(graphic) => self.canvas_graphic(graphic),
                 Node::Repeat(repeat)

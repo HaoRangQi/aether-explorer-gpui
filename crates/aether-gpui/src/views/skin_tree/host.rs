@@ -3,12 +3,20 @@ use super::*;
 use crate::views::glass::{GlassBackend, integration::Slot};
 
 impl Explorer {
+    pub(in crate::views) fn control_glass_available(&self) -> bool {
+        cfg!(all(feature = "toolbar-glass", target_os = "macos"))
+            && self
+                .toolbar_style()
+                .is_some_and(|style| style.backdrop_refraction)
+    }
+
     pub(super) fn styled_control(
         &mut self,
         element: &aether_core::skin_plugins::canvas::Element,
         block: Div,
         path: u128,
         tools: bool,
+        feedback: Option<std::rc::Rc<crate::views::glass::integration::MaterialFeedback>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -18,6 +26,29 @@ impl Explorer {
             .as_ref()
             .and_then(|c| self.appearance.ui.styles.get(c));
         let kind = element.material(class);
+        let control = kind == Material::ControlGlass;
+        let radius = element
+            .style
+            .radius
+            .or_else(|| class?.radius)
+            .unwrap_or(if control { 20 } else { 0 });
+        let block = block.when(feedback.is_some(), |block| {
+            let ink = color(ColorRole::PRIMARY);
+            block.child(
+                canvas(
+                    |_, _, _| (),
+                    move |bounds, _, w, _| {
+                        w.paint_quad(
+                            outline(bounds, ink, Default::default())
+                                .border_widths(px(2.))
+                                .corner_radii(px(f32::from(radius))),
+                        );
+                    },
+                )
+                .absolute()
+                .inset_0(),
+            )
+        });
         if kind == Material::Solid {
             return self.canvas_control(element, block, window, cx);
         }
@@ -27,12 +58,6 @@ impl Explorer {
             navigation: Some(self.navigation_tokens()),
             inspector: Some(self.inspector_tokens()),
         };
-        let control = kind == Material::ControlGlass;
-        let radius = element
-            .style
-            .radius
-            .or_else(|| class?.radius)
-            .unwrap_or(if control { 20 } else { 0 });
         let background = element
             .style
             .background
@@ -43,7 +68,16 @@ impl Explorer {
             .foreground
             .as_deref()
             .or_else(|| class?.foreground.as_deref())
-            .map(|value| paint.color(value));
+            .map(|value| {
+                let ink = paint.color(value);
+                // 侧栏组件同时绘制主次文字；显式单色不混入无关主题的次要文字色。
+                let muted = if value == "$navigationText" {
+                    paint.navigation.unwrap_or(paint.tokens).secondary
+                } else {
+                    ink
+                };
+                [ink, muted]
+            });
         let base = background
             .map(|value| paint.color(value))
             .unwrap_or(if control {
@@ -54,12 +88,7 @@ impl Explorer {
         let block = block.rounded(px(f32::from(radius)));
         let permitted = tools && self.transparent_surfaces_allowed();
         let lens = permitted && kind == Material::Glass && self.wallpaper_glass_mode();
-        let backdrop = permitted
-            && control
-            && cfg!(all(feature = "toolbar-glass", target_os = "macos"))
-            && self
-                .toolbar_style()
-                .is_some_and(|style| style.backdrop_refraction);
+        let backdrop = permitted && control && self.control_glass_available();
         let opacity = element
             .style
             .opacity
@@ -70,6 +99,7 @@ impl Explorer {
             let child = self.canvas_control(element, block.bg(rgba(0)), window, cx);
             return self.assets.glass_ui.component(
                 ComponentPaint {
+                    feedback,
                     path,
                     radius,
                     base,
@@ -85,7 +115,27 @@ impl Explorer {
             base.alpha(1.)
         } else if kind == Material::Surface {
             let panel = self.canvas_surface_fill(None, tools);
+            // 经典工具栏在 glass 探针给出的整块面板上绘制底色，避免再叠一层。
+            let covered = self.glass_decision().effective == GlassBackend::WallpaperLens
+                && self.shell() == aether_core::skin_plugins::Shell::Classic
+                && element.children.iter().any(|n| {
+                    matches!(
+                        n,
+                        Node::Slot {
+                            name: Widget::Glass
+                        }
+                    )
+                })
+                && element.children.iter().any(|n| {
+                    matches!(
+                        n,
+                        Node::Slot {
+                            name: Widget::Toolbar
+                        }
+                    )
+                });
             match background {
+                None | Some("$panel") if covered => rgba(0),
                 None | Some("$panel") => panel,
                 _ => base.opacity(panel.a),
             }

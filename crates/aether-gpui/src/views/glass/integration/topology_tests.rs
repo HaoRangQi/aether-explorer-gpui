@@ -30,7 +30,7 @@ fn component_lenses_use_the_actual_clip_and_release_hidden_or_excess_regions() {
         mask: bounds,
         radius: 8,
         base: rgb(0x123456),
-        foreground: None,
+        foreground: Some([rgb(0xede7fa), rgb(0xbbb3d2)]),
     };
     assert_eq!(layout.register(lens), Some(super::super::HOST_SLOTS));
     assert_eq!(layout.register(lens), Some(super::super::HOST_SLOTS));
@@ -46,6 +46,13 @@ fn component_lenses_use_the_actual_clip_and_release_hidden_or_excess_regions() {
     let slot = request.slots.last().unwrap().unwrap();
     assert_eq!(slot.radius, 8.);
     assert_eq!(slot.grade.tint, material::rgb(lens.base));
+    let mut palette = ui.inputs.as_ref().unwrap().palette;
+    palette.tokens.text = rgb(0xede7fa);
+    palette.tokens.secondary = rgb(0xbbb3d2);
+    assert_eq!(
+        slot.foregrounds,
+        palette.foregrounds(Surface::Toolbar).auto_contrast(true)
+    );
     assert_eq!(slot.bounds.size.y, 40.);
     let mut hidden = layout.clone();
     hidden.components.clear();

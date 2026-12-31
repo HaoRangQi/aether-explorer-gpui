@@ -1,5 +1,45 @@
 //! 在元素自己的层级合成材质。只委托一次布局和事件，不插入占位子项。
 use super::*;
+use std::cell::Cell;
+
+// 同一个声明可能有多个 use。只在工作室收集可见实例，优先显示需要处理的原因。
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd)]
+pub(crate) enum PaintOutcome {
+    #[default]
+    Hidden,
+    Painted,
+    Pending,
+    Unavailable,
+    Budget,
+    Failed,
+}
+
+#[derive(Default)]
+pub(in crate::views) struct MaterialFeedback {
+    current: Cell<PaintOutcome>,
+    shown: Cell<PaintOutcome>,
+}
+
+impl MaterialFeedback {
+    pub fn begin_frame(&self) -> PaintOutcome {
+        let last = self.current.replace(PaintOutcome::Hidden);
+        self.shown.set(last);
+        last
+    }
+
+    fn record(self: &Rc<Self>, outcome: PaintOutcome, window: &mut Window) {
+        let combined = self.current.get().max(outcome);
+        self.current.set(combined);
+        if combined != self.shown.get() {
+            let sample = self.clone();
+            window.on_next_frame(move |w, _| {
+                if sample.current.get() != sample.shown.get() {
+                    w.refresh();
+                }
+            });
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct ComponentLens {
@@ -8,7 +48,7 @@ pub(super) struct ComponentLens {
     pub mask: Bounds<Pixels>,
     pub radius: u8,
     pub base: Rgba,
-    pub foreground: Option<Rgba>,
+    pub foreground: Option<[Rgba; 2]>,
 }
 
 impl Layout {
@@ -42,10 +82,11 @@ impl Layout {
 }
 
 pub(in crate::views) struct ComponentPaint {
+    pub feedback: Option<Rc<MaterialFeedback>>,
     pub path: u128,
     pub radius: u8,
     pub base: Rgba,
-    pub foreground: Option<Rgba>,
+    pub foreground: Option<[Rgba; 2]>,
     pub control: bool,
 }
 
@@ -141,20 +182,41 @@ impl Element for Component {
     ) {
         let radius =
             px(f32::from(self.style.radius)).min(bounds.size.width.min(bounds.size.height) / 2.);
-        let mut painted = false;
+        let mut outcome = if index.is_some() {
+            PaintOutcome::Pending
+        } else if window.content_mask().bounds.intersect(&bounds).size.width <= px(0.)
+            || window.content_mask().bounds.intersect(&bounds).size.height <= px(0.)
+        {
+            PaintOutcome::Hidden
+        } else {
+            PaintOutcome::Budget
+        };
         if let Some(i) = *index
             && let Some(frame) = self.paint.borrow().as_ref()
-            && frame.status() != PaintStatus::Failed
-            && let Some(texture) = frame.slot_texture(i)
         {
-            painted = window.paint_dynamic_texture(bounds, texture).is_ok();
-            frame.record(painted);
+            if frame.status() == PaintStatus::Failed {
+                outcome = PaintOutcome::Failed;
+            } else if let Some(texture) = frame.slot_texture(i) {
+                let painted = window.paint_dynamic_texture(bounds, texture).is_ok();
+                outcome = if painted {
+                    PaintOutcome::Painted
+                } else {
+                    PaintOutcome::Failed
+                };
+                frame.record(painted);
+            } else {
+                // 已有对应的整帧，但当前组件未通过采样预算或前景对比度检查。
+                outcome = PaintOutcome::Unavailable;
+            }
         }
         #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
         if let Some(control) = &self.control {
-            painted = control.paint(bounds, radius, self.style.base, window, cx);
+            outcome = control.paint(bounds, radius, self.style.base, window, cx);
         }
-        if !painted {
+        if let Some(feedback) = &self.style.feedback {
+            feedback.record(outcome, window);
+        }
+        if outcome != PaintOutcome::Painted {
             window.paint_quad(fill(bounds, self.style.base.alpha(1.)).corner_radii(radius));
         }
         self.child.paint(window, cx);

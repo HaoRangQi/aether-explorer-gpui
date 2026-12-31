@@ -2,8 +2,10 @@
 use super::*;
 use aether_core::skin_plugins::{MAX_PACKAGES, Skin, default_package};
 use std::collections::VecDeque;
+mod components;
 mod controls;
 mod design;
+mod material;
 use design::{Design, Measure};
 
 #[derive(Clone, Copy, Eq, PartialEq, Default)]
@@ -12,6 +14,7 @@ enum Section {
     Structure,
     Geometry,
     Palette,
+    Component,
 }
 
 pub(super) struct Draft {
@@ -22,6 +25,7 @@ pub(super) struct Draft {
     redo: Vec<Design>,
     section: Section,
     measure: Measure,
+    editor: components::Editor,
 }
 
 impl Draft {
@@ -48,6 +52,7 @@ impl Draft {
             redo: Vec::new(),
             section: Section::default(),
             measure: Measure::default(),
+            editor: components::Editor::new(&source.contributes.skin),
         }
     }
     fn edit(&mut self, change: impl FnOnce(&mut Design)) {
@@ -153,7 +158,11 @@ impl Explorer {
         let Session::Studio(draft) = &mut trial.session else {
             return;
         };
+        let template = draft.current.template.clone();
         change(draft);
+        draft
+            .editor
+            .refresh(&draft.current.skin, template != draft.current.template);
         // 名称只在提交时应用；编辑到一半不应打断结构与配色预览。
         match draft.candidate(SkinRegistry::from_settings(&self.settings), "Preview") {
             Ok(candidate) => {

@@ -175,30 +175,32 @@ pub(super) async fn run(
     liquid_glass_port::settle(handle, entity, cx).await?;
     wallpaper_visible(handle, cx)?;
     completed.push("reenabling-wallpaper-restores-lenses");
-    configure(
-        handle,
-        entity,
-        &[
-            ("liquidGlassSource", json!("native")),
-            ("transparency", json!(0)),
-        ],
-        cx,
-    )
-    .await?;
-    let decision = entity.read_with(cx, |this, _| this.glass_decision());
-    ensure!(decision.requested == GlassBackend::Native);
-    match decision.effective {
-        GlassBackend::Native => {
-            ensure!(entity.read_with(cx, |this, _| this.workspace_background().a == 0.));
-            completed.push("native-applied");
-        }
-        _ => {
-            solid_matches(
-                handle,
-                inspect(handle, entity, cx, |this, _, _| this.panel_background())?,
-                cx,
-            )?;
-            completed.push("native-solid-fallback");
+    if !crate::ui_test::offscreen_materials() {
+        configure(
+            handle,
+            entity,
+            &[
+                ("liquidGlassSource", json!("native")),
+                ("transparency", json!(0)),
+            ],
+            cx,
+        )
+        .await?;
+        let decision = entity.read_with(cx, |this, _| this.glass_decision());
+        ensure!(decision.requested == GlassBackend::Native);
+        match decision.effective {
+            GlassBackend::Native => {
+                ensure!(entity.read_with(cx, |this, _| this.workspace_background().a == 0.));
+                completed.push("native-applied");
+            }
+            _ => {
+                solid_matches(
+                    handle,
+                    inspect(handle, entity, cx, |this, _, _| this.panel_background())?,
+                    cx,
+                )?;
+                completed.push("native-solid-fallback");
+            }
         }
     }
     configure(
@@ -332,5 +334,71 @@ async fn independent_canvas(
         "old controls still resident"
     );
     completed.push("scroll-clipping-stable-paths-budget-and-legacy-panel");
+    toolbar_layout::resize_to(handle, 1200., 800., cx).await?;
+    configure(
+        handle,
+        entity,
+        &[("liquidGlassAutoContrast", json!(true))],
+        cx,
+    )
+    .await?;
+    for (id, source) in [
+        ("aether.default", None),
+        (
+            "new.mulan",
+            Some(include_bytes!("../../../../../plugins/skins/mulan.json").as_slice()),
+        ),
+        (
+            "new.qingyu",
+            Some(include_bytes!("../../../../../plugins/skins/qingyu.json").as_slice()),
+        ),
+        (
+            "new.yehang",
+            Some(include_bytes!("../../../../../plugins/skins/yehang.json").as_slice()),
+        ),
+        (
+            "new.zhuxu",
+            Some(include_bytes!("../../../../../plugins/skins/zhuxu.json").as_slice()),
+        ),
+    ] {
+        entity.update(cx, |this, cx| {
+            this.change_skins(
+                |r| {
+                    if let Some(source) = source {
+                        r.install(source)?;
+                    }
+                    r.select(id)
+                },
+                cx,
+            )
+        });
+        settings_controls::saved(handle, entity, cx).await?;
+        polish::frames(handle, cx, 6).await?;
+        liquid_glass_port::settle(handle, entity, cx).await?;
+        ensure!(
+            entity.read_with(cx, |this, _| {
+                let count = this.assets.glass_ui.component_lenses().len();
+                this.appearance.id == id
+                    && this.skin_ui.transparent_panel
+                    && if source.is_none() {
+                        (0..3).all(|i| this.assets.glass.snapshot().frame_index(i).is_some())
+                    } else {
+                        count >= 1
+                    }
+                    && (0..count).all(|i| {
+                        let snapshot = this.assets.glass.snapshot();
+                        snapshot.frame_index(3 + i).is_some()
+                            && snapshot.min_contrasts(3 + i).is_some_and(|values| {
+                                values[0].is_some_and(|v| v >= 4.5)
+                                    && values[1].is_some_and(|v| v >= 4.5)
+                            })
+                    })
+            }),
+            "{id}: missing panel or lens"
+        );
+        polish::capture(handle, &format!("materials-{id}"), cx)?;
+        wallpaper_visible(handle, cx).with_context(|| format!("{id}: wallpaper pixels"))?;
+    }
+    completed.push("five-bundled-skins-use-materials");
     Ok(())
 }

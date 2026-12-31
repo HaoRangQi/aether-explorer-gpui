@@ -21,7 +21,17 @@ mod behavior;
 mod component;
 mod foreground;
 use component::ComponentLens;
-pub(in crate::views) use component::ComponentPaint;
+pub(crate) use component::PaintOutcome;
+pub(in crate::views) use component::{ComponentPaint, MaterialFeedback};
+// 隐藏窗口只在显式离屏场景提交材质，正常运行仍严格遵守遮挡状态。
+pub(crate) fn glass_window_visible(window: &Window) -> bool {
+    #[cfg(feature = "visual-test")]
+    if crate::ui_test::offscreen_materials() {
+        return true;
+    }
+    window.is_visible()
+}
+
 type SharedPaint = Rc<RefCell<Option<PaintFrame<TextureGroup>>>>;
 #[cfg(test)]
 mod topology_tests;
@@ -222,8 +232,9 @@ impl Inputs {
                 .palette
                 .grade(Surface::Sidebar, self.opacities[1], style);
             let mut palette = self.palette;
-            if let Some(foreground) = lens.foreground {
-                palette.tokens.text = foreground;
+            if let Some([ink, muted]) = lens.foreground {
+                palette.tokens.text = ink;
+                palette.tokens.secondary = muted;
             }
             grade.tint = material::rgb(lens.base);
             grade.alpha = f64::from(lens.base.a) * f64::from(self.opacities[1]) / 100.;
@@ -410,7 +421,7 @@ impl Explorer {
         let permitted = !self.assets.glass_policy.reduce_transparency
             && !self.assets.glass_policy.increase_contrast;
         if permitted
-            && window.is_visible()
+            && glass_window_visible(window)
             && self.assets.wallpaper_source().is_some()
             && self.wallpaper_glass_mode()
         {
@@ -457,7 +468,7 @@ impl Explorer {
             scale: window.scale_factor(),
             ..Layout::default()
         }));
-        self.assets.glass.set_visible(window.is_visible());
+        self.assets.glass.set_visible(glass_window_visible(window));
         if (!inputs.wallpaper_mode || !inputs.permitted || inputs.source.is_none())
             && ui.submitted.is_some()
         {
@@ -631,7 +642,7 @@ impl Explorer {
         .detach();
     }
     pub(crate) fn glass_visibility_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.assets.glass.set_visible(window.is_visible());
+        self.assets.glass.set_visible(glass_window_visible(window));
         window.refresh();
         cx.notify();
     }

@@ -43,6 +43,7 @@ mod home;
 mod icon_plugins;
 mod language_update;
 mod liquid_glass_port;
+pub(super) use liquid_glass_port::settle as settle_materials;
 mod list_columns;
 mod list_tree;
 mod local_recipes;
@@ -233,6 +234,10 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
             Ok("liquid-glass-port") => liquid_glass_port::run(handle, &entity, &mut completed, cx).await,
             Ok("appearance-transparency") => appearance_transparency::run(handle, &entity, &mut completed, cx).await,
             Ok("wallpaper-panel") => wallpaper_panel::run(handle, &entity, &mut completed, cx).await,
+            Ok("materials-offscreen") if crate::ui_test::offscreen_materials() => {
+                completed.push("hidden-window-simulated-frames-and-visibility");
+                finder_material::run(handle, &entity, &mut completed, cx).await
+            }
             Ok("finder-material") => finder_material::run(handle, &entity, &mut completed, cx).await,
             Ok("wallpaper-toggle") => wallpaper_toggle::run(handle, &entity, &mut completed, cx).await,
             Ok("wallpaper-toggle-reload") => wallpaper_toggle::reload(handle, &entity, &mut completed, cx).await,
@@ -347,10 +352,11 @@ pub fn install(handle: AnyWindowHandle, entity: Entity<Explorer>, output: PathBu
         let error = result.err().map(|error| format!("{error:#}"));
         // 仅对已核对使用窗口内派发的场景报告未激活；不替原生窗口场景推断结果。
         let hidden_dispatch = scenario.as_deref().is_ok_and(|name| name.starts_with("plugin-") || matches!(name, "active-tasks" | "storage" | "storage-image" | "preview-selection" | "remote-history" | "remote-smb" | "permission-panes" | "permission-onboarding" | "permission-onboarding-reload" | "directory-reconnect" | "file-trays" | "file-trays-reload" | "list-tree" | "dual-pane" | "multi-pane" | "workspace-soak" | "skin-chrome" | "skin-studio" | "settings-search" | "local-recipes" | "local-recipes-reload" | "folder-tools" | "mouse-history" | "skin-scenes" | "skin-scenes-reload" | "skins" | "skins-reload" | "icon-lan" | "icon-lan-reload" | "terminal-switcher" | "terminal-switcher-reload"
-            | "skin-inspector" | "transfer-impact" | "operation-review" | "quick-transfer" | "quick-transfer-results" | "quick-transfer-ownership" | "paste-undo" | "permanent-delete" | "list-columns" | "list-columns-reload"))
+            | "materials-offscreen" | "skin-inspector" | "transfer-impact" | "operation-review" | "quick-transfer" | "quick-transfer-results" | "quick-transfer-ownership" | "paste-undo" | "permanent-delete" | "list-columns" | "list-columns-reload"))
             && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
             && crate::ui_test::pinned_display() && crate::ui_test::is_running_smoke();
         let input = match scenario.as_deref() {
+            Ok("materials-offscreen") if hidden_dispatch => "Hidden GPUI window with simulated frame callbacks and visibility; no native presentation",
             _ if hidden_dispatch => "GPUI pointer and key dispatch in a hidden window on the built-in display",
             Ok("pinyin-typeahead") if crate::ui_test::inactive_pinyin_direct_dispatch_enabled() => "GPUI direct keystroke/pointer dispatch in an inactive window; native activation and IME candidate-window automation are not exercised",
             Ok("pinyin-typeahead") => "Production GPUI keystroke and pointer dispatch; TestInput preedit/commit protocol in the search input; no native IME candidate-window automation",

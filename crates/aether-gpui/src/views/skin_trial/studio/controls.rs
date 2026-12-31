@@ -1,10 +1,10 @@
 use super::*;
 use crate::views::dialogs::DialogButtonLabel;
 
-fn strip() -> Div {
+pub(super) fn strip() -> Div {
     div().flex().items_center().min_w_0().gap_2().flex_wrap()
 }
-fn button(id: &'static str, title: String, active: bool) -> MaterialButton {
+pub(super) fn button(id: &'static str, title: String, active: bool) -> MaterialButton {
     MaterialButton::new(id)
         .labeled(title)
         .button_size(ButtonSize::Small)
@@ -107,6 +107,11 @@ impl Explorer {
             ),
             ("studio-geometry", Section::Geometry, self.t("尺寸", "Size")),
             ("studio-color", Section::Palette, self.t("配色", "Colors")),
+            (
+                "studio-component",
+                Section::Component,
+                self.t("组件", "Components"),
+            ),
         ] {
             options = options.child(probe(
                 id,
@@ -127,6 +132,7 @@ impl Explorer {
                 Section::Structure => self.studio_frame(draft, cx),
                 Section::Geometry => self.studio_geometry(draft, cx),
                 Section::Palette => self.studio_palette(draft, cx),
+                Section::Component => self.studio_target(draft, cx),
             });
         let error = if invalid {
             Some(self.t(
@@ -149,6 +155,9 @@ impl Explorer {
             .border_color(color(ColorRole::OUTLINE_VARIANT))
             .child(top)
             .child(options)
+            .when(draft.section == Section::Component, |v| {
+                v.child(self.studio_material(draft, cx))
+            })
             .when_some(error, |v, e| {
                 v.child(div().text_sm().text_color(color(ColorRole::ERROR)).child(e))
             })

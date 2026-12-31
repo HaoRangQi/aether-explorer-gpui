@@ -1,4 +1,5 @@
 //! 同帧工具栏底板，与原控件的布局、命中和焦点保持分离。
+use crate::views::glass::integration::PaintOutcome;
 use gpui_apple::backdrop_glass::{GlassLook, GlassPane};
 use gpui_kit::{prelude::*, *};
 use std::{cell::RefCell, rc::Rc};
@@ -122,20 +123,29 @@ impl Control {
         base: Rgba,
         window: &mut Window,
         cx: &mut App,
-    ) -> bool {
+    ) -> PaintOutcome {
         let visible = window.content_mask().bounds.intersect(&bounds).size;
         let size = device_size(bounds, window.scale_factor());
-        if !window.is_visible()
+        if !crate::views::glass::integration::glass_window_visible(window)
             || visible.width <= px(0.)
             || visible.height <= px(0.)
+        {
+            self.owner.borrow_mut().pane = None;
+            return PaintOutcome::Hidden;
+        }
+        let viewport = device_size(
+            Bounds::new(Point::default(), window.viewport_size()),
+            window.scale_factor(),
+        );
+        if i64::from(viewport.width.0) * i64::from(viewport.height.0) > 8_388_608
             || !self
                 .budget
                 .admit(i64::from(size.width.0) * i64::from(size.height.0))
         {
             self.owner.borrow_mut().pane = None;
-            return false;
+            return PaintOutcome::Budget;
         }
-        draw(
+        if draw(
             &self.owner,
             bounds,
             GlassLook::Refractive,
@@ -143,7 +153,11 @@ impl Control {
             Some((radius, base)),
             window,
             cx,
-        )
+        ) {
+            PaintOutcome::Painted
+        } else {
+            PaintOutcome::Failed
+        }
     }
 }
 

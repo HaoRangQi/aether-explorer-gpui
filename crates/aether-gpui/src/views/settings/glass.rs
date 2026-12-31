@@ -48,6 +48,31 @@ fn status_text(reason: Option<GlassReason>, backend: GlassBackend) -> (&'static 
 }
 
 impl Explorer {
+    pub(in crate::views) fn window_glass_status(&self) -> String {
+        let decision = self.glass_decision();
+        let wallpaper = self.settings.liquid_glass_source() == "wallpaper";
+        let (zh, en) = if !self.material_glass_available() {
+            (
+                "请启用所选的窗口材质插件。",
+                "Enable the selected window material.",
+            )
+        } else if !self.settings.bool("enableLiquidGlass") {
+            ("窗口玻璃已关闭。", "Window glass is off.")
+        } else if wallpaper && !self.settings.bool("wallpaperEnabled") {
+            ("请在外观中启用壁纸。", "Enable wallpaper in Appearance.")
+        } else if wallpaper && self.assets.glass_ui.service_failed {
+            (
+                "折射服务不可用，请在插件页重新启用。",
+                "Re-enable the refraction service in Plugins.",
+            )
+        } else if decision.reason == Some(GlassReason::MissingWallpaper) {
+            ("请在外观中选择壁纸。", "Choose a wallpaper in Appearance.")
+        } else {
+            status_text(decision.reason, decision.effective)
+        };
+        self.t(zh, en)
+    }
+
     pub(super) fn render_glass_controls(
         &mut self,
         window: &mut Window,

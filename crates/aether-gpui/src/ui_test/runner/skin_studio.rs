@@ -40,6 +40,18 @@ pub(super) async fn run(
     frames(handle, cx, 8).await?;
     ensure!(entity.read_with(cx, |this, _| this.appearance.skin.layout
         == base.packages[0].package.contributes.skin.layout));
+    click(handle, "studio-component", cx)?;
+    click(handle, "studio-round-up", cx)?;
+    click(handle, "studio-surface", cx)?;
+    ensure!(entity.read_with(cx, |this, _| {
+        this.appearance.skin.ui.is_none()
+            && this.appearance.skin.layout_styles.values().any(|s| {
+                s.radius == Some(2)
+                    && s.material == Some(aether_core::skin_plugins::canvas::Material::Surface)
+            })
+    }));
+    capture(handle, "studio-dynamic", cx)?;
+    click(handle, "studio-frame", cx)?;
     click(handle, "studio-prev", cx)?;
     click(handle, "studio-mirror", cx)?;
     frames(handle, cx, 10).await?;
@@ -78,10 +90,42 @@ pub(super) async fn run(
     click(handle, ("studio-swatch", 1usize), cx)?;
     frames(handle, cx, 6).await?;
     capture(handle, "studio-colors", cx)?;
+    click(handle, "studio-component", cx)?;
+    click(handle, "studio-target-next", cx)?;
+    click(handle, "studio-target-prev", cx)?;
+    click(handle, "studio-control-glass", cx)?;
+    click(handle, "studio-undo", cx)?;
+    click(handle, "studio-glass", cx)?;
+    click(handle, "studio-round-up", cx)?;
+    let before = entity.read_with(cx, |this, cx| this.studio_sample(cx));
+    click(handle, ("studio-base", 3usize), cx)?;
+    ensure!(
+        entity.read_with(cx, |this, cx| this.studio_sample(cx)) == before,
+        "low-contrast background was not blocked"
+    );
+    click(handle, ("studio-base", 1usize), cx)?;
+    frames(handle, cx, 5).await?;
+    capture(handle, "studio-components", cx)?;
     let bytes = entity
         .read_with(cx, |this, cx| this.studio_sample(cx))
         .context("Missing studio bytes")?;
     let sample = SkinPackage::parse(&bytes)?;
+    let mut ui = sample
+        .contributes
+        .skin
+        .ui
+        .clone()
+        .context("missing canvas")?;
+    let mut found = false;
+    ui.visit_elements_mut(|_, e| {
+        if e.id.as_deref() == Some("original-workspace") {
+            found = e.style.material == Some(aether_core::skin_plugins::canvas::Material::Glass)
+                && e.style.radius == Some(22)
+                && e.style.background.as_deref() == Some("$block");
+        }
+    });
+    ensure!(found, "component style did not survive editing and export");
+    completed.push("dynamic and canvas material, radius and background edits with undo and export");
     ensure!(
         sample.name == "蓝调胶片"
             && sample.id.starts_with("studio.")

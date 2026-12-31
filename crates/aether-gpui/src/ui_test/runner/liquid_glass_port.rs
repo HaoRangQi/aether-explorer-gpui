@@ -25,7 +25,7 @@ async fn frame(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
     anyhow::bail!("platform frame callback did not arrive")
 }
 
-pub(super) async fn settle(
+pub(in crate::ui_test) async fn settle(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
     cx: &mut AsyncApp,
@@ -33,7 +33,11 @@ pub(super) async fn settle(
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut stable = 0;
     loop {
-        frame(handle, cx).await?;
+        if crate::ui_test::offscreen_materials() {
+            polish::frames(handle, cx, 1).await?;
+        } else {
+            frame(handle, cx).await?;
+        }
         let (phase, reason, current) = inspect(handle, entity, cx, |this, _, _| {
             (
                 this.assets.glass.phase(),

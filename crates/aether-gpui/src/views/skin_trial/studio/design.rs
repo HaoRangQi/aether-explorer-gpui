@@ -16,6 +16,7 @@ impl Design {
         let source = &package.contributes.skin;
         self.template = package.id.clone();
         self.skin.layout = source.layout;
+        self.skin.layout_styles = source.layout_styles.clone();
         self.skin.ui = source.ui.clone();
         self.skin.banner = source.banner.clone();
     }

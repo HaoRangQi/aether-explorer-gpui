@@ -15,6 +15,14 @@ pub(crate) fn pinned_display() -> bool {
         && std::env::var_os("AETHER_UI_DISPLAY").is_some()
 }
 
+#[cfg(feature = "visual-test")]
+pub(crate) fn offscreen_materials() -> bool {
+    pinned_display()
+        && std::env::var("AETHER_UI_SCENARIO").as_deref() == Ok("materials-offscreen")
+        && std::env::var("AETHER_UI_WINDOW_MODE").as_deref() == Ok("direct-dispatch")
+        && is_running_smoke()
+}
+
 pub fn is_running_smoke() -> bool {
     #[cfg(target_os = "macos")]
     {
@@ -109,6 +117,10 @@ pub(crate) async fn settle_capture(
             // 缩略图写入缓存后，GPUI 还需异步解码，再绘制到网格。
             idle_frames = if busy { 0 } else { idle_frames + 1 };
             if idle_frames >= 3 && started.elapsed() >= settle {
+                // 壁纸解码和 Wasm 服务启动独立于文件缩略图。仅材质验收要求拿到当前帧。
+                if offscreen_materials() {
+                    runner::settle_materials(handle, entity, cx).await?;
+                }
                 return Ok(());
             }
             anyhow::ensure!(
