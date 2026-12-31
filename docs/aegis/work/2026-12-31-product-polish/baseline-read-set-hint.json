@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "candidateDocs": [
+    "145427c",
+    "1c262fa",
+    "DESIGN.md",
+    "docs/usage.md",
+    "docs/STATUS.md"
+  ],
+  "whyRelevant": "皮肤协议、焦点与窗口拖动、工作集快照、文件操作与身份核对",
+  "missingAuthority": []
+}

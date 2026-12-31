@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "review",
+  "type": "preparation",
+  "source": "target/product-polish.0t78IB/prep.kZPyfH/P14-六套皮肤复审.png；target/product-polish.0t78IB/prep.kZPyfH/P15-隔离样本.zip；docs/aegis/work/2026-12-31-product-polish/90-evidence.md",
+  "summary": "已核对工作集前提、六种皮肤的实绘样本、三种外部结构及目录比较。已准备隔离手册和两类同名样本，未运行新产品构建或交互。",
+  "verifier": "原图像素、预检和执行的调用点、既有成功与失败报告的离线对照；样本解压后核对 6 个文件与两个冲突场景。"
+}

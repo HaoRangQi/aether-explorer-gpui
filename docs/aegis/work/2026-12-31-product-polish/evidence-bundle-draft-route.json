@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "route",
+  "type": "gpui-failure",
+  "source": "target/product-polish.0t78IB/p13-route-red2/multi-pane/report.json；crates/aether-gpui/src/ui_test/runner/multi_pane.rs:139",
+  "summary": "进程已退出，返回 1。两组检查通过后，A 到 D 的移动方向断言失败；预检前后不应靠候选行标签代替方向摘要。",
+  "verifier": "复读命令 78559、report.json、report.png：本次先移动后复制，停在移动确认。"
+}

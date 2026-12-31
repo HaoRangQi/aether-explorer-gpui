@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": [
+    "aether-gpui"
+  ],
+  "owners": [
+    "Explorer 与现有文件操作预检"
+  ],
+  "invariants": [
+    "用户配置、原版视觉与选择、快捷键边界、文件预检语义不变"
+  ],
+  "compatBoundary": "只在 plugin；不推送、不重启现有应用；不改变插件协议和用户数据",
+  "nonGoals": [
+    "P11、P16、发布、中线外部专项"
+  ]
+}

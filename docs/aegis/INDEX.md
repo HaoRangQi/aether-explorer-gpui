@@ -963,3 +963,19 @@
 | 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/resume-state-hint.json | 2026-12-31-midline-native resume state hint |
 | 2026-12-31 | artifact | docs/aegis/work/2026-12-31-midline-native/gate-input-pack.json | 2026-12-31-midline-native gate input pack |
 | 2026-12-31 | work | docs/aegis/work/2026-12-31-midline-native/proof-bundle.md | 2026-12-31-midline-native proof bundle |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-product-polish/10-intent.md | P12–P15：交互、多栏、皮肤与操作后果 intent |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-product-polish/20-checkpoint.md | P12–P15：交互、多栏、皮肤与操作后果 checkpoint |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-product-polish/90-evidence.md | P12–P15：交互、多栏、皮肤与操作后果 evidence |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-product-polish/99-reflection.md | P12–P15：交互、多栏、皮肤与操作后果 reflection |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/task-intent-draft.json | P12–P15：交互、多栏、皮肤与操作后果 task intent draft |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/baseline-read-set-hint.json | P12–P15：交互、多栏、皮肤与操作后果 baseline read-set hint |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/impact-statement-draft.json | P12–P15：交互、多栏、皮肤与操作后果 impact statement draft |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/todo-checkpoint-draft.json | P12–P15：交互、多栏、皮肤与操作后果 todo checkpoint draft |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/drift-check-draft.json | P12–P15：交互、多栏、皮肤与操作后果 drift check draft |
+| 2026-12-31 | plan | docs/aegis/plans/2026-12-31-product-polish.md | P12–P15：交互、多栏、皮肤与操作后果 |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/resume-state-hint.json | 2026-12-31-product-polish resume state hint |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-interaction.json | 2026-12-31-product-polish evidence interaction |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-route.json | 2026-12-31-product-polish evidence route |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-review.json | 2026-12-31-product-polish evidence review |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/gate-input-pack.json | 2026-12-31-product-polish gate input pack |
+| 2026-12-31 | work | docs/aegis/work/2026-12-31-product-polish/proof-bundle.md | 2026-12-31-product-polish proof bundle |

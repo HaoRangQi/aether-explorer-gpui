@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "interaction",
+  "type": "gpui",
+  "source": "1c262fa；target/product-polish.0t78IB/p12-4、p12-5",
+  "summary": "P12：双栏 13、多栏 8、皮肤工具栏 6、终端 5 与重启 1、侧键 8；菜单单测 5 和严格 Clippy 通过。两轮共有的工具栏场景只计一次。",
+  "verifier": "复读隔离日志与 JSON；7 份通过报告均为隐藏内屏，非物理鼠标与系统窗口激活。"
+}
