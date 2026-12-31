@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "new.yehang",
   "name": "夜航",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "contributes": {
     "skin": {
       "layout": {
@@ -12,6 +12,12 @@
           "sidebar"
         ],
         "stack": false
+      },
+      "layoutStyles": {
+        "skin-workspace": {"material": "surface"},
+        "skin-header": {"material": "glass"},
+        "skin-tabs": {"material": "surface"},
+        "scene-drawer": {"material": "glass"}
       },
       "geometry": {
         "panelRadius": 14,

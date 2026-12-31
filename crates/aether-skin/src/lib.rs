@@ -22,6 +22,8 @@ fn invalid(message: impl Into<String>) -> String {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Skin {
     pub layout: Layout,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub layout_styles: std::collections::BTreeMap<String, canvas::ComponentStyle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ui: Option<Box<ui::Ui>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -129,6 +131,22 @@ impl Skin {
         }
         if let Some(plan) = &s.layout.composition {
             plan.validate()?;
+        }
+        if !s.layout_styles.is_empty() {
+            if s.ui.is_some() {
+                return Err(invalid(
+                    "Use element.style or ui.styles instead of layoutStyles with ui",
+                ));
+            }
+            let targets = s.layout_elements();
+            for (id, style) in &s.layout_styles {
+                if !targets.contains_key(id) {
+                    return Err(invalid(format!("Unknown layoutStyles target: {id}")));
+                }
+                let mut resolved = canvas::Style::default();
+                style.apply(&mut resolved);
+                resolved.validate()?;
+            }
         }
         let g = s.geometry;
         if s.layout.navigation[0] == s.layout.navigation[1]

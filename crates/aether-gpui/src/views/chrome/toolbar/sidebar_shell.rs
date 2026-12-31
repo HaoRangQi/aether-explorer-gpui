@@ -56,7 +56,7 @@ impl Explorer {
             .gap_3()
             .flex()
             .items_center()
-            .bg(tokens.block)
+            .when(!self.skin_ui.transparent_panel, |d| d.bg(tokens.block))
             .child(
                 div()
                     .flex_1()
@@ -213,7 +213,10 @@ impl Explorer {
                 workset && f32::from(window.viewport_size().height) >= 620.,
                 |d| d.child(self.workset_toolbar(cx)),
             )
-            .when(shell == Shell::Transfer, |d| d.bg(tokens.panel))
+            .when(
+                shell == Shell::Transfer && !self.skin_ui.transparent_panel,
+                |d| d.bg(tokens.panel),
+            )
             .child(navigation)
             .when(searching && compact && shell == Shell::Sidebar, |d| {
                 d.child(

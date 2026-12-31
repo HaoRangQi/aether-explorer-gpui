@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "new.zhuxu",
   "name": "竹序",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "contributes": {
     "skin": {
       "layout": {
@@ -12,6 +12,10 @@
           "sidebar"
         ],
         "stack": true
+      },
+      "layoutStyles": {
+        "skin-workspace": {"material": "surface"},
+        "skin-sidebar": {"material": "glass"}
       },
       "geometry": {
         "panelRadius": 15,

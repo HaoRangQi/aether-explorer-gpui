@@ -86,7 +86,16 @@ impl Explorer {
             .min_h_0()
             .min_w_0()
             .overflow_hidden()
-            .bg(t.panel)
+            .bg(if self.skin_ui.transparent_panel {
+                // 双栏和工作集共享下层壁纸，给文件文字留一层同色衬底。
+                t.panel.opacity(if Hsla::from(t.text).l > 0.5 {
+                    0.76
+                } else {
+                    0.52
+                })
+            } else {
+                t.panel
+            })
             .text_color(t.text)
             .border_1()
             .rounded(px(self.geometry().panel_radius.into()))
@@ -114,7 +123,9 @@ impl Explorer {
             .min_h_0()
             .min_w_0()
             .p(gap)
-            .bg(theme::tokens().workspace)
+            .when(!self.skin_ui.transparent_panel, |d| {
+                d.bg(theme::tokens().workspace)
+            })
             .child(self.pane_strip(bands.outer(), true, gap, vec![main, right], cx))
             .into_any_element()
     }
@@ -131,7 +142,9 @@ impl Explorer {
             .min_h_0()
             .min_w_0()
             .p(gap)
-            .bg(self.scene_tokens().workspace)
+            .when(!self.skin_ui.transparent_panel, |d| {
+                d.bg(self.scene_tokens().workspace)
+            })
             .child(self.pane_strip(
                 PaneLayout::SideBySide.bands().inner(0),
                 true,

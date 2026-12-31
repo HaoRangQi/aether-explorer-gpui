@@ -141,6 +141,28 @@ pub enum Material {
     ControlGlass,
 }
 
+/// 动态布局和工作室只覆盖外观，不改写宿主根据窗口计算的尺寸或行为。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ComponentStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub material: Option<Material>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+}
+
+impl ComponentStyle {
+    pub fn apply(&self, style: &mut Style) {
+        style.material = self.material.or(style.material);
+        style.radius = self.radius.or(style.radius);
+        if let Some(background) = &self.background {
+            style.background = Some(background.clone());
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Style {

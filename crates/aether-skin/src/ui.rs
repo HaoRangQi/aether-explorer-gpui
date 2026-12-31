@@ -198,6 +198,47 @@ pub enum ButtonStyle {
 }
 
 impl Ui {
+    /// 遍历声明本身，不展开 use，也不把重复项模板当作普通容器。
+    pub fn visit_elements_mut(&mut self, mut visit: impl FnMut(&str, &mut crate::canvas::Element)) {
+        fn walk(
+            node: &mut Node,
+            scope: &str,
+            visit: &mut impl FnMut(&str, &mut crate::canvas::Element),
+        ) {
+            let children = match node {
+                Node::Element(e) => {
+                    visit(scope, e);
+                    &mut e.children
+                }
+                Node::Row(g) | Node::Column(g) => &mut g.children,
+                Node::Switch { yes, no, .. } => {
+                    walk(yes, scope, visit);
+                    if let Some(no) = no {
+                        walk(no, scope, visit);
+                    }
+                    return;
+                }
+                _ => return,
+            };
+            for child in children {
+                walk(child, scope, visit);
+            }
+        }
+        for (scope, tree) in std::iter::once(("wide", &mut self.wide))
+            .chain(self.compact.iter_mut().map(|c| ("compact", &mut c.layout)))
+        {
+            if let Some(header) = &mut tree.header {
+                for child in &mut header.children {
+                    walk(child, scope, &mut visit);
+                }
+            }
+            walk(&mut tree.body, scope, &mut visit);
+        }
+        for (name, node) in &mut self.components {
+            walk(node, &format!("@{name}"), &mut visit);
+        }
+    }
+
     pub fn has_action(&self, action: Action) -> bool {
         fn visit(ui: &Ui, node: &Node, action: Action) -> bool {
             match node {

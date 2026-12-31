@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "aether.default",
   "name": "原版",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "contributes": {
     "skin": {
       "layout": {
@@ -116,6 +116,7 @@
                     "style": {
                       "grow": 1,
                       "radius": 20,
+                      "material": "surface",
                       "background": "$panel",
                       "overflow": "hidden"
                     },

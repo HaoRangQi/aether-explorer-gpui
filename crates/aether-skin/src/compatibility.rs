@@ -82,10 +82,13 @@ fn legacy_header(skin: &Skin, viewport: Viewport, height: f32, extra: Vec<Value>
         vec![brand()],
     ));
     children.extend(extra);
-    element(
-        "row",
-        json!({"height":height.round() as u16,"align":"center","background":"$navigation","foreground":if skin.banner.is_some(){artwork_ink(skin,viewport)}else{"$navigationText".into()},"shrink":false,"overflow":"hidden"}),
-        children,
+    named(
+        "skin-header",
+        element(
+            "row",
+            json!({"height":height.round() as u16,"align":"center","background":"$navigation","foreground":if skin.banner.is_some(){artwork_ink(skin,viewport)}else{"$navigationText".into()},"shrink":false,"overflow":"hidden"}),
+            children,
+        ),
     )
 }
 fn preview(skin: &Skin, viewport: Viewport) -> Value {
@@ -114,10 +117,13 @@ fn workspace(skin: &Skin, viewport: Viewport, sidebar: bool) -> Value {
     if !sidebar {
         children.push(slot("status"));
     }
-    element(
-        "column",
-        json!({"grow":1,"radius":if skin.layout.shell == Shell::Classic {skin.geometry.panel_radius} else {0},"background":"$panel","overflow":"hidden"}),
-        children,
+    named(
+        "skin-workspace",
+        element(
+            "column",
+            json!({"grow":1,"radius":if skin.layout.shell == Shell::Classic {skin.geometry.panel_radius} else {0},"background":"$panel","overflow":"hidden"}),
+            children,
+        ),
     )
 }
 fn classic(skin: &Skin, viewport: Viewport) -> Value {
@@ -283,6 +289,28 @@ fn docked(skin: &Skin, viewport: Viewport) -> Value {
 }
 
 impl Skin {
+    /// 在能展开全部停靠区的宽度上枚举稳定 ID。只取样式，不把示例尺寸写回皮肤。
+    pub fn layout_elements(&self) -> std::collections::BTreeMap<String, crate::canvas::Style> {
+        let mut elements = std::collections::BTreeMap::new();
+        if self.ui.is_none() {
+            let mut ui = self.project_layout(Viewport {
+                width: 2560.,
+                height: 900.,
+                tab_rows: 1,
+                vertical: true,
+                sidebar: true,
+                preview: Some(336.),
+                dark: false,
+            });
+            ui.visit_elements_mut(|_, e| {
+                if let Some(id) = &e.id {
+                    elements.insert(id.clone(), e.style.clone());
+                }
+            });
+        }
+        elements
+    }
+
     pub fn resolved_ui(&self, viewport: Viewport) -> Ui {
         if let Some(ui) = &self.ui {
             if ui.canvas {
@@ -313,6 +341,18 @@ impl Skin {
             projected.canvas = true;
             return projected;
         }
+        let mut ui = self.project_layout(viewport);
+        if !self.layout_styles.is_empty() {
+            ui.visit_elements_mut(|_, e| {
+                if let Some(style) = e.id.as_ref().and_then(|id| self.layout_styles.get(id)) {
+                    style.apply(&mut e.style);
+                }
+            });
+        }
+        ui
+    }
+
+    fn project_layout(&self, viewport: Viewport) -> Ui {
         let body = if self.layout.composition.is_some() {
             docked(self, viewport)
         } else {
@@ -382,10 +422,13 @@ impl Skin {
                             vec![]
                         },
                     );
-                    let tabs = element(
-                        "row",
-                        json!({"height":42,"paddingLeft":12,"paddingRight":12,"shrink":false,"align":"center","background":"$block"}),
-                        vec![slot("tabs")],
+                    let tabs = named(
+                        "skin-tabs",
+                        element(
+                            "row",
+                            json!({"height":42,"paddingLeft":12,"paddingRight":12,"shrink":false,"align":"center","background":"$block"}),
+                            vec![slot("tabs")],
+                        ),
                     );
                     let mut body = Vec::new();
                     if !panorama {
@@ -398,7 +441,7 @@ impl Skin {
                             ),
                         ));
                     }
-                    body.push(when("sidebarDrawer",named("scene-drawer",element("column",json!({"width":self.geometry.sidebar_width,"shrink":false,"background":"$navigation"}),vec![slot("sidebarNavigation")]))));
+                    body.push(when("sidebarDrawer",named("scene-drawer",element("column",json!({"width":self.geometry.sidebar_width,"shrink":false,"background":"$navigation","foreground":"$navigationText"}),vec![slot("sidebarNavigation")]))));
                     body.push(workspace(self, viewport, false));
                     fill(vec![header, tabs, element("row", json!({"grow":1}), body)])
                 }
@@ -412,6 +455,58 @@ impl Skin {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn projected_materials_preserve_dynamic_geometry_and_reject_invalid_overrides() {
+        use crate::canvas::{Length, Material};
+        let mut skin =
+            crate::SkinPackage::parse(include_bytes!("../../../plugins/skins/mulan.json"))
+                .unwrap()
+                .contributes
+                .skin;
+        let mut viewport = Viewport {
+            width: 1200.,
+            height: 800.,
+            tab_rows: 1,
+            vertical: true,
+            sidebar: true,
+            preview: None,
+            dark: false,
+        };
+        for width in [220, 296] {
+            skin.geometry.sidebar_width = width;
+            viewport.height = if width == 220 { 600. } else { 820. };
+            let mut ui = skin.resolved_ui(viewport);
+            let mut seen = 0;
+            ui.visit_elements_mut(|_, e| match e.id.as_deref() {
+                Some("skin-sidebar") => {
+                    assert_eq!(e.style.width, Some(Length::Dp(width)));
+                    assert_eq!(e.style.material, Some(Material::Glass));
+                    seen += 1;
+                }
+                Some("skin-workspace") => {
+                    assert_eq!(e.style.material, Some(Material::Surface));
+                    seen += 1;
+                }
+                _ => {}
+            });
+            assert_eq!(seen, 2);
+        }
+        let mut doc = serde_json::to_value(&skin).unwrap();
+        for bad in [
+            json!({"unknown":{}}),
+            json!({"skin-sidebar":{"radius":129}}),
+            json!({"skin-workspace":{"background":"red"}}),
+            json!({"skin-workspace":{"width":100}}),
+        ] {
+            doc["layoutStyles"] = bad;
+            assert!(
+                serde_json::from_value::<Skin>(doc.clone()).map_or(true, |s| s.validate().is_err())
+            );
+        }
+        skin.ui = Some(Box::new(skin.resolved_ui(viewport)));
+        assert!(skin.validate().is_err());
+    }
+
     #[test]
     fn every_legacy_layout_resolves_to_serializable_canvas_nodes() {
         for source in [
