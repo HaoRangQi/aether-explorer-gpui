@@ -1,6 +1,6 @@
 use crate::{
     app::{Dialog, Explorer},
-    state::transfer_target::{TargetCandidate, resolve_path},
+    state::transfer_target::{TargetCandidate, TargetOrigin, resolve_path},
 };
 use aether_core::{
     AppError, AppErrorKind, ConflictStrategy, FileKind, Location, ObjectIdentity,
@@ -37,13 +37,19 @@ impl Explorer {
         if sources.is_empty() || sources.len() != selected.len() {
             return;
         }
-        let panes = if self.tab().visible_browsers().len() > 2 && !self.native_workset_layout() {
+        let source_slot = self
+            .active_slot()
+            .filter(|_| self.tab().visible_browsers().len() > 1);
+        let panes = if self.tab().visible_browsers().len() > 2 {
             self.pane_destinations(self.tab().active_pane(), moving)
                 .collect()
         } else {
             Vec::new()
         };
         self.begin_transfer_target(sources, moving, panes, window, cx);
+        if let Some(draft) = self.transfer_target.draft.as_mut() {
+            draft.source_slot = source_slot;
+        }
     }
 
     pub(crate) fn begin_transfer_target(
@@ -85,27 +91,20 @@ impl Explorer {
                             path: item.path,
                             historical_identity_missing: item.identity.is_none(),
                             identity: item.identity,
-                            group: "最近目标",
+                            origin: TargetOrigin::Recent,
                         }),
                 );
                 for location in store.favorites().map_err(crate::i18n::UiError::from)? {
                     if let Location::Local(path) = location
                         && std::fs::metadata(&path).is_ok_and(|metadata| metadata.is_dir())
                     {
-                        candidates.push(TargetCandidate {
-                            path,
-                            identity: None,
-                            group: "收藏目录",
-                            historical_identity_missing: false,
-                        });
+                        candidates.push(TargetCandidate::new(path, TargetOrigin::Favorite));
                     }
                 }
-                candidates.extend(open.into_iter().map(|path| TargetCandidate {
-                    path,
-                    identity: None,
-                    group: "已打开的位置",
-                    historical_identity_missing: false,
-                }));
+                candidates.extend(
+                    open.into_iter()
+                        .map(|path| TargetCandidate::new(path, TargetOrigin::Open)),
+                );
                 let mut seen = HashSet::new();
                 candidates
                     .retain(|item| seen.insert(Location::Local(item.path.clone()).stable_key()));
@@ -160,12 +159,7 @@ impl Explorer {
             return;
         }
         let candidate = resolve_path(&draft.query, &self.paths.home)
-            .map(|path| TargetCandidate {
-                path,
-                identity: None,
-                group: "输入的路径",
-                historical_identity_missing: false,
-            })
+            .map(|path| TargetCandidate::new(path, TargetOrigin::Explicit))
             .or_else(|| {
                 draft
                     .filtered()
@@ -300,12 +294,7 @@ impl Explorer {
                 }
                 match result {
                     Ok(Some(path)) => this.choose_transfer_target(
-                        TargetCandidate {
-                            path,
-                            identity: None,
-                            group: "选择的位置",
-                            historical_identity_missing: false,
-                        },
+                        TargetCandidate::new(path, TargetOrigin::Explicit),
                         cx,
                     ),
                     Ok(None) => {}

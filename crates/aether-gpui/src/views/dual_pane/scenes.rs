@@ -19,7 +19,7 @@ impl Explorer {
         let path = location_display(&pane.location);
         let title = crate::state::location_title(&pane.location);
         let header = self
-            .pane_header(index, cx)
+            .pane_header(slot, cx)
             .flex()
             .items_center()
             .gap_2()
@@ -102,10 +102,10 @@ impl Explorer {
     pub(in crate::views) fn render_workset_panes(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let gap = px(f32::from(self.geometry().gap).max(6.));
         let bands = PaneLayout::LeftMain.bands();
-        let main = self.scene_pane(0, self.t("主目录", "Main"), cx);
+        let main = self.scene_pane(0, self.pane_label(0), cx);
         let secondary = vec![
-            self.scene_pane(1, self.t("参考", "Reference"), cx),
-            self.scene_pane(2, self.t("交付", "Output"), cx),
+            self.scene_pane(1, self.pane_label(1), cx),
+            self.scene_pane(2, self.pane_label(2), cx),
         ];
         let right = self.pane_strip(bands.inner(1), false, gap, secondary, cx);
         div()

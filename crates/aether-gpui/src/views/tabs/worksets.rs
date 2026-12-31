@@ -1,8 +1,17 @@
-//! 保存当前排列、各栏标签与视图；打开时使用新标签，不替换正在浏览的目录。
+//! 最近记录优先返回现场；管理面板仍可在新标签打开快照副本。
 use super::*;
 use crate::{app::Dialog, state::Tab, views::icon};
 use aether_core::settings::worksets::{self, Workset};
 use gpui_kit_material::prelude::*;
+
+fn workset_index(tabs: &[Tab], current: usize, name: &str) -> Option<usize> {
+    let matches = |tab: &Tab| tab.layout.workset_name.as_deref() == Some(name);
+    if tabs.get(current).is_some_and(matches) {
+        Some(current)
+    } else {
+        tabs.iter().rposition(matches)
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Editor {
@@ -11,6 +20,32 @@ pub(super) struct Editor {
 }
 
 impl Explorer {
+    pub(in crate::views) fn open_workset_index(&self, name: &str) -> Option<usize> {
+        workset_index(&self.tabs, self.active_tab, name)
+    }
+
+    fn open_workset_copy(&mut self, row: &Workset, window: &mut Window, cx: &mut Context<Self>) {
+        self.tabs.push(Tab::from_workset(row, self.shell()));
+        self.activate_tab(self.tabs.len() - 1, window, cx);
+    }
+
+    pub(in crate::views) fn switch_workset(
+        &mut self,
+        row: &Workset,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialog.is_some() || self.page != Page::Files {
+            return;
+        }
+        self.path_editing = false;
+        match self.open_workset_index(&row.name) {
+            Some(i) if i == self.active_tab => self.focus.focus(window, cx),
+            Some(i) => self.activate_tab(i, window, cx),
+            None => self.open_workset_copy(row, window, cx),
+        }
+    }
+
     pub(in crate::views) fn edit_workset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let layout = &self.tab().layout;
         self.tab_ui.workset = Editor {
@@ -130,8 +165,7 @@ impl Explorer {
                 .button_size(ButtonSize::Small)
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.close_dialog(window, cx);
-                    this.tabs.push(Tab::from_workset(&open, this.shell()));
-                    this.activate_tab(this.tabs.len() - 1, window, cx);
+                    this.open_workset_copy(&open, window, cx);
                 })),
             ))
             .child(crate::ui_test::probe(
@@ -210,5 +244,25 @@ impl Explorer {
         };
         self.dialog_error = Some(error);
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Tab, workset_index};
+    use aether_core::Location;
+
+    #[test]
+    fn recent_prefers_current_then_last_named_tab_and_never_a_matching_folder() {
+        let mut tabs: Vec<_> = (0..4)
+            .map(|_| Tab::new(Location::Local("/Work".into())))
+            .collect();
+        assert_eq!(workset_index(&tabs, 0, "Work"), None);
+        for i in [0, 2] {
+            tabs[i].layout.workset_name = Some("Work".into());
+        }
+        assert_eq!(workset_index(&tabs, 0, "Work"), Some(0));
+        assert_eq!(workset_index(&tabs, 1, "Work"), Some(2));
+        assert_eq!(workset_index(&tabs, 1, "work"), None);
     }
 }

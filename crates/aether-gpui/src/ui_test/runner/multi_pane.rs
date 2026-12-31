@@ -11,9 +11,6 @@ async fn choose(
 ) -> Result<()> {
     click(handle, "pane-layout-trigger", cx)?;
     polish::frames(handle, cx, 3).await?;
-    if i == 2 {
-        polish::capture(handle, "layout-picker", cx)?;
-    }
     click(handle, ("pane-layout", i), cx)?;
     polish::frames(handle, cx, 3).await?;
     let layout = inspect(handle, entity, cx, |this, _, _| this.tab().layout.current())?;
@@ -98,6 +95,9 @@ pub(super) async fn run(
         "all twelve layouts match the picker and have independent non-overlapping file areas",
     );
     click(handle, "pane-layout-trigger", cx)?;
+    polish::frames(handle, cx, 3).await?;
+    ensure!(!plugin_rows::present(handle, "layout-recent-worksets", cx)?);
+    polish::capture(handle, "layout-picker", cx)?;
     key(handle, "escape", cx)?;
     ensure!(
         !plugin_rows::present(handle, "pane-layout-grid", cx)?,
@@ -118,6 +118,13 @@ pub(super) async fn run(
         ensure!(
             entity.read_with(cx, |this, _| this.tab().active_browser) == expected,
             "{stroke} did not focus pane {expected}"
+        );
+        let current = format!("当前 · {} 栏", ['A', 'B', 'C', 'D'][expected]);
+        ensure!(
+            operation_guide::labels(handle, cx)?
+                .iter()
+                .any(|s| s.starts_with(&current)),
+            "active pane not identified: {current}"
         );
     }
     dual_pane::right_click_header(handle, entity, "dual-pane-header", 3, cx).await?;
@@ -149,15 +156,43 @@ pub(super) async fn run(
             this.transfer_target.draft.as_ref().is_some_and(|d| {
                 d.moving == moving
                     && d.target.is_none()
-                    && d.candidates[0].group == "D"
+                    && d.candidates[0].origin
+                        == crate::state::transfer_target::TargetOrigin::Pane(3)
                     && d.candidates[0].path == root.join("destination")
             })
         }));
         click(handle, ("transfer-candidate", 0usize), cx)?;
         dual_pane::review(handle, entity, cx).await?;
+        let source = root.file_name().unwrap().to_string_lossy();
+        let route = format!("A 栏「{source}」 → D 栏「destination」");
+        ensure!(
+            operation_guide::labels(handle, cx)?
+                .iter()
+                .any(|s| s.contains(&route)),
+            "missing transfer direction: {route}"
+        );
+        polish::capture(handle, if moving { "move-a-d" } else { "copy-a-d" }, cx)?;
         ensure!(!root.join("destination/alpha.txt").exists());
         if moving {
+            click(handle, "transfer-sources-toggle", cx)?;
+            polish::frames(handle, cx, 3).await?;
+            ensure!(entity.read_with(cx, |this, _| {
+                this.transfer_target.draft.as_ref().unwrap().expanded
+            }));
+            polish::capture(handle, "transfer-full-paths", cx)?;
+            for path in [root.join("alpha.txt"), root.join("destination")] {
+                ensure!(
+                    operation_guide::labels(handle, cx)?
+                        .iter()
+                        .any(|s| s.contains(&path.display().to_string())),
+                    "expanded transfer path missing: {}",
+                    path.display()
+                );
+            }
             key(handle, "escape", cx)?;
+            ensure!(
+                root.join("alpha.txt").is_file() && !root.join("destination/alpha.txt").exists()
+            );
         } else {
             dual_pane::submit(handle, entity, cx).await?;
         }
@@ -231,6 +266,16 @@ pub(super) async fn run(
         ensure!(bounds(handle, "pane-layout-trigger")?.right() <= px(w));
         click(handle, "pane-layout-trigger", cx)?;
         polish::frames(handle, cx, 4).await?;
+        ensure!(settings_position::present(
+            handle,
+            ("layout-recent", 0usize),
+            cx
+        )?);
+        ensure!(!settings_position::present(
+            handle,
+            ("layout-recent", 1usize),
+            cx
+        )?);
         polish::capture(handle, &format!("finder-layout-{w}"), cx)?;
         click(handle, ("pane-layout", 11usize), cx)?;
         polish::frames(handle, cx, 4).await?;
@@ -240,6 +285,87 @@ pub(super) async fn run(
         geometry(handle, entity, 3, cx)?;
     }
     completed.push("Finder skin wide and compact picker, four rows and grid");
+    recent_worksets(handle, entity, completed, cx).await?;
+    Ok(())
+}
+
+async fn recent_worksets(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    completed: &mut Vec<&'static str>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let (tab, count, skin) = entity.update(cx, |this, cx| {
+        let saved = aether_core::settings::worksets::saved(&this.settings).remove(0);
+        let mut rows = Vec::new();
+        for name in ["选片与交付", "Workspace", &"长名称".repeat(20), "早期项目"] {
+            let mut row = saved.clone();
+            row.name = name.to_owned();
+            rows.push(row);
+        }
+        this.set_setting("savedWorksets", json!(rows), cx);
+        (this.tab().id, this.tabs.len(), this.appearance.id.clone())
+    });
+    settings_controls::saved(handle, entity, cx).await?;
+    choose(handle, entity, 2, cx).await?;
+    click(handle, "pane-layout-trigger", cx)?;
+    polish::frames(handle, cx, 6).await?;
+    let popup = bounds(handle, "pane-layout-grid")?;
+    for i in 0usize..3 {
+        let item = bounds(handle, ("layout-recent", i))?;
+        ensure!(
+            popup.contains(&item.center()) && item.right() <= px(900.) && item.bottom() <= px(600.)
+        );
+    }
+    ensure!(!settings_position::present(
+        handle,
+        ("layout-recent", 3usize),
+        cx
+    )?);
+    ensure!(
+        operation_guide::labels(handle, cx)?
+            .iter()
+            .any(|s| s.contains(&"长名称".repeat(20)))
+    );
+    polish::capture(handle, "recent-worksets-compact", cx)?;
+    key(handle, "shift-1", cx)?;
+    key(handle, "4", cx)?;
+    ensure!(
+        plugin_rows::present(handle, "pane-layout-grid", cx)?
+            && entity.read_with(cx, |this, _| this.tab().id == tab)
+    );
+    click(handle, ("layout-recent", 0usize), cx)?;
+    wait(handle, entity, cx, "open from recent", |this| {
+        this.tab().workset_title() == "选片与交付"
+            && this.tab().layout.current() == PaneLayout::Grid
+    })
+    .await?;
+    ensure!(entity.read_with(cx, |this, _| this.tabs.len() == count + 1
+        && this.appearance.id == skin));
+    click(handle, "pane-layout-trigger", cx)?;
+    key(handle, "2", cx)?;
+    polish::frames(handle, cx, 6).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, window, _| this.tabs.len()
+            == count + 1
+            && this.tab().id == tab
+            && this.tab().layout.current() == PaneLayout::Stacked
+            && this.file_shortcuts_allowed(window))?,
+        "shortcut did not return to live workset"
+    );
+    click(handle, "pane-layout-trigger", cx)?;
+    key(handle, "2", cx)?;
+    polish::frames(handle, cx, 3).await?;
+    ensure!(inspect(handle, entity, cx, |this, window, _| this
+        .tab()
+        .id
+        == tab
+        && this.file_shortcuts_allowed(window)
+        && this.tabs.len() == count + 1
+        && aether_core::settings::worksets::saved(&this.settings)[0]
+            .name
+            == "选片与交付")?);
+    completed.push("recent worksets open across skins and switch back without replacing live tabs");
     Ok(())
 }
 

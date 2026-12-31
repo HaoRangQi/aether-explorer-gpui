@@ -1,16 +1,66 @@
 use aether_core::{ObjectIdentity, OperationResult, RequestKey, platform::ClipboardSnapshot};
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum TargetOrigin {
+    Pane(usize),
+    Recent,
+    Favorite,
+    Open,
+    Explicit,
+}
+
 #[derive(Clone)]
 pub(crate) struct TargetCandidate {
     pub path: PathBuf,
-    pub group: &'static str,
+    pub origin: TargetOrigin,
     pub identity: Option<ObjectIdentity>,
     pub historical_identity_missing: bool,
 }
 
+impl TargetCandidate {
+    pub fn new(path: PathBuf, origin: TargetOrigin) -> Self {
+        Self {
+            path,
+            origin,
+            identity: None,
+            historical_identity_missing: false,
+        }
+    }
+}
+
+fn source_directory<'a>(mut paths: impl Iterator<Item = &'a Path>) -> Option<&'a Path> {
+    let first = paths.next()?.parent()?;
+    paths.all(|p| p.parent() == Some(first)).then_some(first)
+}
+
+// 从末级向上补到第一个不同的目录；不将显示用的字符串作为路径或身份。
+pub(crate) fn directory_names(source: &Path, target: &Path) -> (String, String) {
+    let shared = if source == target {
+        0
+    } else {
+        source
+            .components()
+            .rev()
+            .zip(target.components().rev())
+            .take_while(|(a, b)| a == b)
+            .count()
+    };
+    let name = |path: &Path| {
+        let prefix = path.ancestors().nth(shared + 1);
+        prefix
+            .and_then(|p| path.strip_prefix(p).ok())
+            .unwrap_or(path)
+            .display()
+            .to_string()
+    };
+    (name(source), name(target))
+}
+
 pub(crate) struct TransferDraft {
     pub tray_items: Vec<aether_core::file_trays::FileTrayItem>,
+    pub source_directory: Option<PathBuf>,
+    pub source_slot: Option<usize>,
     pub sources: Vec<(PathBuf, ObjectIdentity)>,
     pub moving: bool,
     pub candidates: Vec<TargetCandidate>,
@@ -35,6 +85,9 @@ impl TransferTargetState {
         self.close();
         self.draft = Some(TransferDraft {
             tray_items: Vec::new(),
+            source_directory: source_directory(sources.iter().map(|(p, _)| p.as_path()))
+                .map(Path::to_owned),
+            source_slot: None,
             sources,
             moving,
             candidates: Vec::new(),
@@ -111,6 +164,37 @@ pub(crate) struct ResultReveal {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn direction_shows_the_shortest_distinct_folder_names() {
+        for (source, target, left, right) in [
+            ("/项目/原片", "/交付", "原片", "交付"),
+            ("/影棚/甲/照片", "/影棚/乙/照片", "甲/照片", "乙/照片"),
+            (
+                "/甲/存档/照片",
+                "/乙/存档/照片",
+                "甲/存档/照片",
+                "乙/存档/照片",
+            ),
+            ("/照片", "/项目/照片", "/照片", "项目/照片"),
+            ("/照片", "/照片", "照片", "照片"),
+            ("/", "/相册", "/", "相册"),
+        ] {
+            let names = directory_names(Path::new(source), Path::new(target));
+            assert_eq!(names, (left.to_string(), right.to_string()));
+        }
+    }
+
+    #[test]
+    fn mixed_sources_do_not_inherit_the_first_folder() {
+        let files = ["/原片/a.jpg", "/原片/b.jpg", "/参考/c.jpg"].map(Path::new);
+        assert_eq!(
+            source_directory(files[..2].iter().copied()),
+            Some(Path::new("/原片"))
+        );
+        assert_eq!(source_directory(files.into_iter()), None);
+        assert_eq!(source_directory(std::iter::empty()), None);
+    }
 
     #[test]
     fn late_preflight_cannot_survive_edit_close_or_reopen() {

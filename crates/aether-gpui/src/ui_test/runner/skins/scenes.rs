@@ -168,6 +168,14 @@ pub(in crate::ui_test::runner) async fn run(
     capture(handle, "yehang", cx).await?;
     click(handle, "axis-move", cx)?;
     dual_pane::review(handle, entity, cx).await?;
+    let source_name = root.file_name().unwrap().to_string_lossy();
+    let route = format!("A 栏「{source_name}」 → B 栏「destination」");
+    ensure!(
+        operation_guide::labels(handle, cx)?
+            .iter()
+            .any(|s| s.contains(&route)),
+        "axis direction: {route}"
+    );
     key(handle, "escape", cx)?;
     ensure!(root.join("alpha.txt").exists() && !root.join("destination/alpha.txt").exists());
     click(handle, "axis-swap", cx)?;
@@ -179,6 +187,13 @@ pub(in crate::ui_test::runner) async fn run(
     );
     click(handle, "axis-copy", cx)?;
     dual_pane::review(handle, entity, cx).await?;
+    let swapped = format!("B 栏「{source_name}」 → A 栏「destination」");
+    ensure!(
+        operation_guide::labels(handle, cx)?
+            .iter()
+            .any(|s| s.contains(&swapped)),
+        "swapped axis: {swapped}"
+    );
     dual_pane::submit(handle, entity, cx).await?;
     ensure!(
         std::fs::read(root.join("destination/alpha.txt"))? == b"alpha fixture\n"
@@ -273,6 +288,28 @@ pub(in crate::ui_test::runner) async fn run(
     .await?;
     click(handle, ("scene-header", 0usize), cx)?;
     capture(handle, "zhuxu", cx).await?;
+    check_files(handle, entity, &["apricot.txt"], cx)?;
+    click(handle, "selection-copy", cx)?;
+    wait(handle, entity, cx, "workset transfer candidates", |this| {
+        this.transfer_target
+            .draft
+            .as_ref()
+            .is_some_and(|draft| !draft.loading && draft.target.is_none())
+    })
+    .await?;
+    for (slot, name) in [(1, "参考「参考文档」"), (2, "交付「destination」")] {
+        click(handle, ("transfer-candidate", slot - 1usize), cx)?;
+        dual_pane::review(handle, entity, cx).await?;
+        let route = format!("主目录「{source_name}」 → {name}");
+        ensure!(
+            operation_guide::labels(handle, cx)?
+                .iter()
+                .any(|s| s.contains(&route)),
+            "workset direction: {route}"
+        );
+    }
+    key(handle, "escape", cx)?;
+    key(handle, "cmd-shift-a", cx)?;
     click(handle, ("scene-header", 2usize), cx)?;
     click(handle, "dual-layout", cx)?;
     ensure!(entity.read_with(cx, |this, _| this.tab().visible_browsers() == [2]));

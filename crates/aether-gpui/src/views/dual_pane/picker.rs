@@ -1,9 +1,12 @@
 //! 工具栏主按钮仍可快速收合。箭头选择布局，图标和文件区共用同一份分割规则。
 use super::*;
 use crate::{state::Page, ui_test::probe};
-use aether_core::skin_plugins::{MainSide, Shell};
+use aether_core::{
+    settings::worksets,
+    skin_plugins::{MainSide, Shell},
+};
 use gpui_kit::component::{Selectable, popover::Popover};
-use std::time::Duration;
+use std::{rc::Rc, time::Duration};
 
 pub(in crate::views) fn label(layout: PaneLayout) -> String {
     use PaneLayout::*;
@@ -24,7 +27,16 @@ pub(in crate::views) fn label(layout: PaneLayout) -> String {
     crate::i18n::text(zh, en)
 }
 
-fn glyph(layout: PaneLayout, side: f32, ink: Rgba) -> Div {
+fn active_cell(layout: PaneLayout, native_workset: bool, slot: usize) -> Option<usize> {
+    match layout {
+        PaneLayout::Single => None,
+        // 右主栏的主、参考、交付在图标上的顺序与原生工作集的逻辑栏号不同。
+        PaneLayout::RightMain if native_workset => Some([2, 0, 1][slot]),
+        _ => Some(slot),
+    }
+}
+
+fn glyph(layout: PaneLayout, side: f32, ink: Rgba, active: Option<usize>) -> Div {
     let stroke = px(if side > 20. { 1.6 } else { 1.35 });
     let bands = layout.bands();
     let rows = matches!(bands, Bands::Rows(_));
@@ -38,21 +50,79 @@ fn glyph(layout: PaneLayout, side: f32, ink: Rgba) -> Div {
         .border_color(ink)
         .rounded(px(2.))
         .children(bands.sizes().iter().enumerate().map(|(i, &count)| {
+            let start = bands.sizes()[..i].iter().sum::<usize>();
             cell()
                 .when(!rows, |d| d.flex_col())
                 .when(i > 0 && rows, |d| d.border_t(stroke))
                 .when(i > 0 && !rows, |d| d.border_l(stroke))
                 .children((0..count).map(|j| {
                     cell()
+                        .when(active == Some(start + j), |d| d.bg(ink.opacity(0.58)))
                         .when(j > 0 && rows, |d| d.border_l(stroke))
                         .when(j > 0 && !rows, |d| d.border_t(stroke))
                 }))
         }))
 }
 
+struct RecentWorkset {
+    row: worksets::Workset,
+    layout: PaneLayout,
+    open: bool,
+}
+
+impl RecentWorkset {
+    fn button(&self, i: usize) -> MaterialButton {
+        let t = theme::tokens();
+        let number = (i + 1).to_string();
+        let status = if self.open {
+            crate::i18n::text("已打开", "Open")
+        } else {
+            crate::i18n::text("在新标签中打开", "Open in new tab")
+        };
+        MaterialButton::new(("layout-recent", i))
+            .variant(ButtonVariant::Text)
+            .button_size(ButtonSize::Small)
+            .w_full()
+            .accessibility_label(format!(
+                "{number} · {} · {} · {status}",
+                self.row.name,
+                label(self.layout)
+            ))
+            .child(
+                div()
+                    .w_full()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(glyph(self.layout, 15., t.text, None))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(t.text)
+                            .child(self.row.name.clone()),
+                    )
+                    .when(self.open, |d| {
+                        d.child(div().flex_none().text_size(px(12.)).child(status))
+                    })
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_size(px(12.))
+                            .text_color(t.text.opacity(0.72))
+                            .child(number),
+                    ),
+            )
+    }
+}
+
 #[derive(gpui_kit::IntoElement)]
 struct LayoutTrigger {
     current: PaneLayout,
+    active: Option<usize>,
+    name: String,
     standalone: bool,
     open: bool,
 }
@@ -68,11 +138,7 @@ impl Selectable for LayoutTrigger {
 impl RenderOnce for LayoutTrigger {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let ink = theme::tokens().icon;
-        let name = format!(
-            "{} · {}",
-            crate::i18n::text("窗格布局", "Pane layout"),
-            label(self.current)
-        );
+        let name = self.name;
         let trigger = div()
             .id("pane-layout-trigger")
             .flex()
@@ -90,7 +156,9 @@ impl RenderOnce for LayoutTrigger {
             .when(self.open, |d| d.bg(ink.opacity(0.12)))
             .hover(|d| d.bg(ink.opacity(0.08)))
             .focus_visible(|d| d.bg(ink.opacity(0.15)))
-            .when(self.standalone, |d| d.child(glyph(self.current, 17., ink)))
+            .when(self.standalone, |d| {
+                d.child(glyph(self.current, 17., ink, self.active))
+            })
             .child(icon("expand_more").size(px(18.)).color(ink));
         MaterialTooltip::plain("pane-layout-tip", name)
             .show_delay(Duration::from_millis(450))
@@ -115,6 +183,10 @@ impl Explorer {
         }
     }
 
+    fn active_layout_cell(&self, layout: PaneLayout) -> Option<usize> {
+        active_cell(layout, self.native_workset_layout(), self.active_slot()?)
+    }
+
     pub(in crate::views) fn layout_glyph(&self) -> Div {
         let layout = self.orient_layout(self.tab().layout.current());
         glyph(
@@ -125,6 +197,7 @@ impl Explorer {
             } else {
                 color(ColorRole::PRIMARY)
             },
+            self.active_layout_cell(layout),
         )
     }
 
@@ -158,6 +231,17 @@ impl Explorer {
     ) -> AnyElement {
         const COLUMNS: usize = 4;
         let current = self.orient_layout(self.tab().layout.current());
+        let cell = self.active_layout_cell(current);
+        let mut name = format!("{} · {}", self.t("窗格布局", "Pane layout"), label(current));
+        if current != PaneLayout::Single
+            && let Some(slot) = self.active_slot()
+        {
+            name.push_str(&format!(
+                " · {} {}",
+                self.t("当前", "Active"),
+                self.pane_label(slot)
+            ));
+        }
         let owner = cx.entity().downgrade();
         let handles = window
             .use_keyed_state("pane-layout-focus", cx, |_, cx| {
@@ -183,6 +267,8 @@ impl Explorer {
             .track_focus(&handles[selected])
             .trigger(LayoutTrigger {
                 current,
+                active: cell,
+                name,
                 standalone,
                 open: false,
             })
@@ -194,6 +280,23 @@ impl Explorer {
             .content(move |_, _, cx| {
                 let focus = handles.clone();
                 let keyboard_owner = owner.clone();
+                // 只在弹层实际渲染时解析快照；键盘和点击指向同一批记录。
+                let recent = owner
+                    .read_with(cx, |this, _| {
+                        worksets::saved(&this.settings)
+                            .into_iter()
+                            .take(3)
+                            .map(|row| {
+                                Rc::new(RecentWorkset {
+                                    open: this.open_workset_index(&row.name).is_some(),
+                                    layout: this.orient_layout(row.layout),
+                                    row,
+                                })
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                let shortcuts = recent.clone();
                 let mut grid = div()
                     .id("pane-layout-grid")
                     .flex()
@@ -202,6 +305,20 @@ impl Explorer {
                     .gap(px(4.))
                     .on_key_down(cx.listener(move |state, event: &KeyDownEvent, window, cx| {
                         if event.keystroke.modifiers.modified() {
+                            return;
+                        }
+                        if let Some(index) = ["1", "2", "3"]
+                            .iter()
+                            .position(|key| *key == event.keystroke.key)
+                            && let Some(entry) = shortcuts.get(index)
+                        {
+                            cx.stop_propagation();
+                            if !event.is_held {
+                                state.dismiss(window, cx);
+                                let _ = keyboard_owner.update(cx, |this, cx| {
+                                    this.switch_workset(&entry.row, window, cx)
+                                });
+                            }
                             return;
                         }
                         let Some(i) = focus.iter().position(|h| h.is_focused(window)) else {
@@ -272,6 +389,7 @@ impl Explorer {
                                 } else {
                                     tokens.text.opacity(0.78)
                                 },
+                                if active { cell } else { None },
                             ))
                             .on_click(choose);
                         strip = strip.child(
@@ -283,6 +401,35 @@ impl Explorer {
                         );
                     }
                     grid = grid.child(strip);
+                }
+                if !recent.is_empty() {
+                    let mut list = div()
+                        .flex()
+                        .flex_col()
+                        .w(px(202.))
+                        .gap(px(2.))
+                        .child(div().h(px(1.)).my_1().bg(tokens.border))
+                        .child(
+                            div()
+                                .px_2()
+                                .text_size(px(12.))
+                                .text_color(tokens.text.opacity(0.72))
+                                .child(crate::i18n::text("最近保存的工作集", "Recently saved")),
+                        );
+                    for (i, entry) in recent.into_iter().enumerate() {
+                        let owner = owner.clone();
+                        let button =
+                            entry
+                                .button(i)
+                                .on_click(cx.listener(move |state, _, window, cx| {
+                                    state.dismiss(window, cx);
+                                    let _ = owner.update(cx, |this, cx| {
+                                        this.switch_workset(&entry.row, window, cx)
+                                    });
+                                }));
+                        list = list.child(probe(("layout-recent", i), button));
+                    }
+                    grid = grid.child(probe("layout-recent-worksets", list));
                 }
                 let manage = owner.clone();
                 let library = MaterialButton::new("layout-worksets")
@@ -306,12 +453,7 @@ impl Explorer {
                     .on_click(cx.listener(move |state, _, window, cx| {
                         state.dismiss(window, cx);
                         let _ = new.update(cx, |this, cx| {
-                            let slot = this
-                                .tab()
-                                .visible_browsers()
-                                .iter()
-                                .position(|&b| b == this.tab().active_browser)
-                                .unwrap_or(0);
+                            let slot = this.active_slot().unwrap_or(0);
                             this.new_pane_tab(slot, window, cx);
                         });
                     }));
@@ -323,5 +465,27 @@ impl Explorer {
                 )
             })
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{PaneLayout, active_cell};
+
+    #[test]
+    fn active_cell_follows_screen_order_except_the_native_mirrored_workset() {
+        use PaneLayout::*;
+        for layout in PaneLayout::ALL {
+            for slot in 0..layout.count() {
+                assert_eq!(
+                    active_cell(layout, false, slot),
+                    (layout != Single).then_some(slot)
+                );
+            }
+        }
+        assert_eq!(
+            [0, 1, 2].map(|slot| active_cell(RightMain, true, slot)),
+            [Some(2), Some(0), Some(1)]
+        );
     }
 }

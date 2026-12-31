@@ -1,8 +1,64 @@
 use super::*;
-use crate::state::transfer_target::resolve_path;
+use crate::state::transfer_target::{
+    TargetCandidate, TargetOrigin, TransferDraft, directory_names, resolve_path,
+};
 use aether_core::ConflictStrategy;
 
 impl Explorer {
+    fn transfer_direction(
+        &self,
+        draft: &TransferDraft,
+        target: &TargetCandidate,
+    ) -> impl IntoElement {
+        let (source, destination) = match draft.source_directory.as_deref() {
+            Some(path) => directory_names(path, &target.path),
+            None => (
+                self.t("多个来源", "Multiple folders"),
+                target
+                    .path
+                    .file_name()
+                    .unwrap_or(target.path.as_os_str())
+                    .to_string_lossy()
+                    .into_owned(),
+            ),
+        };
+        let endpoint = |slot, name: String| match slot {
+            Some(slot) => format!(
+                "{}{}",
+                self.pane_label(slot),
+                self.t("「{name}」", " “{name}”").replace("{name}", &name)
+            ),
+            None => name,
+        };
+        let from = endpoint(draft.source_slot, source);
+        let to = endpoint(
+            match target.origin {
+                TargetOrigin::Pane(slot) => Some(slot),
+                _ => None,
+            },
+            destination,
+        );
+        div()
+            .id("transfer-direction")
+            .role(accesskit::Role::Group)
+            .aria_label(format!("{from} → {to}"))
+            .flex()
+            .items_center()
+            .min_w_0()
+            .gap_2()
+            .text_size(px(15.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_ellipsis_middle()
+                    .child(from),
+            )
+            .child(div().flex_shrink_0().child("→"))
+            .child(div().min_w_0().truncate().text_ellipsis_middle().child(to))
+    }
+
     pub(crate) fn transfer_target_title(&self, action: bool) -> String {
         let Some(draft) = self.transfer_target.draft.as_ref() else {
             return String::new();
@@ -30,7 +86,7 @@ impl Explorer {
             .id("transfer-target-body")
             .flex()
             .flex_col()
-            .gap_3()
+            .gap_2()
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     this.close_dialog(window, cx);
@@ -54,6 +110,9 @@ impl Explorer {
                     cx.notify();
                 }
             }))
+            .when_some(draft.target.as_ref(), |body, target| {
+                body.child(self.transfer_direction(draft, target))
+            })
             .child(
                 div()
                     .flex()
@@ -73,17 +132,18 @@ impl Explorer {
                         MaterialButton::new("transfer-sources-toggle")
                             .variant(ButtonVariant::Text)
                             .button_size(ButtonSize::Small)
-                            .child(if draft.expanded {
-                                self.t("收起来源", "Hide sources")
+                            .labeled(if draft.expanded {
+                                self.t("收起路径", "Hide paths")
                             } else {
-                                self.t("查看来源", "Show sources")
+                                self.t("完整路径", "Show paths")
                             })
                             .on_click(cx.listener(|this, _, _, cx| {
                                 if let Some(draft) = this.transfer_target.draft.as_mut() {
                                     draft.expanded = !draft.expanded;
                                 }
                                 cx.notify();
-                            })),
+                            }))
+                            .map(|button| crate::ui_test::probe("transfer-sources-toggle", button)),
                     ),
             )
             .when(draft.expanded, |body| {
@@ -95,18 +155,39 @@ impl Explorer {
                         .flex()
                         .flex_col()
                         .gap_1()
-                        .children(draft.sources.iter().map(|(path, _)| {
+                        .text_size(px(12.))
+                        .when_some(selected, |body, target| {
+                            let label = format!("{} · {}", self.t("目标", "To"), target.display());
+                            body.child(
+                                div()
+                                    .id("transfer-destination-path")
+                                    .role(accesskit::Role::Label)
+                                    .aria_label(label.clone())
+                                    .flex_none()
+                                    .w_full()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .child(label),
+                            )
+                        })
+                        .children(draft.sources.iter().enumerate().map(|(index, (path, _))| {
+                            let label = format!("{} · {}", self.t("来源", "From"), path.display());
                             div()
-                                .text_size(px(12.))
-                                .truncate()
-                                .child(path.display().to_string())
+                                .id(("transfer-source-path", index))
+                                .role(accesskit::Role::Label)
+                                .aria_label(label.clone())
+                                .flex_none()
+                                .w_full()
+                                .child(label)
                         })),
                 )
             })
             .child(crate::ui_test::probe(
                 "transfer-target-input",
                 TextField::new("transfer-target-input", &self.form["transfer-target"])
-                    .label(self.t("目录名或绝对路径", "Folder name or absolute path"))
+                    .label(self.t(
+                        "筛选目录或输入路径（可选）",
+                        "Filter folders or enter a path (optional)",
+                    ))
                     .outlined()
                     .w_full()
                     .disabled(draft.creating)
@@ -115,15 +196,6 @@ impl Explorer {
                         "Filters recent, favorite and open folders; supports ~/ paths",
                     )),
             ));
-        body = body.child(
-            div()
-                .text_size(px(12.))
-                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t(
-                    "这是可选的目标目录筛选／路径入口；已选目标后可以留空，不是必须填写的文件名。",
-                    "This is an optional destination filter or path entry. Leave it empty after choosing a destination; it is not a required file name.",
-                )),
-        );
         let candidates = div()
             .id("transfer-candidates")
             .max_h(px(156.))
@@ -148,13 +220,12 @@ impl Explorer {
                 let group = if candidate.historical_identity_missing {
                     self.t("最近 · 待确认", "Recent · verify")
                 } else {
-                    match candidate.group {
-                        slot @ ("A" | "B" | "C" | "D") => {
-                            format!("{} {slot}", self.t("窗格", "Pane"))
-                        }
-                        "最近目标" => self.t("最近目标", "Recent"),
-                        "收藏目录" => self.t("收藏目录", "Favorites"),
-                        _ => self.t("已打开", "Open"),
+                    match candidate.origin {
+                        TargetOrigin::Pane(slot) => self.pane_label(slot),
+                        TargetOrigin::Recent => self.t("最近目标", "Recent"),
+                        TargetOrigin::Favorite => self.t("收藏目录", "Favorites"),
+                        TargetOrigin::Open => self.t("已打开", "Open"),
+                        TargetOrigin::Explicit => self.t("指定目录", "Chosen folder"),
                     }
                 };
                 crate::ui_test::probe(
@@ -203,20 +274,57 @@ impl Explorer {
                         })),
                 )
             }));
-        body = body.child(candidates)
-            .when(draft.loading, |body| body.child(div().text_size(px(12.)).child(self.t("正在读取常用位置…", "Loading destinations…"))))
-            .when(filtered.is_empty() && !draft.loading && !has_path, |body| body.child(div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t("没有匹配的已知目录，可输入路径或选择其他位置。", "No known folder matches. Enter a path or browse."))))
-            .child(div().flex().items_center().justify_between()
-                .child(MaterialButton::new("transfer-browse").variant(ButtonVariant::Text).button_size(ButtonSize::Small).disabled(draft.creating)
-                    .icon(icon("folder_open")).child(self.t("其他位置…", "Other location…"))
-                    .on_click(cx.listener(|this, _, window, cx| this.browse_transfer_target(window, cx)))
-                    .map(|button| crate::ui_test::probe("transfer-browse", button)))
-                .when(has_path, |row| row.child(MaterialButton::new("transfer-use-path").variant(ButtonVariant::Tonal).button_size(ButtonSize::Small).disabled(draft.creating)
-                    .child(self.t("检查此路径", "Check path"))
-                    .on_click(cx.listener(|this, _, _, cx| this.transfer_target_enter(cx)))
-                    .map(|button| crate::ui_test::probe("transfer-use-path", button)))))
-            .child(div().text_size(px(12.)).text_color(color(ColorRole::ON_SURFACE_VARIANT)).child(self.t("最近目标随操作历史保留；常用目录可加入收藏。", "Recent destinations follow history retention; favorite folders stay saved.")));
+        body = body
+            .child(candidates)
+            .when(draft.loading, |body| {
+                body.child(
+                    div()
+                        .text_size(px(12.))
+                        .child(self.t("正在读取常用位置…", "Loading destinations…")),
+                )
+            })
+            .when(filtered.is_empty() && !draft.loading && !has_path, |body| {
+                body.child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                        .child(self.t(
+                            "没有匹配的已知目录，可输入路径或选择其他位置。",
+                            "No known folder matches. Enter a path or browse.",
+                        )),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        MaterialButton::new("transfer-browse")
+                            .variant(ButtonVariant::Text)
+                            .button_size(ButtonSize::Small)
+                            .disabled(draft.creating)
+                            .icon(icon("folder_open"))
+                            .child(self.t("其他位置…", "Other location…"))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.browse_transfer_target(window, cx)
+                            }))
+                            .map(|button| crate::ui_test::probe("transfer-browse", button)),
+                    )
+                    .when(has_path, |row| {
+                        row.child(
+                            MaterialButton::new("transfer-use-path")
+                                .variant(ButtonVariant::Tonal)
+                                .button_size(ButtonSize::Small)
+                                .disabled(draft.creating)
+                                .child(self.t("检查此路径", "Check path"))
+                                .on_click(
+                                    cx.listener(|this, _, _, cx| this.transfer_target_enter(cx)),
+                                )
+                                .map(|button| crate::ui_test::probe("transfer-use-path", button)),
+                        )
+                    }),
+            );
         if let Some(target) = &draft.target {
             let identity_known = target.identity.is_some();
             body = body.child(
@@ -238,6 +346,7 @@ impl Explorer {
                             .text_size(px(14.))
                             .font_weight(FontWeight::MEDIUM)
                             .truncate()
+                            .text_ellipsis_middle()
                             .child(target.path.display().to_string()),
                     )
                     .when(target.historical_identity_missing, |body| body.child(

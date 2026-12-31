@@ -1,6 +1,6 @@
 use crate::{
     app::{Dialog, Explorer},
-    state::transfer_target::TargetCandidate,
+    state::transfer_target::{TargetCandidate, TargetOrigin},
 };
 use aether_core::{Location, ObjectIdentity, Store, file_trays::FileTray};
 use gpui_kit::*;
@@ -295,14 +295,6 @@ impl Explorer {
         if let Some(draft) = self.transfer_target.draft.as_mut() {
             draft.tray_items = items;
         }
-        self.choose_transfer_target(
-            TargetCandidate {
-                path,
-                identity: None,
-                group: "当前目录",
-                historical_identity_missing: false,
-            },
-            cx,
-        );
+        self.choose_transfer_target(TargetCandidate::new(path, TargetOrigin::Explicit), cx);
     }
 }

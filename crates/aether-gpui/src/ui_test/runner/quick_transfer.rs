@@ -197,10 +197,10 @@ pub(super) async fn run(
     wait(handle, entity, cx, "recent destination loaded", |this| {
         this.transfer_target.draft.as_ref().is_some_and(|draft| {
             !draft.loading
-                && draft
-                    .candidates
-                    .first()
-                    .is_some_and(|item| item.path == destination && item.group == "最近目标")
+                && draft.candidates.first().is_some_and(|item| {
+                    item.path == destination
+                        && item.origin == crate::state::transfer_target::TargetOrigin::Recent
+                })
         })
     })
     .await?;

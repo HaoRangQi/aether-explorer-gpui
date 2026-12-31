@@ -1,7 +1,7 @@
 use crate::{
     app::{Explorer, location_display},
     state::pane_layout::{Bands, PaneLayout},
-    state::transfer_target::TargetCandidate,
+    state::transfer_target::{TargetCandidate, TargetOrigin},
     theme,
     views::icon,
 };
@@ -11,7 +11,6 @@ use gpui_kit_material::{
     motion::{self, MotionToken},
     prelude::*,
 };
-use std::path::PathBuf;
 mod picker;
 pub(super) use picker::label as layout_label;
 mod resize;
@@ -21,9 +20,48 @@ mod side_tabs;
 mod split;
 
 impl Explorer {
+    pub(super) fn pane_label(&self, slot: usize) -> String {
+        if self.native_workset_layout() {
+            return match slot {
+                0 => self.t("主目录", "Main"),
+                1 => self.t("参考", "Reference"),
+                _ => self.t("交付", "Output"),
+            };
+        }
+        if self.tab().layout.current() == PaneLayout::SideBySide
+            && self.shell() != aether_core::skin_plugins::Shell::Transfer
+        {
+            return if slot == 0 {
+                self.t("左栏", "Left pane")
+            } else {
+                self.t("右栏", "Right pane")
+            };
+        }
+        self.t("{slot} 栏", "Pane {slot}")
+            .replace("{slot}", split::SLOT_NAMES[slot])
+    }
+
+    pub(super) fn active_slot(&self) -> Option<usize> {
+        let visible = self.tab().visible_browsers();
+        visible
+            .iter()
+            .position(|&browser| browser == self.tab().active_browser)
+    }
+
     // 标题不在目录列表命中区内。右键也要先切到所指目录，再交给共享菜单。
-    fn pane_header(&self, index: usize, cx: &Context<Self>) -> Div {
+    fn pane_header(&self, slot: usize, cx: &Context<Self>) -> Stateful<Div> {
+        let browser = self.tab().visible_browsers()[slot];
+        let index = self.tab().pane_for_browser(browser);
+        let path = location_display(&self.tab().panes[index].location);
+        let label = format!("{} · {path}", self.pane_label(slot));
         div()
+            .id(("split-header", slot))
+            .role(accesskit::Role::Group)
+            .aria_label(if self.tab().active_browser == browser {
+                format!("{} · {label}", self.t("当前", "Active"))
+            } else {
+                label
+            })
             .cursor_pointer()
             .on_mouse_down(
                 MouseButton::Left,
@@ -153,22 +191,18 @@ impl Explorer {
                 {
                     return None;
                 }
-                Some(TargetCandidate {
-                    path: target.clone(),
-                    group: split::SLOT_NAMES[slot],
-                    identity: None,
-                    historical_identity_missing: false,
-                })
+                Some(TargetCandidate::new(
+                    target.clone(),
+                    TargetOrigin::Pane(slot),
+                ))
             })
     }
 
-    pub(super) fn opposite_directory(&self, index: usize, moving: bool) -> Option<PathBuf> {
+    pub(super) fn opposite_directory(&self, index: usize, moving: bool) -> Option<TargetCandidate> {
         if !self.tab().is_dual() {
             return None;
         }
-        self.pane_destinations(index, moving)
-            .next()
-            .map(|candidate| candidate.path)
+        self.pane_destinations(index, moving).next()
     }
 
     pub(crate) fn transfer_to_opposite(
@@ -178,20 +212,12 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(path) = self.opposite_directory(index, moving) else {
+        let Some(target) = self.opposite_directory(index, moving) else {
             return;
         };
         self.activate_file_pane(index, window, cx);
         self.open_transfer_target(moving, window, cx);
-        self.choose_transfer_target(
-            TargetCandidate {
-                path,
-                identity: None,
-                group: "对侧目录",
-                historical_identity_missing: false,
-            },
-            cx,
-        );
+        self.choose_transfer_target(target, cx);
     }
 
     pub(super) fn render_dual_panes(
@@ -224,11 +250,7 @@ impl Explorer {
                 let selected = pane.selection.targets().len();
                 let copy_enabled = self.opposite_directory(index, false).is_some();
                 let move_enabled = self.opposite_directory(index, true).is_some();
-                let side = if side_index == 0 {
-                    self.t("左栏", "Left pane")
-                } else {
-                    self.t("右栏", "Right pane")
-                };
+                let side = self.pane_label(side_index);
                 let copy_label = if side_index == 0 {
                     self.t("复制到右栏", "Copy to right pane")
                 } else {
@@ -260,7 +282,7 @@ impl Explorer {
                     }))
                     .child(crate::ui_test::probe(
                         ("dual-pane-header", side_index),
-                        self.pane_header(index, cx)
+                        self.pane_header(side_index, cx)
                             .flex()
                             .flex_col()
                             .gap_1()

@@ -160,6 +160,14 @@ pub(super) async fn run(
     check_files(handle, entity, &["alpha.txt"], cx)?;
     click(handle, ("dual-copy", 0usize), cx)?;
     review(handle, entity, cx).await?;
+    let folder = root.file_name().unwrap().to_string_lossy();
+    let route = format!("左栏「{folder}」 → 右栏「destination」");
+    ensure!(
+        operation_guide::labels(handle, cx)?
+            .iter()
+            .any(|s| s.contains(&route)),
+        "missing opposite pane direction: {route}"
+    );
     ensure!(
         !root.join("destination/alpha.txt").exists(),
         "copy ran before confirmation"
@@ -226,6 +234,22 @@ pub(super) async fn run(
 
     click(handle, ("dual-pane-header", 1usize), cx)?;
     check_files(handle, entity, &["child.txt"], cx)?;
+    // 上一项操作的结果提示位于右下角，等它退出后再点击右栏的移动按钮。
+    wait(handle, entity, cx, "previous result toast", |this| {
+        this.notice.current.is_none()
+    })
+    .await?;
+    click(handle, ("dual-move", 1usize), cx)?;
+    review(handle, entity, cx).await?;
+    let route = format!("右栏「destination」 → 左栏「{folder}」");
+    ensure!(
+        operation_guide::labels(handle, cx)?
+            .iter()
+            .any(|s| s.contains(&route)),
+        "missing reverse direction: {route}"
+    );
+    key(handle, "escape", cx)?;
+    ensure!(root.join("destination/child.txt").is_file() && !root.join("child.txt").exists());
     key(handle, "cmd-w", cx)?;
     key(handle, "cmd-shift-t", cx)?;
     wait(handle, entity, cx, "restored dual pane", |this| {

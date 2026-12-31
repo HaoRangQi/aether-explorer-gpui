@@ -55,8 +55,7 @@ impl Explorer {
         let count = pane.projected.indices.len();
         let selected = !pane.selection.targets().is_empty();
         let mut header = self
-            .pane_header(index, cx)
-            .id(("split-header", slot))
+            .pane_header(slot, cx)
             .flex()
             .items_center()
             .flex_shrink_0()

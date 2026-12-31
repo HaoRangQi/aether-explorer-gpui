@@ -2,7 +2,9 @@ use crate::{
     app::{Dialog, Explorer},
     state::{
         LoadState, Page,
-        transfer_target::{FileTaskKind, ResultReveal, SubmittedFileTask, TargetCandidate},
+        transfer_target::{
+            FileTaskKind, ResultReveal, SubmittedFileTask, TargetCandidate, TargetOrigin,
+        },
     },
     views::chrome::notice::NoticeAction,
 };
@@ -225,7 +227,7 @@ impl Explorer {
                             TargetCandidate {
                                 path,
                                 identity: Some(identity),
-                                group: "新建的文件夹",
+                                origin: TargetOrigin::Explicit,
                                 historical_identity_missing: false,
                             },
                             cx,

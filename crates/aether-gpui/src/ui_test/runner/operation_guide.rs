@@ -1,13 +1,13 @@
 use super::*;
 
-fn labels(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Vec<String>> {
+pub(super) fn labels(handle: AnyWindowHandle, cx: &mut AsyncApp) -> Result<Vec<String>> {
     let tree = handle
         .update(cx, |_, window, _| window.debug_a11y_tree_json())?
-        .context("guide requires GPUI_A11Y_ACTIVE=1")?;
+        .context("labels require GPUI_A11Y_ACTIVE=1")?;
     let tree: serde_json::Value = serde_json::from_str(&tree)?;
     Ok(tree["nodes"]
         .as_object()
-        .context("guide AX nodes")?
+        .context("AX nodes")?
         .values()
         .filter_map(|node| node["aria"]["label"].as_str().map(str::to_owned))
         .collect())
