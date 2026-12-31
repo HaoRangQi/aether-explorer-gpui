@@ -10,6 +10,7 @@
   "candidateBuild": null,
   "candidateStatus": "not-designated",
   "currentReports": [
+    "2026-12-31-backlog.md",
     "2026-12-31-midline.md",
     "2026-12-26-plugins.md",
     "2026-12-25-community-and-draft.md",
@@ -513,6 +514,7 @@
     "ui-file-windows.json"
   ],
   "assets": [
+    "2026-12-31-backlog.md",
     "2026-12-31-midline.md",
     "2026-12-26-plugins.md",
     "2026-12-25-community-and-draft.md",

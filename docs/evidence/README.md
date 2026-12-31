@@ -4,7 +4,7 @@
 
 **[12 月 31 日 · 开发分支 P6–P10](2026-12-31-midline.md)**：用示例试四栏工作集、目录对比、插件发现和本地规则。[双架构本地 build 3](2026-12-31-midline.md#双架构试用包复验)补验跨架构恢复、断连、同名换盘与更新中断；与社区发行分开编号。另见[10 万项滚动与四栏窗口回收](directory-responsiveness.md)。
 
-历史复核：[38 项部分实现与 TXT 入口](feature-coverage.md)、[升级与文件操作验收](2026-12-25-community-and-draft.md)和[文档治理记录](documentation-governance.md)。追溯旧包请查[分阶段交付记录](../STATUS-history.md)。
+**[12 月 31 日 · 遗留任务核对](2026-12-31-backlog.md)**：哪些旧任务已有后续证据、哪些功能仍有差异，以及哪些验收需要设备或授权。原始记录见[迁移功能覆盖](feature-coverage.md)、[升级与文件操作验收](2026-12-25-community-and-draft.md)和[文档治理记录](documentation-governance.md)。追溯旧包请查[分阶段交付记录](../STATUS-history.md)。
 
 本目录的历史 build 记录（包括 build 62）只反映各自采样时点。此前完整整合开发分支的过程见[2026-12-05 治理记录](documentation-governance.md#2026-12-05全部开发分支归并)；用户随后要求只保留 `develop` 的操作与核对见[2026-12-14 治理记录](documentation-governance.md#2026-12-14本地与-github-只保留-develop)。正常应用 build 8 与独立候选 build 9 仍按各自证据理解。
 
