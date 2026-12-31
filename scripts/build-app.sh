@@ -204,4 +204,7 @@ codesign --verify --deep --strict "$app"
 rm -rf "$output_app"
 mv "$app" "$output_app"
 rm -f "$output_directory/Aether Explorer GPUI.dmg"
-printf 'Built: %s/%s\n' "$PWD" "$output_app"
+if [[ "$output_app" != /* ]]; then
+  output_app="$PWD/$output_app"
+fi
+printf 'Built: %s\n' "$output_app"
