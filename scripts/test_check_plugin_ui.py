@@ -342,7 +342,7 @@ class PluginUI(unittest.TestCase):
             (captures / "skin-mulan-compact.png").write_bytes(b"capture")
             with self.assertRaisesRegex(RuntimeError, "skin-search-expanded"):
                 gate.smoke(self.root, self.profile, "skins")
-            for name in ("search-expanded", "search-compact", "devices",
+            for name in ("switch-default-colors", "search-expanded", "search-compact", "devices",
                          "devices-compact", "tags", "navigation-more", "dual-light", "dual-dark"):
                 (captures / f"skin-{name}.png").write_bytes(b"capture")
             gate.smoke(self.root, self.profile, "skins")
@@ -360,6 +360,7 @@ class PluginUI(unittest.TestCase):
         with patch.object(gate, "smoke") as run:
             gate.skins(self.root, external)
             self.assertEqual([call.args for call in run.call_args_list], [
+                (self.root, self.root / "inspector-profile", "skin-inspector"),
                 (self.root, self.root / "scene-profile", "skin-scenes"),
                 (self.root, self.root / "scene-profile", "skin-scenes-reload"),
                 (self.root, self.root / "skin-profile", "skins"),
@@ -412,7 +413,7 @@ class PluginUI(unittest.TestCase):
         with patch.object(gate, "smoke", side_effect=preview) as run:
             with self.assertRaisesRegex(RuntimeError, "items-draft.json"):
                 gate.skins(self.root, gate.ROOT / "plugins/skins")
-            self.assertEqual(run.call_count, 1)
+            self.assertEqual([call.args[2] for call in run.call_args_list], ["skin-inspector", "skin-scenes"])
 
     def test_lan_icons_require_their_checks_and_captures(self):
         scenario = "icon-lan"

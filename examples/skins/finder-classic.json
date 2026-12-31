@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "indie.finder-classic",
   "name": "访达 · 经典",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "contributes": {"skin": {
     "layout": {"shell": "classic", "navigation": ["tabs", "sidebar"], "stack": false},
     "geometry": {
@@ -72,15 +72,6 @@
           {"type": "button", "action": "refresh"}
         ]},
         "content": {"type": "element", "layout": "column", "style": {"grow": 1}, "children": [
-          {"type": "switch", "when": "files", "yes": {"type": "element", "layout": "row", "id": "file-tools-bar", "dragWindow": true,
-            "style": {"minHeight": 48, "shrink": false, "align": "center", "paddingLeft": 16, "paddingRight": 14, "gap": 4, "foreground": "$muted"},
-            "children": [
-              {"type": "switch", "when": "selection", "yes": {"type": "row", "gap": 4, "children": [
-                {"type": "label", "text": "已选择", "size": 12}, {"type": "label", "bind": "selected", "size": 12}, {"type": "label", "text": "项，共", "size": 12}
-              ]}},
-              {"type": "label", "bind": "items", "size": 12}, {"type": "label", "text": "项", "size": 12},
-              {"type": "spacer"}, {"type": "use", "name": "file-tools"}
-            ]}},
           {"type": "element", "layout": "row", "when": "showTabs",
             "style": {"height": 44, "align": "center", "paddingLeft": 8, "paddingRight": 8, "background": "$block", "shrink": false},
             "children": [{"type": "slot", "name": "tabs"}, {"type": "slot", "name": "tabMenu"}]},
@@ -90,7 +81,14 @@
           ]},
           {"type": "switch", "when": "files", "yes": {"type": "use", "name": "line"}},
           {"type": "switch", "when": "files", "yes": {"type": "element", "layout": "row", "style": {"height": 52, "align": "center", "gap": 4, "paddingLeft": 8, "paddingRight": 8, "shrink": false}, "children": [
-            {"type": "slot", "name": "address"}, {"type": "slot", "name": "tasks"}
+            {"type": "slot", "name": "address"},
+            {"type": "element", "layout": "row", "style": {"shrink": false, "align": "center", "gap": 4, "paddingLeft": 6, "foreground": "$muted"}, "children": [
+              {"type": "switch", "when": "selection", "yes": {"type": "row", "gap": 4, "children": [
+                {"type": "label", "text": "已选择", "size": 12}, {"type": "label", "bind": "selected", "size": 12}, {"type": "label", "text": "项，共", "size": 12}
+              ]}},
+              {"type": "label", "bind": "items", "size": 12}, {"type": "label", "text": "项", "size": 12}
+            ]},
+            {"type": "slot", "name": "tasks"}
           ]}}
         ]}
       },
@@ -100,7 +98,7 @@
             "style": {"height": "fill", "paddingLeft": 80, "paddingRight": 8, "align": "center", "justify": "end"}, "children": [
               {"type": "slot", "name": "windowControls"}, {"type": "button", "action": "settings"}, {"type": "use", "name": "tab-toggle"}
             ]},
-          {"type": "use", "name": "title"}, {"type": "slot", "name": "views"}, {"type": "slot", "name": "sort"},
+          {"type": "use", "name": "title"}, {"type": "use", "name": "file-tools"}, {"type": "slot", "name": "views"}, {"type": "slot", "name": "sort"},
           {"type": "button", "action": "preview"}, {"type": "slot", "name": "more"}, {"type": "slot", "name": "search"}
         ]},
         {"type": "element", "layout": "row", "style": {"grow": 1}, "children": [
@@ -119,7 +117,7 @@
               {"type": "switch", "when": "sidebarVisible", "yes": {"type": "element", "id": "toggle-navigation", "class": "tool", "label": "显示或隐藏边栏", "hover": {"background": "$block"},
                 "onClick": {"kind": "toggle", "state": "showRail"}, "children": [{"type": "graphic", "symbol": "view_sidebar", "size": 20}]}},
               {"type": "use", "name": "title"}, {"type": "use", "name": "tab-toggle"}, {"type": "button", "action": "settings"},
-              {"type": "slot", "name": "views"},
+              {"type": "use", "name": "file-tools"}, {"type": "slot", "name": "views"},
               {"type": "button", "action": "preview"}, {"type": "slot", "name": "more"}, {"type": "slot", "name": "search"}
             ]},
           {"type": "element", "layout": "row", "style": {"grow": 1}, "children": [

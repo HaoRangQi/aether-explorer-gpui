@@ -303,8 +303,8 @@ impl Explorer {
                         .text_size(px(12.))
                         .text_color(crate::theme::tokens().secondary)
                         .child(self.t(
-                            "皮肤改变界面结构，主题只改变颜色。选择下方主题后，所有皮肤都会沿用你的配色。",
-                            "Skins change the layout; themes change colors. Your selected theme applies across skins.",
+                            "切换皮肤时使用它的默认配色。也可以在下方选择其他主题。",
+                            "Switching skins applies the new skin’s default colors. You can choose another theme below.",
                         )),
                 )
                 .when(registry.current().contributes.skin.light.is_some(), |d| d.child(
@@ -319,8 +319,8 @@ impl Explorer {
 }
 pub(super) fn preview(package: &SkinPackage, dark: bool, settings: &aether_core::Settings) -> Div {
     let s = &package.contributes.skin;
-    let follow_theme = SkinRegistry::from_settings(settings).follow_theme;
-    let p = if follow_theme {
+    let registry = SkinRegistry::from_settings(settings);
+    let p = if registry.follow_theme && registry.current().id == package.id {
         None
     } else {
         if dark { &s.dark } else { &s.light }.as_ref()

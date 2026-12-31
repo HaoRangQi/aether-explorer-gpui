@@ -161,7 +161,7 @@ impl Explorer {
                         probe("tree-sidebar", self.render_sidebar(cx))
                     }
                     Widget::Preview if panels.preview => {
-                        probe("tree-preview", self.render_preview(window, cx))
+                        probe("tree-preview", self.render_preview(row, window, cx))
                     }
                     Widget::Status if self.page == Page::Files => {
                         let status = self.render_status(window, cx);

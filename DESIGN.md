@@ -44,7 +44,7 @@ Windows 长持目录句柄允许重命名；cap-std 中依赖路径的原语在�
 <spec-entry category="arch" keywords="skins,plugins,appearance,navigation,ui-tree" date="2026-12-30" source="crates/aether-skin/src/ui.rs:1；crates/aether-gpui/src/views/skin_tree.rs:1；crates/aether-skin/src/registry.rs:58；crates/aether-gpui/src/views/composition.rs:1；crates/aether-gpui/src/views/skin_trial.rs:1；crates/aether-gpui/src/services/bundled_skins.rs:17；crates/aether-core/src/settings/appearance_presets.rs:34；crates/aether-gpui/src/views/skin.rs:39；plugins/skins/default.json:1">
 皮肤改变完整界面骨架，主题只改变颜色。产品提供原版、暮岚、晴屿、夜航与竹序，共用声明式协议；旧的第三方包继续可安装，不再交付简约样包。原版定义内嵌为不可覆盖的回退包。`layout.shell` 为 `classic`（旧包默认）、`sidebar`、`panorama`、`transfer` 或 `workset`，不根据第三方 ID 分派产品渲染。
 
-`skinPlugins` 是安装、启停、当前选择、classic 方向偏好及 `followTheme` 的持久 owner；`Appearance` 在原有设置同步点派生。显式选主题／调颜色后 `followTheme: true`，工作区使用既有主题 owner。静态山景上叠加的品牌文字与菜单图标保留皮肤声明的图文配色，山景隐藏时跟随主题。恢复皮肤默认配色只改该优先级，不删除用户主题。切换不重建标签、目录、选区或任务。安装不抢占；禁用／卸载回原版。
+`skinPlugins` 是安装、启停、当前选择、classic 方向偏好及 `followTheme` 的持久 owner；`Appearance` 在原有设置同步点派生。切换到不同皮肤时，`SkinRegistry::select` 将 `followTheme` 设为 `false`，按当前明暗模式显示目标皮肤的配色。没有声明配色的皮肤沿用应用主题。显式选主题／调颜色后 `followTheme: true`；重复选择同一皮肤、安装、升级或重启不覆盖该选择。静态山景上的品牌文字与菜单图标保留作者配色。恢复皮肤默认配色不删除用户主题。切换不重建标签、目录、选区或任务。安装不抢占；禁用／卸载回原版。
 
 首个窗口打开前，宿主从安装包读取四个指定 ID 的皮肤。新配置默认原版，四套随包皮肤直接可选。`skinPlugins.bundled` 区分随包与手动安装：已标记且已安装时只接受更高的随包版本，保留启停和选择；已标记但缺包表示已卸载，只能显式重装。手动更新同 ID 后转为本地管理，导入设置也不赋予包官方来源。原版始终可用。
 

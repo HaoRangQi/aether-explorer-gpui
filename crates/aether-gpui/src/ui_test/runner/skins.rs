@@ -5,6 +5,7 @@ mod collections;
 mod composition;
 mod controls;
 mod full_window;
+pub(super) mod inspector;
 mod interactions;
 mod runtime_collections;
 pub(super) mod scenes;
@@ -341,6 +342,17 @@ pub(super) async fn run(
     apply(handle, entity, "new.mulan", cx).await?;
     ensure!(inspect(handle, entity, cx, |this, _, _| this
         .sidebar_shell()
+        && this.navigation_tokens().block == rgb(0x282247)
+        && crate::theme::tokens().selected_bg == rgb(0xE7DFFF)
+        && this.settings.string("colorSelectedBg") == "#BDE5D6")?);
+    capture(handle, "skin-switch-default-colors", cx).await?;
+    entity.update(cx, |this, cx| {
+        this.set_setting("colorSelectedBg", "#BDE5D6".into(), cx);
+    });
+    settled(handle, entity, cx).await?;
+    ensure!(inspect(handle, entity, cx, |this, _, _| this
+        .navigation_colors()
+        .is_none()
         && crate::theme::tokens().selected_bg == rgb(0xBDE5D6))?);
     click(handle, "settings", cx)?;
     category_settings::select_section(handle, entity, 0, cx).await?;

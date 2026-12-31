@@ -275,7 +275,7 @@ fn old_packages_default_to_classic_shell_and_explicit_shells_round_trip() {
 }
 
 #[test]
-fn theme_precedence_survives_skin_update_restart_and_disable() {
+fn theme_override_survives_reload_and_updates_until_switching_skins() {
     let mut registry = SkinRegistry::default();
     registry
         .install(&serde_json::to_vec(&package()).unwrap())
@@ -289,6 +289,10 @@ fn theme_precedence_survives_skin_update_restart_and_disable() {
     restored
         .install(&serde_json::to_vec(&package()).unwrap())
         .unwrap();
+    restored.select("new.mulan").unwrap();
+    assert!(restored.follow_theme);
+    assert!(restored.select("missing.skin").is_err());
+    assert!(restored.follow_theme);
     restored.change("new.mulan", Some(false)).unwrap();
     assert_eq!(restored.current(), default_package());
     assert_eq!(
@@ -297,5 +301,14 @@ fn theme_precedence_survives_skin_update_restart_and_disable() {
     );
     restored.change("new.mulan", Some(true)).unwrap();
     restored.select("new.mulan").unwrap();
-    assert_eq!(serde_json::to_value(restored).unwrap()["followTheme"], true);
+    assert!(!restored.follow_theme);
+    restored.follow_theme = true;
+    restored
+        .install(include_bytes!("../../../plugins/skins/yehang.json"))
+        .unwrap();
+    assert!(restored.follow_theme);
+    restored.select("new.yehang").unwrap();
+    assert!(!restored.follow_theme);
+    settings.set("skinPlugins", json!(restored)).unwrap();
+    assert_eq!(SkinRegistry::from_settings(&settings), restored);
 }

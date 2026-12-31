@@ -235,16 +235,21 @@ impl SkinRegistry {
     }
 
     pub fn select(&mut self, id: &str) -> Result<()> {
-        if id == default_package().id {
-            self.active = None;
+        let next = if id == default_package().id {
+            None
         } else if self
             .packages
             .iter()
             .any(|p| p.enabled && p.package.id == id)
         {
-            self.active = Some(id.into())
+            Some(id.into())
         } else {
             return Err(invalid("Unavailable skin"));
+        };
+        // 换肤时先展示作者配色；重复选择不覆盖用户刚调好的主题。
+        if self.active != next {
+            self.active = next;
+            self.follow_theme = false;
         }
         Ok(())
     }

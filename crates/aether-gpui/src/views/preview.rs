@@ -40,7 +40,12 @@ impl Explorer {
         cx.notify();
     }
 
-    pub fn render_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_preview(
+        &mut self,
+        parent_row: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let entrance = super::motion::Entrance::sample(
             "preview-entrance",
             self.assets.reduced_motion,
@@ -117,7 +122,9 @@ impl Explorer {
             .left(entrance.offset(14.))
             .opacity(entrance.opacity())
             .min_h_0()
-            .flex_shrink_0()
+            // 横排固定栏宽；竖排只占剩余高度，让长详情在栏内滚动。
+            .when(parent_row, |d| d.flex_shrink_0())
+            .when(!parent_row, |d| d.flex_1())
             .when(self.geometry().preview_inset == 0, |d| {
                 d.border_l_1().border_color(self.inspector_tokens().divider)
             })

@@ -157,18 +157,28 @@ pub(crate) async fn run(
     }
     for (width, height, shot) in [(1200., 800., "wide"), (900., 600., "compact")] {
         toolbar_layout::resize_to(handle, width, height, cx).await?;
-        let controls = bounds(handle, "file-tools-bar")?;
+        let title = bounds(handle, "folder-title")?;
         let first = bounds(handle, "tree-NewFolder")?;
         let terminal = bounds(handle, "open-terminal")?;
         let last = bounds(handle, "tree-Refresh")?;
-        ensure!(
-            first.right() <= terminal.left()
-                && terminal.right() <= last.left()
-                && controls.contains(&terminal.center())
-                && last.right() <= px(width)
-        );
-        check_drag(handle, controls.center(), true, cx)?;
         let views = bounds(handle, "view-switcher")?;
+        let search = bounds(handle, "directory-search")?;
+        let files = bounds(handle, "tree-files")?;
+        ensure!(
+            title.size.width > px(0.)
+                && title.right() <= first.left()
+                && first.right() <= terminal.left()
+                && terminal.right() <= last.left()
+                && last.right() <= views.left()
+                && views.right() <= search.left()
+                && search.right() <= px(width)
+                && [first, terminal, last, search]
+                    .iter()
+                    .all(|b| (b.center().y - views.center().y).abs() <= px(1.))
+                && files.top() <= title.bottom() + px(1.),
+            "{shot}: expected inline tools and files just below the title: {title:?} {first:?} {terminal:?} {last:?} {views:?} {search:?} {files:?}"
+        );
+        check_drag(handle, title.center(), true, cx)?;
         check_drag(
             handle,
             point(views.left() - px(2.), views.center().y),
@@ -178,7 +188,7 @@ pub(crate) async fn run(
         for target in [
             bounds(handle, "tree-Back")?,
             terminal,
-            bounds(handle, "directory-search")?,
+            search,
             bounds(handle, "toggle-tabs")?,
             bounds(handle, ("view", 1usize))?,
             first,

@@ -75,7 +75,7 @@ fn terminal_is_a_single_native_control_without_command_parameters() {
 }
 
 #[test]
-fn finder_classic_has_three_file_tools_without_replacing_the_default() {
+fn finder_classic_places_three_file_tools_before_views_without_replacing_the_default() {
     use aether_skin::ui::{Action, Node, Widget};
     let bytes = include_bytes!("../../../examples/skins/finder-classic.json");
     let mut registry = aether_skin::SkinRegistry::default();
@@ -98,6 +98,20 @@ fn finder_classic_has_three_file_tools_without_replacing_the_default() {
         (*first, *name, *last),
         (Action::NewFolder, Widget::Terminal, Action::Refresh)
     );
+    for width in [900., 960., 1200.] {
+        let Node::Element(window) = &ui.at_width(width).body else {
+            panic!("Expected a window canvas");
+        };
+        let Node::Element(header) = &window.children[0] else {
+            panic!("Expected a title bar");
+        };
+        assert!(
+            header.children.windows(2).any(|pair| matches!(pair,
+                [Node::Use { name }, Node::Slot { name: Widget::Views }] if name == "file-tools"
+            )),
+            "Expected tools immediately before views at {width} dp"
+        );
+    }
 }
 
 #[test]

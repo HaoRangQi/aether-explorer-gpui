@@ -32,6 +32,7 @@ DIRECTORY_CHECKS = ("source-byte-order-resize-no-reload", "source-hidden-enter-f
 DIRECTORY_IMAGES = ("source-sorted", "source-table", "source-details", "source-grid", "source-columns",
                     "source-dual", "source-fallback", "source-large")
 SKIN_CHECKS = {
+    "skin-inspector": ("inspector-wheel-reaches-last-action-and-returns-with-pinned-title",),
     "skin-scenes": ("external-composition-wide-and-compact", "live-reload-invalid-retains-layout-and-cancel",
                     "default-uses-shared-item-templates", "external-item-layout-and-native-events",
                     "item-live-edit-invalid-and-cancel",
@@ -73,7 +74,7 @@ SKIN_IMAGES = tuple(f"skin-{name}" for name in
                     ("default", "default-dark", "clone", "mulan",
                      "mulan-dark", "mulan-compact", "picker", "author", "theme", "tree",
                      "search-expanded", "search-compact", "devices", "devices-compact",
-                     "tags", "navigation-more", "dual-light", "dual-dark"))
+                     "tags", "navigation-more", "dual-light", "dual-dark", "switch-default-colors"))
 ICON_CHECKS = {
     "icon-lan": ("external-icon-install-keeps-selection", "lan-icon-choice-only-changes-icons",
                  "lan-icons-list-grid-columns-light-dark", "lan-icons-keep-thumbnails-and-tags",
@@ -223,6 +224,10 @@ def smoke(root, profile, scenario, label=None):
                                 for size in ("wide", "dark", "compact", "compact-dark"))
                 images += tuple(f"style-{style}-{size}" for style in ("arc", "finder", "explorer")
                                 for size in ("wide", "dark", "compact"))
+            if scenario == "skin-inspector":
+                images = tuple(f"inspector-{skin}-{edge}"
+                               for skin in ("aether.default", "new.mulan", "new.qingyu", "new.yehang", "new.zhuxu")
+                               for edge in ("top", "bottom"))
             if scenario == "skins":
                 images = SKIN_IMAGES
         if scenario == "plugin-directory":
@@ -319,6 +324,7 @@ def skins(root, directory):
     bundled.mkdir(parents=True)
     for name in ("mulan", "qingyu", "yehang", "zhuxu"):
         shutil.copy2(ROOT / "plugins/skins" / f"{name}.json", bundled)
+    smoke(root, root / "inspector-profile", "skin-inspector")
     smoke(root, root / "scene-profile", "skin-scenes")
     draft = next(fixtures.glob("*-draft.json"), None)
     if draft:
