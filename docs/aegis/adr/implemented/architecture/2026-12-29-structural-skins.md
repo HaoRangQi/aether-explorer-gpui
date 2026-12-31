@@ -60,3 +60,13 @@ P5 将前述“五种 Shell 作为持续绘制能力”的决定收敛为兼容�
 旧 JSON 数据入口保留至明确的未来协议迁移，不是待删除的重复绘制器。全窗口验证使用编译后只改 ID/名称的原版副本，比较明暗、宽窄、标签方向几何并执行真实操作；Arc/访达/资源管理器式样包由同一二进制安装。当前源码、验收证据和兼容边界以 `docs/aegis/work/2026-12-30-skin-runtime-completion/` 为准。DESIGN、STATUS、作者指南和插件索引同步本决定。
 
 </spec-entry>
+
+<spec-entry category="arch" keywords="skins,canvas,material,glass,compatibility" date="2026-12-31" source="crates/aether-skin/src/canvas.rs；crates/aether-gpui/src/views/glass/integration/component.rs；crates/aether-gpui/src/ui_test/runner/finder_material.rs">
+
+## 材质由元素声明，资源由窗口管理
+
+为侧栏、工具栏等区域逐个增加单例槽，无法表达两个浮动面板或重新组合的控件。改由 `element.style.material` 声明 `solid/surface/glass/controlGlass`，内联优先于样式类。原背景槽只作为兼容入口。真实文件与按钮仍归原容器，材质不接收事件。重复项模板和交互态不能分配材质。
+
+按展开路径区分实例，布局阶段记录实际边界、裁剪和圆角，在组件自身层级合成。自绘透镜共用窗口已有调度器、壁纸缓存和整组采样上限；小控件按次数和设备像素限制同帧 GPU 采样。用户选择与系统可读性策略优先，皮肤不能访问源图。接入示例见 `examples/skins/finder-classic.json` 与 `examples/skins/lagoon.json`，边界见皮肤作者指南。
+
+</spec-entry>
