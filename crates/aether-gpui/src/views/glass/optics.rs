@@ -792,20 +792,36 @@ impl FieldCache {
     }
 }
 
-pub(crate) fn relative_luminance(rgb: [f64; 3]) -> f64 {
-    let f = |x: f64| {
-        if x <= 0.04045 {
-            x / 12.92
-        } else {
-            ((x + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2])
+fn linear_channel(x: f64) -> f64 {
+    if x <= 0.04045 {
+        x / 12.92
+    } else {
+        ((x + 0.055) / 1.055).powf(2.4)
+    }
 }
-pub(crate) fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let a = relative_luminance(a);
-    let b = relative_luminance(b);
+
+fn luminance([r, g, b]: [f64; 3]) -> f64 {
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+pub(crate) fn relative_luminance(rgb: [f64; 3]) -> f64 {
+    luminance(rgb.map(linear_channel))
+}
+
+// 纹理的实色像素只有 256 种通道值。复用与浮点路径完全相同的转换，不量化混合色。
+pub(super) fn pixel_luminance(rgb: [u8; 3]) -> f64 {
+    static LINEAR: std::sync::LazyLock<[f64; 256]> =
+        std::sync::LazyLock::new(|| std::array::from_fn(|x| linear_channel(x as f64 / 255.)));
+    let table = &*LINEAR;
+    luminance(rgb.map(|v| table[usize::from(v)]))
+}
+
+pub(super) fn luminance_contrast(a: f64, b: f64) -> f64 {
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+pub(crate) fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
+    luminance_contrast(relative_luminance(a), relative_luminance(b))
 }
 pub(crate) fn rgba_to_bgra(bytes: &mut [u8]) {
     for p in bytes.as_chunks_mut::<4>().0 {
@@ -816,6 +832,17 @@ pub(crate) fn rgba_to_bgra(bytes: &mut [u8]) {
 #[cfg(test)]
 mod extended_tests {
     use super::*;
+
+    #[test]
+    fn pixel_luminance_matches_float_for_every_channel_level() {
+        for value in 0..=u8::MAX {
+            let rgb = [value, 255 - value, value.rotate_left(3)];
+            assert_eq!(
+                pixel_luminance(rgb),
+                relative_luminance(rgb.map(|v| f64::from(v) / 255.))
+            );
+        }
+    }
 
     #[derive(Clone, Copy, Debug)]
     enum Fixture {

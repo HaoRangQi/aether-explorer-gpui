@@ -7,7 +7,7 @@ use super::{
     memory::Reservation,
     optics::{
         FieldCache, FieldSpec, GeometryField, Grade, Image, LensBounds, MAX_SLOT_SAMPLES, contrast,
-        interpolate_field,
+        interpolate_field, luminance_contrast, pixel_luminance, relative_luminance,
     },
     surface::{BgraFrame, rgba_to_bgra_with_check},
 };
@@ -842,6 +842,10 @@ fn measure_row(
     y: usize,
     minima: &mut ContrastMinima,
 ) {
+    // 主次文字通常都是实色，整行只需转换一次；透明前景仍逐像素混合。
+    let inks = foregrounds
+        .colors
+        .map(|[r, g, b, _]| relative_luminance([r, g, b]));
     for x in 0..image.width {
         // 圆角外的同源 B 不承载该表面前景；所有非零 AA coverage 仍逐像素检查。
         if field.coverage(y * image.width + x) <= 0.0 {
@@ -858,6 +862,11 @@ fn measure_row(
                 image.rgba[i + ch] as f64 / 255.0 * coverage
                     + backdrop.sample_window(wx, wy, ch) * (1.0 - coverage)
             })
+        };
+        let light = if image.rgba[i + 3] == 255 {
+            pixel_luminance([image.rgba[i], image.rgba[i + 1], image.rgba[i + 2]])
+        } else {
+            relative_luminance(background)
         };
         for (index, color) in foregrounds.colors[..foregrounds.len].iter().enumerate() {
             if let Some(region) = foregrounds.regions[index] {
@@ -876,9 +885,14 @@ fn measure_row(
                     continue;
                 }
             }
-            let foreground =
-                std::array::from_fn(|ch| color[ch] * color[3] + background[ch] * (1.0 - color[3]));
-            let ratio = contrast(foreground, background);
+            let ratio = if color[3] == 1.0 {
+                luminance_contrast(inks[index], light)
+            } else {
+                let foreground = std::array::from_fn(|ch| {
+                    color[ch] * color[3] + background[ch] * (1.0 - color[3])
+                });
+                contrast(foreground, background)
+            };
             minima[index] = Some(minima[index].map_or(ratio, |minimum| minimum.min(ratio)));
         }
     }
