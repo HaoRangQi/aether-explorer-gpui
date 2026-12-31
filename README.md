@@ -258,6 +258,7 @@ preview="$(mktemp -d)" &&
 按需要选择一条命令。生成 DMG 时脚本会重新构建应用：
 
 ```sh
+./scripts/build-app.sh --preview  # 本机试用，退出时清理本次编译缓存
 ./scripts/build-app.sh
 ./scripts/make-dmg.sh
 ```

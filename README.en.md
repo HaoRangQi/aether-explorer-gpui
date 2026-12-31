@@ -258,6 +258,7 @@ Use copies in `$preview/files`. To run with your default profile later, use `./s
 Choose one command. Creating a DMG also rebuilds the app:
 
 ```sh
+./scripts/build-app.sh --preview  # Local preview; remove its temporary build cache on exit
 ./scripts/build-app.sh
 ./scripts/make-dmg.sh
 ```
