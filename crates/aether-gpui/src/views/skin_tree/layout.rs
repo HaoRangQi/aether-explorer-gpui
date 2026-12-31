@@ -19,6 +19,16 @@ pub(super) struct Canvas<'a> {
     pub inspector: WorkbenchTokens,
 }
 
+// 每级最多 32 个子项、深度最多 16。按源下标而非可见次序编码，
+// 同一组件重复 use、切换分支或折叠前面的兄弟节点时不会串用纹理。
+#[derive(Clone, Copy)]
+struct Path(u128);
+impl Path {
+    fn child(self, index: usize) -> Self {
+        Self((self.0 << 6) | index as u128)
+    }
+}
+
 #[derive(Default)]
 struct Stretch {
     grip: bool,
@@ -31,15 +41,15 @@ impl Canvas<'_> {
     pub fn draw(
         &self,
         tree: &TreeLayout,
-        mut leaf: impl FnMut(&Node, bool, Option<Div>) -> Option<AnyElement>,
+        mut leaf: impl FnMut(&Node, bool, Option<(Div, u128)>) -> Option<AnyElement>,
     ) -> (Option<AnyElement>, AnyElement) {
         let header = tree
             .header
             .as_ref()
-            .and_then(|group| self.group(group, true, false, &mut leaf))
+            .and_then(|group| self.group(group, true, false, Path(1), &mut leaf))
             .map(|(element, _)| element);
         let (body, _) = self
-            .node(&tree.body, false, &mut leaf)
+            .node(&tree.body, false, Path(2), &mut leaf)
             .unwrap_or_else(|| (div().into_any_element(), Stretch::default()));
         (header, body)
     }
@@ -48,12 +58,13 @@ impl Canvas<'_> {
         &self,
         node: &Node,
         parent_row: bool,
-        leaf: &mut impl FnMut(&Node, bool, Option<Div>) -> Option<AnyElement>,
+        path: Path,
+        leaf: &mut impl FnMut(&Node, bool, Option<(Div, u128)>) -> Option<AnyElement>,
     ) -> Option<(AnyElement, Stretch)> {
         let mut stretch = Stretch::default();
         let element = match node {
             Node::Use { name } => {
-                return self.node(self.ui?.components.get(name)?, parent_row, leaf);
+                return self.node(self.ui?.components.get(name)?, parent_row, path, leaf);
             }
             Node::Switch { when, yes, no } => {
                 return self.node(
@@ -63,6 +74,7 @@ impl Canvas<'_> {
                         no.as_ref()?
                     },
                     parent_row,
+                    path.child(usize::from(self.facts.visible(*when))),
                     leaf,
                 );
             }
@@ -85,8 +97,8 @@ impl Canvas<'_> {
                 .min_w_0()
                 .min_h_0();
                 let mut children = Vec::new();
-                for node in &element.children {
-                    if let Some((child, grows)) = self.node(node, row, leaf) {
+                for (index, node) in element.children.iter().enumerate() {
+                    if let Some((child, grows)) = self.node(node, row, path.child(index), leaf) {
                         stretch.grip |= grows.grip;
                         stretch.files |= grows.files;
                         stretch.horizontal |= grows.horizontal;
@@ -121,10 +133,10 @@ impl Canvas<'_> {
                         }
                     });
                 }
-                leaf(node, parent_row, Some(block))?
+                leaf(node, parent_row, Some((block, path.0)))?
             }
             Node::Row(g) | Node::Column(g) => {
-                return self.group(g, matches!(node, Node::Row(_)), parent_row, leaf);
+                return self.group(g, matches!(node, Node::Row(_)), parent_row, path, leaf);
             }
             Node::Divider {} => {
                 let line = div().bg(self.base.divider).flex_shrink_0();
@@ -162,7 +174,8 @@ impl Canvas<'_> {
         group: &Group,
         row: bool,
         parent_row: bool,
-        leaf: &mut impl FnMut(&Node, bool, Option<Div>) -> Option<AnyElement>,
+        path: Path,
+        leaf: &mut impl FnMut(&Node, bool, Option<(Div, u128)>) -> Option<AnyElement>,
     ) -> Option<(AnyElement, Stretch)> {
         if !self.facts.visible(group.when) {
             return None;
@@ -170,8 +183,8 @@ impl Canvas<'_> {
         let mut stretch = Stretch::default();
         let mut children = Vec::with_capacity(group.children.len());
         let mut content = false;
-        for node in &group.children {
-            if let Some((element, child)) = self.node(node, row, leaf) {
+        for (index, node) in group.children.iter().enumerate() {
+            if let Some((element, child)) = self.node(node, row, path.child(index), leaf) {
                 content |= !matches!(node, Node::Divider {} | Node::Spacer {});
                 stretch.grip |= child.grip;
                 stretch.files |= child.files;

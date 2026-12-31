@@ -6,6 +6,7 @@ struct GlassInput {
     float4 bounds;
     float4 output;
     float4 look;
+    float4 tint;
 };
 
 float3 behind(texture2d<float, access::sample> source, float2 point) {
@@ -35,7 +36,7 @@ kernel void glass_pilot(
 ) {
     float2 point = (float2(index) + 0.5) / input.output.xy * input.bounds.zw;
     float2 halfSize = input.bounds.zw * 0.5;
-    float radius = halfSize.y;
+    float radius = clamp(input.look.y, 0.0, min(halfSize.x, halfSize.y));
     float2 local = point - halfSize;
     float2 q = abs(local) - halfSize + radius;
     float distance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
@@ -62,6 +63,7 @@ kernel void glass_pilot(
     color = mix(float3(luma), color, 1.12);
     float dark = input.output.w;
     color = mix(color, mix(float3(1.0), float3(0.04, 0.055, 0.065), dark), mix(0.07, 0.17, dark));
+    color = mix(color, input.tint.rgb, input.tint.a * 0.12);
     float light = pow(max(dot(normal, normalize(float2(-0.45, -0.9))), 0.0), 1.8);
     float seam = exp(-pow((inset - 0.65) / 0.48, 2.0));
     float tail = exp(-inset / 2.2);

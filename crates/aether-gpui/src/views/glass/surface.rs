@@ -372,6 +372,9 @@ impl<G: CohortTextures> PaintFrame<G> {
     }
 }
 impl PaintFrame<TextureGroup> {
+    pub fn slot_texture(&self, index: usize) -> Option<DynamicTexture> {
+        self.texture(self.snapshot.frame_index(index)?)
+    }
     pub fn texture(&self, index: usize) -> Option<DynamicTexture> {
         if self.snapshot.cancellation.load(Ordering::Acquire) != self.snapshot.epoch {
             return None;

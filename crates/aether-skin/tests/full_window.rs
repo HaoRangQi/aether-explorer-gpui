@@ -83,13 +83,15 @@ fn finder_classic_places_three_file_tools_before_views_without_replacing_the_def
     assert_eq!(registry.current(), default_package());
     registry.select("indie.finder-classic").unwrap();
     let ui = registry.current().contributes.skin.ui.as_ref().unwrap();
-    let Node::Row(row) = &ui.components["file-tools"] else {
+    let Node::Element(row) = &ui.components["file-tools"] else {
         panic!("Expected a horizontal file tools group");
     };
+    assert_eq!(row.layout, aether_skin::canvas::Layout::Row);
+    assert_eq!(
+        row.material(None),
+        aether_skin::canvas::Material::ControlGlass
+    );
     let [
-        Node::Slot {
-            name: Widget::ActionsSurface,
-        },
         Node::Button { action: first, .. },
         Node::Slot { name },
         Node::Button { action: last, .. },
@@ -108,6 +110,7 @@ fn finder_classic_places_three_file_tools_before_views_without_replacing_the_def
         let Node::Element(header) = &window.children[0] else {
             panic!("Expected a title bar");
         };
+        assert_eq!(header.material(None), aether_skin::canvas::Material::Glass);
         assert!(
             header.children.windows(2).any(|pair| matches!(pair,
                 [Node::Use { name }, Node::Slot { name: Widget::Views }] if name == "file-tools"
@@ -156,4 +159,31 @@ fn legacy_transfer_navigation_projects_to_a_narrow_column() {
     let rail = rail(&ui.wide.body).expect("transfer navigation keeps its own fixed column");
     assert_eq!(rail.layout, Layout::Column);
     assert_eq!(rail.style.width, Some(Length::Dp(70)));
+}
+
+#[test]
+fn independent_lagoon_reuses_material_classes_and_overrides_the_file_panel() {
+    use aether_skin::{canvas::Material, ui::Node};
+    let mut registry = aether_skin::SkinRegistry::default();
+    registry
+        .install(include_bytes!("../../../examples/skins/lagoon.json"))
+        .unwrap();
+    registry.select("studio.lagoon").unwrap();
+    let ui = registry.current().contributes.skin.ui.as_ref().unwrap();
+    let Node::Element(browser) = &ui.components["browser"] else {
+        panic!("Expected browser")
+    };
+    for (child, expected) in browser
+        .children
+        .iter()
+        .zip([Material::Glass, Material::Surface])
+    {
+        let Node::Element(element) = child else {
+            panic!("Expected an element")
+        };
+        let class = &ui.styles[element.class.as_ref().unwrap()];
+        assert_eq!(class.material, Some(Material::Glass));
+        assert_eq!(element.material(Some(class)), expected);
+    }
+    assert_eq!(ui.styles["tools"].material, Some(Material::ControlGlass));
 }

@@ -21,7 +21,7 @@ use std::{
 };
 
 pub(crate) const SOFT_DEADLINE: Duration = Duration::from_millis(250);
-// 为整组三个表面的采样与全像素对比度扫描保留 250 ms 预算。
+// 为整组表面的采样与全像素对比度扫描保留 250 ms 预算。
 pub(crate) const MAX_RASTER_SCALE: f64 = 1.0;
 pub(crate) const SNAPSHOT_OVERHEAD: usize = 64 * 1024;
 
@@ -126,7 +126,7 @@ pub(crate) struct Request {
     pub source: WallpaperSource,
     pub backdrop: BackdropSpec,
     pub backing_scale: f64,
-    pub slots: [Option<SlotRequest>; 3],
+    pub slots: Vec<Option<SlotRequest>>,
 }
 impl SlotRequest {
     fn matches(self, other: Self) -> bool {
@@ -172,12 +172,13 @@ impl SlotRequest {
     }
 }
 impl Request {
-    /// 固定三个表面的完整普通快照；revision 与实际数据都必须匹配。
+    /// 内置表面与可见组件的完整快照；revision 与实际数据都必须匹配。
     pub fn matches(&self, other: &Self) -> bool {
         self.key == other.key
             && self.source == other.source
             && self.backdrop == other.backdrop
             && self.backing_scale == other.backing_scale
+            && self.slots.len() == other.slots.len()
             && self
                 .slots
                 .iter()
@@ -189,6 +190,9 @@ impl Request {
                 })
     }
     fn validate(&self) -> Result<(), Failure> {
+        if self.slots.len() > super::MAX_SLOTS {
+            return Err(Failure::OverBudget);
+        }
         if self.key.source != GlassSource::Wallpaper
             || self.key.wallpaper != self.source.revision()
             || self.source.path().as_os_str().as_encoded_bytes().len() > 4096
@@ -226,7 +230,7 @@ pub(crate) struct CpuCache {
     decoded: Option<Arc<Decoded>>,
     backdrop: Option<Arc<CachedBackdrop>>,
     fields: FieldCache,
-    field_tickets: [Option<Arc<Reservation>>; 3],
+    field_tickets: Vec<Option<Arc<Reservation>>>,
 }
 
 pub(crate) trait Clock: Send + Sync {
@@ -283,7 +287,7 @@ impl WorkCheck {
 
 pub(crate) struct RasterPlan {
     pub backdrop: BackdropSpec,
-    pub fields: [Option<FieldSpec>; 3],
+    pub fields: Vec<Option<FieldSpec>>,
     pub peak_bytes: usize,
     after_decode: usize,
 }
@@ -323,9 +327,11 @@ impl RasterPlan {
             .allocation()
             .map_err(|_| Failure::OverBudget)?
             .rgba_bytes;
-        let mut active = std::array::from_fn::<_, 3, _>(|i| {
-            request.slots[i].is_some_and(|s| s.intersects(backdrop))
-        });
+        let mut active: Vec<_> = request
+            .slots
+            .iter()
+            .map(|slot| slot.is_some_and(|s| s.intersects(backdrop)))
+            .collect();
         let samples = |slot: SlotRequest, scale: f64| -> Option<usize> {
             FieldSpec::new(
                 slot.bounds.size.x,
@@ -344,7 +350,7 @@ impl RasterPlan {
                 *enabled = false;
             }
         }
-        let total = |scale: f64, active: &[bool; 3]| -> Option<usize> {
+        let total = |scale: f64, active: &[bool]| -> Option<usize> {
             let mut sum = 0usize;
             for (i, enabled) in active.iter().enumerate() {
                 if *enabled {
@@ -354,9 +360,14 @@ impl RasterPlan {
             Some(sum)
         };
         while !total(0.5, &active).is_some_and(|n| n <= MAX_SLOT_SAMPLES) {
-            let largest = (0..3)
+            let largest = (0..active.len())
                 .filter(|i| active[*i])
-                .max_by_key(|i| samples(request.slots[*i].unwrap(), 0.5))
+                .max_by_key(|i| {
+                    (
+                        *i >= super::HOST_SLOTS,
+                        samples(request.slots[*i].unwrap(), 0.5),
+                    )
+                })
                 .ok_or(Failure::OverBudget)?;
             active[largest] = false;
         }
@@ -375,11 +386,11 @@ impl RasterPlan {
         }
         // FieldSpec 使用百万分之一 scale；向下取整使量化不越过刚验证的 cap。
         scale = (scale * 1_000_000.0).floor() / 1_000_000.0;
-        let mut fields = [None; 3];
+        let mut fields = vec![None; active.len()];
         let mut new_fields = 0usize;
         let mut output = b_bytes;
         let mut cached_fields = cache.fields.clone();
-        for i in 0..3 {
+        for i in 0..active.len() {
             if !active[i] {
                 continue;
             }
@@ -450,11 +461,11 @@ pub(crate) struct CpuOutput {
     pub generation: u64,
     pub request: Request,
     pub frames: Vec<BgraFrame>,
-    pub slots: [Option<usize>; 3],
+    pub slots: Vec<Option<usize>>,
     #[cfg(test)]
-    pub grades: [Option<Grade>; 3],
+    pub grades: Vec<Option<Grade>>,
     #[cfg(any(test, all(feature = "visual-test", target_os = "macos")))]
-    pub min_contrasts: [Option<ContrastMinima>; 3],
+    pub min_contrasts: Vec<Option<ContrastMinima>>,
     pub cache: CpuCache,
     _frames_ticket: Reservation,
     _overhead: Arc<Reservation>,
@@ -586,7 +597,7 @@ impl Work {
         self.check.trace("backdrop");
         self.check.poll()?;
         let mut fields = FieldCache::default();
-        let mut field_tickets = [None, None, None];
+        let mut field_tickets = vec![None; self.plan.fields.len()];
         for (i, spec) in self.plan.fields.iter().enumerate() {
             self.check.poll()?;
             let Some(spec) = spec else {
@@ -649,7 +660,7 @@ impl Work {
             rgba_to_bgra_with_check(width, height, image.rgba, &mut || check.stage())
                 .map_err(|error| Failure::from_stage(&error.to_string()))
         };
-        let mut frames = Vec::with_capacity(4);
+        let mut frames = Vec::with_capacity(1 + self.plan.fields.len());
         frames.push(convert(
             Image {
                 width: image.width,
@@ -660,11 +671,11 @@ impl Work {
         )?);
         #[cfg(feature = "visual-test")]
         self.check.trace("root-bgra");
-        let mut slots = [None; 3];
+        let mut slots = vec![None; self.plan.fields.len()];
         #[cfg(test)]
-        let mut grades = [None; 3];
+        let mut grades = vec![None; self.plan.fields.len()];
         #[cfg(any(test, all(feature = "visual-test", target_os = "macos")))]
-        let mut min_contrasts = [None; 3];
+        let mut min_contrasts = vec![None; self.plan.fields.len()];
         for (i, frame_index) in slots.iter_mut().enumerate() {
             self.check.poll()?;
             let Some(spec) = self.plan.fields[i] else {
@@ -690,7 +701,10 @@ impl Work {
                         grade,
                         &mut || self.check.stage(),
                         |image, y| {
-                            composite_lens_row(image, b, slot.bounds, y);
+                            // 组件在原层级绘制，透明圆角要保留下层内容而不是补成壁纸。
+                            if i < super::HOST_SLOTS {
+                                composite_lens_row(image, b, slot.bounds, y);
+                            }
                             if !slot.foregrounds.auto_contrast {
                                 return true;
                             }
@@ -712,7 +726,12 @@ impl Work {
                 self.check.trace(&format!("slot-{i}-contrasts-{candidate}"));
                 if let Some(image) = image {
                     if slot.foregrounds.auto_contrast {
-                        validate_minima(&minima, slot.foregrounds)?;
+                        if let Err(error) = validate_minima(&minima, slot.foregrounds) {
+                            if i < super::HOST_SLOTS {
+                                return Err(error);
+                            }
+                            break;
+                        }
                     }
                     accepted = Some((image, grade, minima));
                     break;
@@ -721,7 +740,13 @@ impl Work {
                     break;
                 }
             }
-            let (image, _grade, _minima) = accepted.ok_or(Failure::Readability)?;
+            let Some((image, _grade, _minima)) = accepted else {
+                if i < super::HOST_SLOTS {
+                    return Err(Failure::Readability);
+                }
+                // 自绘区前景与作者底色不兼容时仅退回该组件的实色。
+                continue;
+            };
             *frame_index = Some(frames.len());
             #[cfg(test)]
             {
@@ -931,7 +956,7 @@ pub(crate) mod tests {
                     gradient_start: None,
                 },
                 backing_scale: 1.0,
-                slots: [
+                slots: vec![
                     Some(SlotRequest {
                         bounds: LensBounds {
                             origin: Vec2 { x: 5.25, y: 3.75 },
@@ -953,6 +978,30 @@ pub(crate) mod tests {
             }
         }
     }
+    #[test]
+    fn arbitrary_regions_share_one_root_and_shrink_without_stale_frames() {
+        let fixture = Fixture::new();
+        let mut request = fixture.request();
+        let first = request.clone();
+        request.slots.extend([first.slots[0]; 5]);
+        assert!(!first.matches(&request) && !request.matches(&first));
+        let ledger = MemoryLedger::new(super::super::memory::WINDOW_CPU_LIMIT);
+        let output = admit(request.clone(), CpuCache::default(), &ledger, 1)
+            .run()
+            .result
+            .unwrap();
+        assert_eq!(output.frames.len(), 7);
+        assert_eq!(output.slots[7], Some(6));
+        let next = admit(first, output.cache.clone(), &ledger, 2)
+            .run()
+            .result
+            .unwrap();
+        assert_eq!(next.frames.len(), 2);
+        assert_eq!(next.slots.len(), 3);
+        request.slots.resize(100, None);
+        assert!(request.validate().is_err());
+    }
+
     impl Drop for Fixture {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.dir);
@@ -1015,15 +1064,17 @@ pub(crate) mod tests {
         request.backdrop.width = 1200.;
         request.backdrop.height = 800.;
         let template = request.slots[0].unwrap();
-        request.slots = [(216., 743.), (953., 743.), (220., 34.)].map(|(x, y)| {
-            Some(SlotRequest {
-                bounds: LensBounds {
-                    size: Vec2 { x, y },
-                    ..template.bounds
-                },
-                ..template
+        request.slots = [(216., 743.), (953., 743.), (220., 34.)]
+            .map(|(x, y)| {
+                Some(SlotRequest {
+                    bounds: LensBounds {
+                        size: Vec2 { x, y },
+                        ..template.bounds
+                    },
+                    ..template
+                })
             })
-        });
+            .to_vec();
         let ledger = MemoryLedger::new(super::super::memory::WINDOW_CPU_LIMIT);
         let mut work = admit(request, CpuCache::default(), &ledger, 1);
         work.surface = Some(session);

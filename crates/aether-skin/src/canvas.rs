@@ -131,6 +131,16 @@ pub struct Gradient {
     #[serde(default)]
     pub angle: u16,
 }
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Material {
+    #[default]
+    Solid,
+    Surface,
+    Glass,
+    ControlGlass,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Style {
@@ -152,6 +162,8 @@ pub struct Style {
     pub radius: Option<u8>,
     pub border: Option<u8>,
     pub border_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub material: Option<Material>,
     pub background: Option<String>,
     pub foreground: Option<String>,
     pub gradient: Option<Gradient>,
@@ -214,6 +226,16 @@ pub(crate) fn paint(value: &str) -> bool {
                 | "transparent"
         )
 }
+impl Element {
+    /// 与尺寸、颜色一样，内联声明优先；显式 solid 可以取消类上的玻璃。
+    pub fn material(&self, class: Option<&Style>) -> Material {
+        self.style
+            .material
+            .or_else(|| class?.material)
+            .unwrap_or_default()
+    }
+}
+
 impl Style {
     pub(crate) fn validate(&self) -> Result<()> {
         if [self.width, self.height]
@@ -267,6 +289,9 @@ impl Style {
             .any(|s| !paint(s))
         {
             return Err(invalid("Canvas colors require #RRGGBB or a semantic color"));
+        }
+        if self.material.unwrap_or_default() != Material::Solid && self.gradient.is_some() {
+            return Err(invalid("Canvas gradients require solid material"));
         }
         if self
             .gradient

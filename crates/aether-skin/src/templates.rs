@@ -206,6 +206,11 @@ impl Check {
             Node::Row(g) | Node::Column(g) => {
                 if let Some(style) = &g.style {
                     style.validate()?;
+                    if style.material.is_some() {
+                        return Err(invalid(
+                            "Declare material on the containing element, not repeated items",
+                        ));
+                    }
                     if matches!(
                         style.overflow,
                         Some(crate::canvas::Overflow::ScrollX | crate::canvas::Overflow::ScrollY)

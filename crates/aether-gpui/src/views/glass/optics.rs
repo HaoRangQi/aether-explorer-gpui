@@ -719,7 +719,7 @@ pub(crate) struct FieldCacheStats {
 
 #[derive(Clone, Default)]
 pub(crate) struct FieldCache {
-    slots: [Option<Arc<GeometryField>>; 3],
+    slots: [Option<Arc<GeometryField>>; super::MAX_SLOTS],
     stats: FieldCacheStats,
 }
 impl FieldCache {
@@ -1070,7 +1070,7 @@ mod extended_tests {
             400_000
         );
         assert!(cache.allocation_for(1, large).is_err());
-        assert!(cache.allocation_for(3, spec).is_err());
+        assert!(cache.allocation_for(super::super::MAX_SLOTS, spec).is_err());
     }
 
     #[test]

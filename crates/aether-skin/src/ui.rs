@@ -500,6 +500,21 @@ impl<'a> Check<'a> {
                         _ => {}
                     }
                 }
+                let class = element.class.as_ref().and_then(|c| self.ui.styles.get(c));
+                if element.material(class) != crate::canvas::Material::Solid
+                    && (element.style.gradient.is_some()
+                        || class.is_some_and(|s| s.gradient.is_some()))
+                {
+                    return Err(invalid("Canvas gradients require solid material"));
+                }
+                if [&element.hover, &element.pressed, &element.focused]
+                    .iter()
+                    .any(|s| s.material.is_some())
+                {
+                    return Err(invalid(
+                        "Declare material on the element or its class, not interaction states",
+                    ));
+                }
                 for style in [
                     &element.style,
                     &element.hover,

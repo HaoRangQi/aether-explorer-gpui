@@ -75,7 +75,11 @@ impl Explorer {
         let dragged = cx.global::<Windows>().1.as_ref().is_some_and(|session| {
             session.source.entity_id() == cx.entity_id() && session.ids.contains(&id)
         });
-        let glass = self.wallpaper_glass_mode() && selected && !dragged && !compact;
+        let glass = self.wallpaper_glass_mode()
+            && !self.skin_ui.tabs_on_material
+            && selected
+            && !dragged
+            && !compact;
         let tokens = if vertical {
             self.navigation_tokens()
         } else {

@@ -15,8 +15,56 @@ fn layout() -> Layout {
             Some(Placement::new(42, rect(210., 7., 120., 34.), strip)),
         ],
         tab_foregrounds: [Some(Placement::new(42, rect(260., 15., 17., 17.), strip)); 3],
+        components: Vec::new(),
         panel: None,
     }
+}
+
+#[::core::prelude::v1::test]
+fn component_lenses_use_the_actual_clip_and_release_hidden_or_excess_regions() {
+    let mut layout = layout();
+    let bounds = rect(15., 20., 100., 40.);
+    let mut lens = ComponentLens {
+        path: 12,
+        bounds,
+        mask: bounds,
+        radius: 8,
+        base: rgb(0x123456),
+        foreground: None,
+    };
+    assert_eq!(layout.register(lens), Some(super::super::HOST_SLOTS));
+    assert_eq!(layout.register(lens), Some(super::super::HOST_SLOTS));
+    let before = layout.geometry_key();
+    lens.mask = rect(15., 35., 100., 25.);
+    layout.register(lens);
+    assert_ne!(before, layout.geometry_key());
+    assert_eq!(layout.components.len(), 1);
+    let fixture = super::super::pipeline::tests::Fixture::new();
+    let mut ui = ui(&fixture.source);
+    ui.update_layout(layout.clone());
+    let request = ui.take_request().unwrap();
+    let slot = request.slots.last().unwrap().unwrap();
+    assert_eq!(slot.radius, 8.);
+    assert_eq!(slot.grade.tint, material::rgb(lens.base));
+    assert_eq!(slot.bounds.size.y, 40.);
+    let mut hidden = layout.clone();
+    hidden.components.clear();
+    lens.mask = rect(0., 0., 0., 0.);
+    assert!(hidden.register(lens).is_none());
+    lens.mask = bounds;
+    lens.bounds = rect(0., 0., 4096., 4096.);
+    assert!(hidden.register(lens).is_none());
+    ui.update_layout(hidden);
+    assert_eq!(
+        ui.take_request().unwrap().slots.len(),
+        super::super::HOST_SLOTS
+    );
+    lens.bounds = bounds;
+    for path in 100..130 {
+        lens.path = path;
+        layout.register(lens);
+    }
+    assert_eq!(layout.components.len(), super::super::MAX_COMPONENTS);
 }
 
 fn ui(source: &WallpaperSource) -> GlassUi {

@@ -18,7 +18,11 @@ use std::sync::Arc;
 use std::{cell::RefCell, rc::Rc};
 
 mod behavior;
+mod component;
 mod foreground;
+use component::ComponentLens;
+pub(in crate::views) use component::ComponentPaint;
+type SharedPaint = Rc<RefCell<Option<PaintFrame<TextureGroup>>>>;
 #[cfg(test)]
 mod topology_tests;
 
@@ -78,7 +82,8 @@ impl Placement {
 struct Layout {
     viewport: Bounds<Pixels>,
     scale: f32,
-    slots: [Option<Placement>; 3],
+    slots: [Option<Placement>; super::HOST_SLOTS],
+    components: Vec<ComponentLens>,
     tab_foregrounds: [Option<Placement>; 3],
     panel: Option<Bounds<Pixels>>,
 }
@@ -111,6 +116,15 @@ impl Layout {
                 slots: self
                     .slots
                     .map(|slot| slot.map(|slot| slot.quantized(scale))),
+                components: self
+                    .components
+                    .iter()
+                    .map(|c| ComponentLens {
+                        bounds: quantized(c.bounds, scale),
+                        mask: quantized(c.mask, scale),
+                        ..*c
+                    })
+                    .collect(),
                 tab_foregrounds: self
                     .tab_foregrounds
                     .map(|slot| slot.map(|slot| slot.quantized(scale))),
@@ -163,7 +177,7 @@ impl Inputs {
         }
         let source = self.source.clone()?;
         let (style, dispersion) = self.style?;
-        let mut slots = [None; 3];
+        let mut slots = vec![None; super::HOST_SLOTS];
         for (i, placement) in layout.slots.iter().enumerate() {
             let Some(placement) = placement else { continue };
             if placement.mask.size.width <= px(0.) || placement.mask.size.height <= px(0.) {
@@ -203,6 +217,27 @@ impl Inputs {
                 foregrounds,
             });
         }
+        for lens in &layout.components {
+            let mut grade = self
+                .palette
+                .grade(Surface::Sidebar, self.opacities[1], style);
+            let mut palette = self.palette;
+            if let Some(foreground) = lens.foreground {
+                palette.tokens.text = foreground;
+            }
+            grade.tint = material::rgb(lens.base);
+            grade.alpha = f64::from(lens.base.a) * f64::from(self.opacities[1]) / 100.;
+            slots.push(Some(SlotRequest {
+                bounds: lens_bounds(lens.bounds, layout.viewport),
+                radius: f64::from(lens.radius),
+                range: f64::from(self.range) / 100.,
+                dispersion: f64::from(dispersion) / 100.,
+                grade,
+                foregrounds: palette
+                    .foregrounds(Surface::Toolbar)
+                    .auto_contrast(self.auto_contrast),
+            }));
+        }
         Some(Request {
             key: RequestKey {
                 wallpaper: source.revision(),
@@ -234,6 +269,9 @@ pub(crate) struct GlassUi {
     session: Option<Arc<SurfaceSession>>,
     pub(crate) service_failed: bool,
     frame: Rc<RefCell<Layout>>,
+    paint: SharedPaint,
+    #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+    controls: crate::glass_pilot::ControlBudget,
     layout: Layout,
     geometry: Option<GeometryKey>,
     inputs: Option<Inputs>,
@@ -258,6 +296,14 @@ impl GlassUi {
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn placement(&self, slot: Slot) -> Option<(u64, Bounds<Pixels>, Bounds<Pixels>)> {
         self.layout.slots[slot as usize].map(|slot| (slot.id, slot.bounds, slot.mask))
+    }
+    #[cfg(all(feature = "visual-test", target_os = "macos"))]
+    pub(crate) fn component_lenses(&self) -> Vec<(u128, Bounds<Pixels>, Bounds<Pixels>, u8)> {
+        self.layout
+            .components
+            .iter()
+            .map(|c| (c.path, c.bounds, c.mask, c.radius))
+            .collect()
     }
     #[cfg(all(feature = "visual-test", target_os = "macos"))]
     pub(crate) fn tab_foregrounds(&self) -> [Option<PlacementProbe>; 3] {
@@ -402,6 +448,11 @@ impl Explorer {
             ui.revision += 1;
             ui.inputs = Some(inputs.clone());
         }
+        ui.paint = Default::default();
+        #[cfg(all(feature = "toolbar-glass", target_os = "macos"))]
+        {
+            ui.controls = Default::default();
+        }
         ui.frame = Rc::new(RefCell::new(Layout {
             scale: window.scale_factor(),
             ..Layout::default()
@@ -474,6 +525,7 @@ impl Explorer {
             actual,
             previous,
             (revision, geometry, submitted),
+            ui.paint.clone(),
             snapshot,
             cx.entity().downgrade(),
         )
@@ -624,11 +676,11 @@ fn decoration(
     actual: Rc<RefCell<Layout>>,
     previous: Layout,
     identity: (u64, Option<GeometryKey>, Option<Request>),
+    frame: SharedPaint,
     snapshot: PaintSnapshot<TextureGroup>,
     weak: WeakEntity<Explorer>,
 ) -> AnyElement {
     let (revision, geometry, submitted) = identity;
-    let frame: Rc<RefCell<Option<PaintFrame<TextureGroup>>>> = Rc::new(RefCell::new(None));
     let mut layer = div().absolute().inset_0();
     let root_frame = frame.clone();
     let root_actual = actual.clone();
@@ -734,14 +786,17 @@ fn decoration(
                         return;
                     };
                     let layout = actual.borrow().clone();
-                    if inputs.wallpaper_mode && paint.status() != PaintStatus::Ready {
+                    // 组件要在其所在的原生层级绘制。根装饰结束时它们尚未上屏。
+                    if inputs.wallpaper_mode
+                        && (paint.status() == PaintStatus::Failed
+                            || layout.components.is_empty() && paint.status() != PaintStatus::Ready)
+                    {
                         material_background(window, &layout, &inputs);
                     }
-                    let feedback = paint.feedback();
                     let weak = weak.clone();
                     window.defer(cx, move |window, cx| {
                         let _ = weak.update(cx, |this, cx| {
-                            this.finish_glass_frame(layout, revision, feedback, window, cx)
+                            this.finish_glass_frame(layout, revision, paint.feedback(), window, cx)
                         });
                     });
                 },
@@ -836,6 +891,7 @@ mod tests {
                 Some(Placement::new(0, bounds, mask)),
                 Some(Placement::new(42, bounds, mask)),
             ],
+            components: Vec::new(),
             tab_foregrounds: [Some(Placement::new(42, bounds, mask)); 3],
             panel: Some(Bounds::new(
                 point(px(240.3), px(48.3)),

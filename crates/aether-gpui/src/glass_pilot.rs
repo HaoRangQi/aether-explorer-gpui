@@ -70,80 +70,12 @@ pub fn underlay_with_fallback(
     canvas(
         |_, _, _| (),
         move |bounds, _, window, cx| {
-            let scale = window.scale_factor();
-            let size = size(
-                DevicePixels((f32::from(bounds.size.width) * scale).ceil() as i32),
-                DevicePixels((f32::from(bounds.size.height) * scale).ceil() as i32),
-            );
-            if size.width.0 <= 0 || size.height.0 <= 0 {
-                return;
-            }
-            let paint_fallback = |window: &mut Window| {
+            if !draw(&owner, bounds, look, dark, None, window, cx) {
                 window.paint_quad(
                     fill(bounds, fallback)
                         .corner_radii(bounds.size.width.min(bounds.size.height) / 2.),
                 );
-            };
-            let viewport = window.viewport_size();
-            let pixels = (f32::from(viewport.width) * scale).ceil()
-                * (f32::from(viewport.height) * scale).ceil();
-            let mut owned = owner.borrow_mut();
-            if pixels > 8_388_608. || i64::from(size.width.0) * i64::from(size.height.0) > 2_097_152
-            {
-                owned.pane = None;
-                owned.failed = true;
-                paint_fallback(window);
-                window.on_next_frame(|window, _| window.refresh());
-                return;
             }
-            if owned.failed {
-                paint_fallback(window);
-                return;
-            }
-            if owned
-                .pane
-                .as_ref()
-                .is_none_or(|(current, current_look, current_dark, _)| {
-                    *current != size || *current_look != look || *current_dark != dark
-                })
-            {
-                match GlassPane::new(size, look, dark) {
-                    Ok(mut pane) => {
-                        let notification = pane.take_failure_notification().unwrap();
-                        let handle = window.window_handle();
-                        cx.spawn(async move |cx| {
-                            if notification.await.is_ok() {
-                                let _ = handle.update(cx, |_, window, _| window.refresh());
-                            }
-                        })
-                        .detach();
-                        owned.pane = Some((size, look, dark, pane));
-                    }
-                    Err(error) => {
-                        eprintln!("Toolbar backdrop: {error:#}");
-                        owned.pane = None;
-                        owned.failed = true;
-                        paint_fallback(window);
-                        window.on_next_frame(|window, _| window.refresh());
-                        return;
-                    }
-                }
-            }
-            let pane = &owned.pane.as_ref().unwrap().3;
-            if pane.failed() {
-                paint_fallback(window);
-                return;
-            }
-            let texture = pane.texture();
-            window.paint_layer(bounds, |window| {
-                if let Err(error) = window.paint_dynamic_texture(bounds, texture) {
-                    eprintln!("Toolbar backdrop paint: {error:#}");
-                    owned.pane = None;
-                    owned.failed = true;
-                    paint_fallback(window);
-                    window.on_next_frame(|window, _| window.refresh());
-                }
-            });
         },
     )
     .absolute()
@@ -151,6 +83,168 @@ pub fn underlay_with_fallback(
     .left_0()
     .size_full()
     .into_any_element()
+}
+
+// 每个控件都需要截取一次当前场景；既限制次数，也限制输出设备像素。
+#[derive(Clone, Default)]
+pub(crate) struct ControlBudget(Rc<std::cell::Cell<(usize, i64)>>);
+
+impl ControlBudget {
+    pub fn control(&self, path: u128, window: &mut Window, cx: &mut App) -> Control {
+        let state = window.use_keyed_state(format!("canvas-glass-{path}"), cx, |_, _| {
+            PaneOwner::default()
+        });
+        Control {
+            owner: state.read(cx).clone(),
+            budget: self.clone(),
+        }
+    }
+    fn admit(&self, pixels: i64) -> bool {
+        let (count, used) = self.0.get();
+        if count >= 4 || pixels <= 0 || pixels > 262_144 || used + pixels > 524_288 {
+            return false;
+        }
+        self.0.set((count + 1, used + pixels));
+        true
+    }
+}
+
+pub(crate) struct Control {
+    owner: PaneOwner,
+    budget: ControlBudget,
+}
+
+impl Control {
+    pub fn paint(
+        &self,
+        bounds: Bounds<Pixels>,
+        radius: Pixels,
+        base: Rgba,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        let visible = window.content_mask().bounds.intersect(&bounds).size;
+        let size = device_size(bounds, window.scale_factor());
+        if !window.is_visible()
+            || visible.width <= px(0.)
+            || visible.height <= px(0.)
+            || !self
+                .budget
+                .admit(i64::from(size.width.0) * i64::from(size.height.0))
+        {
+            self.owner.borrow_mut().pane = None;
+            return false;
+        }
+        draw(
+            &self.owner,
+            bounds,
+            GlassLook::Refractive,
+            gpui_kit_material::theme::is_dark(),
+            Some((radius, base)),
+            window,
+            cx,
+        )
+    }
+}
+
+fn device_size(bounds: Bounds<Pixels>, scale: f32) -> Size<DevicePixels> {
+    size(
+        DevicePixels((f32::from(bounds.size.width) * scale).ceil() as i32),
+        DevicePixels((f32::from(bounds.size.height) * scale).ceil() as i32),
+    )
+}
+
+fn draw(
+    owner: &PaneOwner,
+    bounds: Bounds<Pixels>,
+    look: GlassLook,
+    dark: bool,
+    component: Option<(Pixels, Rgba)>,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    let scale = window.scale_factor();
+    let size = device_size(bounds, scale);
+    let viewport = device_size(Bounds::new(Point::default(), window.viewport_size()), scale);
+    let mut owned = owner.borrow_mut();
+    if size.width.0 <= 0
+        || size.height.0 <= 0
+        || i64::from(viewport.width.0) * i64::from(viewport.height.0) > 8_388_608
+        || i64::from(size.width.0) * i64::from(size.height.0) > 2_097_152
+    {
+        owned.pane = None;
+        return false;
+    }
+    if owned.failed {
+        return false;
+    }
+    if owned
+        .pane
+        .as_ref()
+        .is_none_or(|(current, current_look, current_dark, _)| {
+            *current != size || *current_look != look || *current_dark != dark
+        })
+    {
+        match GlassPane::new(size, look, dark) {
+            Ok(mut pane) => {
+                let notification = pane.take_failure_notification().unwrap();
+                let handle = window.window_handle();
+                cx.spawn(async move |cx| {
+                    if notification.await.is_ok() {
+                        let _ = handle.update(cx, |_, window, _| window.refresh());
+                    }
+                })
+                .detach();
+                owned.pane = Some((size, look, dark, pane));
+            }
+            Err(error) => {
+                eprintln!("Glass backdrop: {error:#}");
+                owned.pane = None;
+                owned.failed = true;
+                window.on_next_frame(|window, _| window.refresh());
+                return false;
+            }
+        }
+    }
+    let pane = &owned.pane.as_ref().unwrap().3;
+    if pane.failed() {
+        owned.pane = None;
+        owned.failed = true;
+        return false;
+    }
+    if let Some((radius, base)) = component {
+        pane.set_component_style(
+            f32::from(radius) * scale,
+            scale,
+            [base.r, base.g, base.b, base.a],
+        );
+    }
+    let texture = pane.texture();
+    let mut success = true;
+    window.paint_layer(bounds, |window| {
+        if let Err(error) = window.paint_dynamic_texture(bounds, texture) {
+            eprintln!("Glass backdrop paint: {error:#}");
+            owned.pane = None;
+            owned.failed = true;
+            success = false;
+            window.on_next_frame(|window, _| window.refresh());
+        }
+    });
+    success
+}
+
+#[cfg(test)]
+#[::core::prelude::v1::test]
+fn control_budget_caps_captures_and_area_per_frame() {
+    let budget = ControlBudget::default();
+    assert!(!budget.admit(262_145));
+    assert!(budget.admit(262_144) && budget.admit(262_144));
+    assert!(!budget.admit(1));
+    let budget = ControlBudget::default();
+    for _ in 0..4 {
+        assert!(budget.admit(1));
+    }
+    assert!(!budget.admit(1));
 }
 
 #[cfg(test)]

@@ -27,6 +27,7 @@ thread_local! {
 struct PaneState {
     look: GlassLook,
     dark: bool,
+    style: Option<(f32, f32, [f32; 4])>,
     size: Size<DevicePixels>,
     texture: Option<Texture>,
     failed: Arc<FailureState>,
@@ -65,6 +66,7 @@ impl GlassPane {
                 PaneState {
                     look,
                     dark,
+                    style: None,
                     size,
                     texture: None,
                     failed: Arc::new(FailureState {
@@ -79,6 +81,15 @@ impl GlassPane {
             failure_notification: Some(receive),
             _thread: PhantomData,
         })
+    }
+
+    /// 自绘组件使用实际设备比例和圆角；未设置时保留原胶囊的光学参数。
+    pub fn set_component_style(&self, radius: f32, scale: f32, tint: [f32; 4]) {
+        PANES.with_borrow_mut(|panes| {
+            if let Some(pane) = panes.get_mut(&self.texture.id()) {
+                pane.style = Some((radius, scale, tint));
+            }
+        });
     }
 
     pub fn texture(&self) -> DynamicTexture {
@@ -274,7 +285,7 @@ impl RendererState {
         for placement in placements(scene) {
             let id = placement.id;
             let sprite = &placement.sprite;
-            let Some((look, dark, output, failed)) =
+            let Some((look, dark, style, output, failed)) =
                 PANES.with_borrow_mut(|panes| -> Result<_> {
                     let Some(pane) = panes.get_mut(&id) else {
                         return Ok(None);
@@ -293,6 +304,7 @@ impl RendererState {
                     Ok(Some((
                         pane.look,
                         pane.dark,
+                        pane.style,
                         pane.texture.as_ref().unwrap().clone(),
                         pane.failed.clone(),
                     )))
@@ -314,7 +326,11 @@ impl RendererState {
                 .computeCommandEncoder()
                 .context("creating glass pilot encoder")?;
             encoder.setComputePipelineState(self.pipeline.as_ref().unwrap());
-            let scale = sprite.bounds.size.height.0 / 40.;
+            let (radius, scale, tint) = style.unwrap_or((
+                sprite.bounds.size.height.0 * 0.5,
+                sprite.bounds.size.height.0 / 40.,
+                [0.; 4],
+            ));
             let uniforms = [
                 sprite.bounds.origin.x.0,
                 sprite.bounds.origin.y.0,
@@ -329,9 +345,13 @@ impl RendererState {
                 } else {
                     0.
                 },
+                radius,
                 0.,
                 0.,
-                0.,
+                tint[0],
+                tint[1],
+                tint[2],
+                tint[3],
             ];
             // Metal 复制定长 uniform，纹理与 command buffer 同寿命；无 CPU 回读。
             unsafe {

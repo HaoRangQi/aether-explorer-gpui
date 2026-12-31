@@ -6,6 +6,11 @@ pub(crate) mod pipeline;
 pub(crate) mod scheduler;
 pub(crate) mod surface;
 
+// 内置表面沿用原索引，画布透镜按本帧可见的组件追加。
+const HOST_SLOTS: usize = 3;
+const MAX_COMPONENTS: usize = 8;
+const MAX_SLOTS: usize = HOST_SLOTS + MAX_COMPONENTS;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum GlassSource {
     Native,
@@ -234,7 +239,7 @@ mod state_tests {
     fn cold_restore_reduces_only_the_repaint_not_the_request_or_next_change() {
         let fixture = Fixture::new();
         let mut request = fixture.request();
-        request.slots = [request.slots[0]; 3];
+        request.slots = vec![request.slots[0]; 3];
         let mut state = state();
         ready(&mut state, request.clone());
         assert_eq!(state.current.as_ref().unwrap().output.frames[0].width, 64);
@@ -507,7 +512,7 @@ mod state_tests {
         let mut stable = 0;
         for (index, fixture) in fixtures.iter().enumerate() {
             let mut request = fixture.request();
-            request.slots = [None; 3];
+            request.slots = vec![None; 3];
             request.backdrop.width = 8.0;
             request.backdrop.height = 8.0;
             assert_eq!(

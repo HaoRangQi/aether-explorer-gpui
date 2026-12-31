@@ -20,6 +20,7 @@ mod resize;
 mod runtime;
 pub(crate) mod state;
 pub(super) mod style;
+use aether_core::skin_plugins::canvas::Material;
 use layout::Canvas;
 
 fn bound_value(this: &Explorer, binding: Binding) -> String {
@@ -58,8 +59,26 @@ impl Explorer {
             self.skin_ui.file_template = template.cloned();
         }
         // 每帧只解析一次背景，不让虚拟网格中的每个文件重复遍历皮肤树。
-        self.skin_ui.transparent_panel = facts.files
-            && state::active_control(ui, tree, facts, &self.skin_ui.values, &|node| {
+        // 根层的活动标签纹理会被自绘底板盖住。此时由标签自己画选中色，避免文字悬空。
+        self.skin_ui.tabs_on_material =
+            state::material_for(ui, tree, facts, &self.skin_ui.values, &|node| {
+                matches!(
+                    node,
+                    Node::Slot {
+                        name: Widget::Tabs | Widget::VerticalTabs
+                    }
+                ) || matches!(node, Node::Repeat(r) if r.source == Source::Tabs)
+            }) != Material::Solid;
+        let panel = state::material_for(ui, tree, facts, &self.skin_ui.values, &|node| {
+            matches!(
+                node,
+                Node::Slot {
+                    name: Widget::Files
+                }
+            ) || matches!(node, Node::Repeat(r) if r.source == Source::Files)
+        });
+        let surface = matches!(panel, Material::Surface | Material::Glass)
+            || state::active_control(ui, tree, facts, &self.skin_ui.values, &|node| {
                 matches!(
                     node,
                     Node::Slot {
@@ -67,8 +86,9 @@ impl Explorer {
                     }
                 )
             })
-            .is_some()
-            && self.canvas_surface_fill(None, facts.files).a < 1.;
+            .is_some();
+        self.skin_ui.transparent_panel =
+            facts.files && surface && self.canvas_surface_fill(None, facts.files).a < 1.;
     }
     fn skin_facts(&self) -> state::Facts {
         state::Facts {
@@ -141,7 +161,10 @@ impl Explorer {
             let toolbar =
                 |item, cx: &mut Context<Self>| self.render_toolbar_action(item, false, None, cx);
             Some(match node {
-                Node::Element(element) => self.canvas_control(element, block?, window, cx),
+                Node::Element(element) => {
+                    let (block, path) = block?;
+                    self.styled_control(element, block, path, tools, window, cx)
+                }
                 Node::Graphic(graphic) => self.canvas_graphic(graphic),
                 Node::Repeat(repeat)
                     if repeat.source == aether_core::skin_plugins::collections::Source::Files =>
@@ -195,7 +218,15 @@ impl Explorer {
                         .child(self.render_directory_search(true, cx))
                         .into_any_element(),
                     Widget::Views => {
-                        let palette = state::active_control(ui, tree, facts, &values, &|node| {
+                        let on_glass = state::material_for(ui, tree, facts, &values, &|node| {
+                            matches!(
+                                node,
+                                Node::Slot {
+                                    name: Widget::Views
+                                }
+                            )
+                        }) == Material::Glass;
+                        let legacy = state::active_control(ui, tree, facts, &values, &|node| {
                             matches!(
                                 node,
                                 Node::Slot {
@@ -203,7 +234,12 @@ impl Explorer {
                                 }
                             )
                         })
-                        .and_then(|_| self.toolbar_palette());
+                        .is_some();
+                        let palette = if on_glass || legacy {
+                            self.toolbar_palette()
+                        } else {
+                            None
+                        };
                         let views = self.render_view_switcher(palette, window, cx);
                         // 紧凑版可能收起独立按钮。仅在当前树没有其他布局入口时补到视图组旁。
                         if state::active_control(ui, tree, facts, &values, &|node| {
@@ -336,7 +372,19 @@ pub(super) fn thumbnail(
     let (header, body) = canvas.draw(&ui.wide, |node, row, block| {
         let strip = div().rounded(px(1.)).bg(muted);
         let block = match node {
-            Node::Element(_) => return block.map(IntoElement::into_any_element),
+            Node::Element(e) => {
+                let (mut block, _) = block?;
+                let class = e.class.as_ref().and_then(|c| ui.styles.get(c));
+                if e.style.background.is_none() && class.is_none_or(|s| s.background.is_none()) {
+                    block = match e.material(class) {
+                        Material::Solid => block,
+                        Material::Surface => block.bg(tokens.panel),
+                        Material::Glass => block.bg(tokens.panel.opacity(0.6)),
+                        Material::ControlGlass => block.bg(tokens.block),
+                    };
+                }
+                return Some(block.into_any_element());
+            }
             Node::Graphic(graphic) => strip.size(px(f32::from(graphic.size) * 0.1)),
             Node::Repeat(repeat) => strip
                 .w(px(f32::from(repeat.width) * 0.1))

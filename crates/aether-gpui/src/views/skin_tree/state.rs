@@ -17,6 +17,7 @@ pub(crate) struct State {
     pub focus: HashMap<String, FocusHandle>,
     pub file_template: Option<aether_core::skin_plugins::templates::Node>,
     pub transparent_panel: bool,
+    pub tabs_on_material: bool,
     pub toolbar_width: std::rc::Rc<std::cell::Cell<Option<f32>>>,
     pub status_width: std::rc::Rc<std::cell::Cell<Option<f32>>>,
 }
@@ -71,13 +72,16 @@ pub(super) fn source<'a>(
     facts: Facts,
     values: &BTreeMap<String, bool>,
 ) -> Option<&'a aether_core::skin_plugins::collections::Repeat> {
-    match find_active(
+    match active_path(
         ui,
         node,
         facts,
         values,
         &|n| matches!(n, Node::Repeat(r) if r.source == source),
-    )? {
+        Material::Solid,
+    )?
+    .0
+    {
         Node::Repeat(repeat) => Some(repeat),
         _ => None,
     }
@@ -117,28 +121,54 @@ pub(super) fn active_control<'a>(
     values: &BTreeMap<String, bool>,
     predicate: &impl Fn(&Node) -> bool,
 ) -> Option<&'a Node> {
-    tree.header
-        .as_ref()
-        .filter(|group| facts.visible(group.when))
-        .and_then(|group| {
-            group
-                .children
-                .iter()
-                .find_map(|node| find_active(ui, node, facts, values, predicate))
-        })
-        .or_else(|| find_active(ui, &tree.body, facts, values, predicate))
+    active_leaf(ui, tree, facts, values, predicate).map(|(node, _)| node)
 }
 
-fn find_active<'a>(
+pub(super) fn material_for(
+    ui: &Ui,
+    tree: &TreeLayout,
+    facts: Facts,
+    values: &BTreeMap<String, bool>,
+    predicate: &impl Fn(&Node) -> bool,
+) -> Material {
+    active_leaf(ui, tree, facts, values, predicate)
+        .map_or(Material::Solid, |(_, material)| material)
+}
+
+fn active_leaf<'a>(
+    ui: &'a Ui,
+    tree: &'a TreeLayout,
+    facts: Facts,
+    values: &BTreeMap<String, bool>,
+    predicate: &impl Fn(&Node) -> bool,
+) -> Option<(&'a Node, Material)> {
+    let find = |node| active_path(ui, node, facts, values, predicate, Material::Solid);
+    tree.header
+        .as_ref()
+        .filter(|g| facts.visible(g.when))
+        .and_then(|g| g.children.iter().find_map(find))
+        .or_else(|| find(&tree.body))
+}
+
+// 仅取目标叶子实际所在分支最近的背景；另一个装饰面板不能改变网格或视图组。
+fn active_path<'a>(
     ui: &'a Ui,
     node: &'a Node,
     facts: Facts,
     values: &BTreeMap<String, bool>,
     predicate: &impl Fn(&Node) -> bool,
-) -> Option<&'a Node> {
+    inherited: Material,
+) -> Option<(&'a Node, Material)> {
     match node {
-        Node::Use { name } => find_active(ui, ui.components.get(name)?, facts, values, predicate),
-        Node::Switch { when, yes, no } => find_active(
+        Node::Use { name } => active_path(
+            ui,
+            ui.components.get(name)?,
+            facts,
+            values,
+            predicate,
+            inherited,
+        ),
+        Node::Switch { when, yes, no } => active_path(
             ui,
             if facts.visible(*when) {
                 yes
@@ -148,16 +178,39 @@ fn find_active<'a>(
             facts,
             values,
             predicate,
+            inherited,
         ),
-        Node::Element(e) if e.when.as_ref().is_none_or(|k| values.get(k) == Some(&true)) => e
-            .children
-            .iter()
-            .find_map(|n| find_active(ui, n, facts, values, predicate)),
+        Node::Element(e) => {
+            if e.when
+                .as_ref()
+                .is_some_and(|k| values.get(k) != Some(&true))
+            {
+                return None;
+            }
+            let class = e.class.as_ref().and_then(|c| ui.styles.get(c));
+            let parent = if e.style.material.is_some()
+                || class.is_some_and(|s| s.material.is_some())
+                || e.style.gradient.is_some()
+                || class.is_some_and(|s| s.gradient.is_some())
+                || e.style
+                    .background
+                    .as_deref()
+                    .or_else(|| class?.background.as_deref())
+                    .is_some_and(|value| value != "transparent")
+            {
+                e.material(class)
+            } else {
+                inherited
+            };
+            e.children
+                .iter()
+                .find_map(|n| active_path(ui, n, facts, values, predicate, parent))
+        }
         Node::Row(g) | Node::Column(g) if facts.visible(g.when) => g
             .children
             .iter()
-            .find_map(|n| find_active(ui, n, facts, values, predicate)),
-        _ if predicate(node) => Some(node),
+            .find_map(|n| active_path(ui, n, facts, values, predicate, inherited)),
+        _ if predicate(node) => Some((node, inherited)),
         _ => None,
     }
 }
@@ -184,6 +237,33 @@ impl Facts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[::core::prelude::v1::test]
+    fn only_active_ancestors_determine_the_material_of_a_control() {
+        let ui: Ui = serde_json::from_value(serde_json::json!({
+            "canvas":true,"state":{"hidden":false},"styles":{"card":{"material":"glass"}},
+            "wide":{"body":{"type":"element","children":[
+                {"type":"element","class":"card","when":"hidden","children":[{"type":"slot","name":"files"}]},
+                {"type":"element","class":"card","children":[
+                    {"type":"slot","name":"tabs"},
+                    {"type":"element","style":{"material":"solid"},"children":[{"type":"slot","name":"views"}]}
+                ]},
+                {"type":"slot","name":"files"}
+            ]}}
+        })).unwrap();
+        let material = |widget| {
+            material_for(
+                &ui,
+                &ui.wide,
+                Facts::default(),
+                &ui.state,
+                &|node| matches!(node,Node::Slot{name} if *name==widget),
+            )
+        };
+        assert_eq!(material(Widget::Files), Material::Solid);
+        assert_eq!(material(Widget::Tabs), Material::Glass);
+        assert_eq!(material(Widget::Views), Material::Solid);
+    }
+
     #[::core::prelude::v1::test]
     fn fixed_tab_direction_follows_active_structure_not_user_preference() {
         let ui: Ui = serde_json::from_value(serde_json::json!({
