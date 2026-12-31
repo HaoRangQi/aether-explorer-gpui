@@ -125,6 +125,42 @@ fn webdav_does_not_follow_cross_origin_redirect() {
 }
 
 #[test]
+fn ftp_login_classifies_the_status_not_the_server_message() {
+    use std::io::{BufRead, BufReader};
+    for (reply, expected) in [
+        (
+            "530 Authorization: fixture-only",
+            AppErrorKind::Authentication,
+        ),
+        ("421 Access denied: fixture-only", AppErrorKind::Network),
+        ("", AppErrorKind::Network),
+    ] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut connection = RemoteConnection::new("fixture", RemoteProtocol::Ftp, "127.0.0.1");
+        connection.port = listener.local_addr().unwrap().port();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            stream.write_all(b"220 fixture\r\n").unwrap();
+            let mut command = String::new();
+            BufReader::new(&stream).read_line(&mut command).unwrap();
+            assert!(command.starts_with("USER "));
+            if !reply.is_empty() {
+                write!(stream, "{reply}\r\n").unwrap();
+            }
+        });
+        let error = service()
+            .list(&connection, "/", true, &CancelToken::new())
+            .unwrap_err();
+        server.join().unwrap();
+        assert_eq!(error.kind, expected, "{reply}");
+        assert!(!error.detail.contains("fixture-only"));
+    }
+}
+
+#[test]
 fn ftp_control_injection_rejected_before_connection() {
     let mut connection = RemoteConnection::new("fixture", RemoteProtocol::Ftp, "127.0.0.1");
     connection.username = "guest\r\nDELE file".into();

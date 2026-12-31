@@ -234,6 +234,36 @@ mod tests {
     }
 
     #[test]
+    fn error_kind_and_partial_progress_survive_untrusted_diagnostics() {
+        let network = AppError::new(
+            AppErrorKind::Network,
+            "Access denied: Authorization: fixture-only",
+        );
+        let full = AppError::from_io(
+            &std::io::Error::from(std::io::ErrorKind::StorageFull),
+            std::path::Path::new("/tmp/output"),
+        );
+        assert_eq!(full.kind, AppErrorKind::DiskFull);
+        let partial = UiError::Partial {
+            completed: 2,
+            total: 3,
+            error: full,
+        };
+        for language in [Language::Chinese, Language::English] {
+            i18n::set_language(language);
+            assert_eq!(
+                app_error(&network),
+                i18n::tr("连接失败，请检查服务地址和网络后重试。")
+            );
+            let message = partial.message();
+            assert!(message.contains("2/3"));
+            assert!(message.contains(&i18n::tr("磁盘空间不足，请释放空间后重试。")));
+            assert!(message.ends_with("/tmp/output"));
+        }
+        i18n::set_language(Language::Chinese);
+    }
+
+    #[test]
     fn recovery_messages_identify_the_retained_location_in_both_languages() {
         for (code, zh, en) in [
             (

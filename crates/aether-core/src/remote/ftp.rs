@@ -121,9 +121,7 @@ pub(super) fn list(
         }
         deadline.check()?;
         ftp.login(connection.username.as_str(), password)
-            .map_err(|_| {
-                AppError::new(AppErrorKind::Authentication, "FTP authentication failed")
-            })?;
+            .map_err(map_error)?;
         deadline.check()?;
         ftp.cwd(path).map_err(map_error)?;
         deadline.check()?;
@@ -202,6 +200,14 @@ pub(super) fn list(
 
 fn map_error(error: FtpError) -> AppError {
     match error {
+        FtpError::UnexpectedResponse(response)
+            if matches!(
+                response.status,
+                Status::NotLoggedIn | Status::LoginNeedAccount
+            ) =>
+        {
+            AppError::new(AppErrorKind::Authentication, "FTP authentication failed")
+        }
         FtpError::ConnectionError(error) if error.to_string().contains("reply larger") => {
             AppError::new(
                 AppErrorKind::ResourceLimit,
