@@ -132,6 +132,8 @@ pub struct Explorer {
     pub(crate) path_suggestions: crate::state::path_suggestions::Suggestions,
     pub(crate) address_ui: crate::views::chrome::AddressUi,
     pub search_input: Entity<InputState>,
+    // 逐字输入设置前缀时，保留被替换的目录筛选。
+    pub(crate) directory_query_before_prefix: Option<String>,
     pub quick_jump_input: Entity<InputState>,
     pub(crate) quick_jump: crate::views::quick_jump::QuickJumpState,
     pub form: HashMap<&'static str, Entity<InputState>>,
@@ -337,11 +339,36 @@ impl Explorer {
                     _ => {}
                 }
             }),
-            cx.subscribe_in(&search_input, window, |this, input, event, _, cx| {
+            cx.subscribe_in(&search_input, window, |this, input, event, window, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.tab_mut().browser_mut().query = input.read(cx).value().to_string();
+                    let value = input.read(cx).value().to_string();
+                    if this.dialog.is_none()
+                        && crate::state::quick_jump::settings_query(&value).is_some()
+                    {
+                        let original = this
+                            .directory_query_before_prefix
+                            .take()
+                            .unwrap_or_else(|| this.tab().browser().query.clone());
+                        input.update(cx, |state, cx| {
+                            state.set_value(original.clone(), window, cx)
+                        });
+                        if this.tab().browser().query != original {
+                            this.tab_mut().browser_mut().query = original;
+                            this.schedule_search(cx);
+                        }
+                        this.show_quick_jump_with_query(value, window, cx);
+                        return;
+                    }
+                    if !crate::state::quick_jump::partial_settings_prefix(&value) {
+                        this.directory_query_before_prefix = None;
+                    } else if this.directory_query_before_prefix.is_none() {
+                        this.directory_query_before_prefix =
+                            Some(this.tab().browser().query.clone());
+                    }
+                    this.tab_mut().browser_mut().query = value;
                     this.schedule_search(cx);
                 } else if matches!(event, InputEvent::Blur) {
+                    this.directory_query_before_prefix = None;
                     cx.notify();
                 }
             }),
@@ -421,6 +448,7 @@ impl Explorer {
             path_suggestions: Default::default(),
             address_ui: Default::default(),
             search_input,
+            directory_query_before_prefix: None,
             quick_jump_input,
             quick_jump: Default::default(),
             form,

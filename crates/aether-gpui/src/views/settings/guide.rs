@@ -3,6 +3,12 @@ use aether_core::settings::shortcuts::SHORTCUTS;
 use std::collections::BTreeSet;
 mod content;
 
+pub(super) fn entries() -> impl Iterator<Item = (&'static str, &'static str)> {
+    content::TOPICS
+        .iter()
+        .flat_map(|topic| topic.rows.iter().map(|&(zh, en, _, _)| (zh, en)))
+}
+
 impl Explorer {
     pub(super) fn render_operation_guide(
         &mut self,
@@ -14,6 +20,16 @@ impl Explorer {
             .guide_expanded
             .get_or_insert_with(|| cx.new(|_| BTreeSet::from([0usize])))
             .clone();
+        if let Some((super::search_catalog::Reveal::Guide, key)) =
+            self.settings_search.reveal.take()
+            && let Some(index) = content::TOPICS
+                .iter()
+                .position(|topic| topic.rows.iter().any(|row| row.0 == key))
+        {
+            expanded.update(cx, |open, _| {
+                open.insert(index);
+            });
+        }
         let all_open = expanded.read(cx).len() == content::TOPICS.len() + 1;
         let all = expanded.clone();
         let mut guide = div().w_full().min_w_0().flex().flex_col().gap_3().child(
@@ -113,30 +129,33 @@ impl Explorer {
                     .pt_2()
                     .pb_3();
                 if let Some(topic) = content::TOPICS.get(index) {
-                    for (row_index, (zh, en, description_zh, description_en)) in
-                        topic.rows.iter().enumerate()
-                    {
+                    for &(zh, en, description_zh, description_en) in topic.rows {
                         rows = rows.child(
-                            div()
-                                .min_w_0()
-                                .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .id(("guide-entry", index * 10 + row_index))
-                                        .role(accesskit::Role::Label)
-                                        .aria_label(self.t(zh, en))
-                                        .text_size(theme::text_size(14.))
-                                        .font_weight(theme::font_weight(FontWeight::MEDIUM))
-                                        .child(self.t(zh, en)),
-                                )
-                                .child(
-                                    div()
-                                        .text_size(theme::text_size(14.))
-                                        .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                        .child(self.t(description_zh, description_en)),
-                                ),
+                            self.setting_anchor(
+                                zh,
+                                div()
+                                    .min_w_0()
+                                    .px_2()
+                                    .py_1()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(
+                                        div()
+                                            .id(format!("guide-entry-{zh}"))
+                                            .role(accesskit::Role::Label)
+                                            .aria_label(self.t(zh, en))
+                                            .text_size(theme::text_size(14.))
+                                            .font_weight(theme::font_weight(FontWeight::MEDIUM))
+                                            .child(self.t(zh, en)),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(theme::text_size(14.))
+                                            .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                                            .child(self.t(description_zh, description_en)),
+                                    ),
+                            ),
                         );
                     }
                 } else {

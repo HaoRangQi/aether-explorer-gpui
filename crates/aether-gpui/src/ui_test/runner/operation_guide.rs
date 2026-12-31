@@ -91,6 +91,9 @@ pub(super) async fn run(
                 "永久删除与撤销限制",
                 "当前快捷键",
                 "壁纸、玻璃与配色",
+                "从文件窗口直达设置",
+                "恢复误删的文件",
+                "皮肤工作室",
             ]
         } else {
             [
@@ -99,6 +102,9 @@ pub(super) async fn run(
                 "Permanent deletion and undo limits",
                 "Current shortcuts",
                 "Wallpaper, glass and colors",
+                "Jump to settings from Files",
+                "Restore deleted files",
+                "Skin studio",
             ]
         } {
             ensure!(

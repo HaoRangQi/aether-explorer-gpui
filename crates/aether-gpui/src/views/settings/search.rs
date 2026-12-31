@@ -116,13 +116,14 @@ impl Explorer {
         self.workspace_focus.focus(window, cx);
     }
 
-    pub(super) fn jump_to_setting(
+    pub(in crate::views) fn jump_to_setting(
         &mut self,
         hit: Hit,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.clear_settings_search(window, cx);
+        self.page = crate::state::Page::Settings;
         self.visit_settings_section(hit.group.section);
         if hit.key == "pluginDiscovery" {
             self.plugin_editor.category = crate::views::plugins::PluginCategory::Discover;
@@ -298,7 +299,7 @@ impl Explorer {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(self.t("没有匹配的设置", "No matching settings"))
+                    .child(self.t("没有匹配的结果", "No matching results"))
                     .child(
                         div()
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
@@ -315,11 +316,15 @@ impl Explorer {
             let label = hit.label(&self.assets.materials);
             let selected = index == self.settings_search.selected;
             let (_, zh, en) = super::SECTIONS[hit.group.section];
-            let path = format!(
-                "{} › {}",
-                self.t(zh, en),
-                self.t(hit.group.zh, hit.group.en)
-            );
+            let path = if hit.group.reveal == Reveal::Guide {
+                self.t(zh, en)
+            } else {
+                format!(
+                    "{} › {}",
+                    self.t(zh, en),
+                    self.t(hit.group.zh, hit.group.en)
+                )
+            };
             let scroll = self.settings_search.scroll.clone();
             let reveal_selected = self.settings_search.reveal_selected.clone();
             results = results.child(
@@ -405,7 +410,7 @@ impl Explorer {
                     .text_size(theme::text_size(28.))
                     .font_weight(theme::font_weight(FontWeight::MEDIUM))
                     .child(
-                        self.t("找到 {count} 项设置", "{count} settings found")
+                        self.t("找到 {count} 项结果", "{count} results")
                             .replace("{count}", &count.to_string()),
                     ),
             )

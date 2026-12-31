@@ -99,6 +99,98 @@ async fn jump(
     Ok(())
 }
 
+async fn from_files(
+    handle: AnyWindowHandle,
+    entity: &Entity<Explorer>,
+    cx: &mut AsyncApp,
+) -> Result<()> {
+    let before = inspect(handle, entity, cx, |this, _, _| {
+        (this.settings.revision, this.settings.values.clone())
+    })?;
+    key(handle, "cmd-f", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    text(handle, "destination", cx)?;
+    key(handle, "cmd-a", cx)?;
+    for ch in ["s", ":"] {
+        text(handle, ch, cx)?;
+    }
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.dialog.is_none()
+            && this.tab().browser().query == "s:")?,
+        "partial prefix must filter files"
+    );
+    text(handle, ":", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    key(handle, "enter", cx)?;
+    text(handle, "no-setting-by-this-name-923", cx)?;
+    key(handle, "enter", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.dialog
+            == Some(Dialog::QuickJump)
+            && this.quick_jump.query == "s::no-setting-by-this-name-923"
+            && this.page == Page::Files)?,
+        "empty or unmatched query navigated or lost focus"
+    );
+    key(handle, "escape", cx)?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, cx| this.dialog.is_none()
+            && this.tab().browser().query == "destination"
+            && this.search_input.read(cx).value().as_ref() == "destination")?,
+        "Escape lost the original filter"
+    );
+
+    key(handle, "cmd-f", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, "s：：壁纸 模糊", cx)?;
+    polish::frames(handle, cx, 6).await?;
+    click(handle, "quick-setting-wallpaperBlur", cx)?;
+    polish::frames(handle, cx, 6).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.page == Page::Settings
+            && this.settings_search.highlighted == Some("wallpaperBlur")
+            && this.settings_search.pending.get().is_none())?,
+        "full-width prefix missed visible wallpaper control"
+    );
+    click(handle, "settings-back-to-files", cx)?;
+    key(handle, "cmd-k", cx)?;
+    polish::frames(handle, cx, 5).await?;
+    text(handle, "set:wallpaper", cx)?;
+    key(handle, "down", cx)?;
+    polish::frames(handle, cx, 6).await?;
+    polish::capture(handle, "quick-setting-keyboard", cx)?;
+    key(handle, "enter", cx)?;
+    polish::frames(handle, cx, 6).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.page == Page::Settings
+            && this.settings_search.highlighted == Some("wallpaperBlur")
+            && this.tab().browser().query == "destination"
+            && (this.settings.revision, this.settings.values.clone())
+                == before)?,
+        "keyboard jump changed settings, filter or selection"
+    );
+    click(handle, "settings-back-to-files", cx)?;
+    key(handle, "cmd-f", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, "s::", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    text(handle, "壁纸", cx)?;
+    polish::frames(handle, cx, 4).await?;
+    polish::capture(handle, "quick-setting-wallpaper", cx)?;
+    key(handle, "cmd-a", cx)?;
+    text(handle, "s::恢复误删", cx)?;
+    key(handle, "enter", cx)?;
+    polish::frames(handle, cx, 10).await?;
+    ensure!(
+        inspect(handle, entity, cx, |this, _, _| this.settings_section == 7
+            && this.settings_search.highlighted == Some("恢复误删的文件")
+            && this.settings_search.pending.get().is_none())?,
+        "guide did not reveal the matching entry"
+    );
+    polish::capture(handle, "quick-setting-recovery-guide", cx)?;
+    click(handle, "settings-back-to-files", cx)?;
+    Ok(())
+}
+
 pub(super) async fn run(
     handle: AnyWindowHandle,
     entity: &Entity<Explorer>,
@@ -108,6 +200,9 @@ pub(super) async fn run(
     entity.update(cx, |this, cx| this.set_setting("mode", "light".into(), cx));
     settings_controls::saved(handle, entity, cx).await?;
     handle.update(cx, |_, window, _| window.resize(size(px(1200.), px(800.))))?;
+    from_files(handle, entity, cx).await?;
+    completed
+        .push("directory-and-quick-jump-prefixes-preserve-filters-and-reveal-settings-and-guide");
     click(handle, "settings", cx)?;
     polish::frames(handle, cx, 10).await?;
     let search = theme_menus::bounds(handle, "settings-search")?;

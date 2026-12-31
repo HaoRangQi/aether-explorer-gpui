@@ -1,5 +1,47 @@
 //! Ephemeral matching and keyboard selection for known-location navigation.
 
+// 只识别开头的完整前缀，避免把文件名或路径中的冒号当成命令。
+pub(crate) fn settings_query(value: &str) -> Option<&str> {
+    let value = value.trim_start();
+    let rest = value.strip_prefix(['s', 'S'])?;
+    let rest = if let Some(rest) = rest.strip_prefix([':', '：']) {
+        rest
+    } else {
+        rest.strip_prefix(['e', 'E'])?.strip_prefix(['t', 'T'])?
+    };
+    Some(rest.strip_prefix([':', '：'])?.trim())
+}
+
+pub(crate) fn partial_settings_prefix(value: &str) -> bool {
+    matches!(
+        value.trim_start().to_ascii_lowercase().as_str(),
+        "s" | "s:" | "s：" | "se" | "set"
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn settings_prefix_is_explicit_and_ime_friendly() {
+    for value in [
+        "s::字体",
+        " S：： 字体 ",
+        "s:：字体",
+        "set:字体",
+        "SET：字体",
+    ] {
+        assert_eq!(settings_query(value), Some("字体"));
+    }
+    assert_eq!(settings_query("s:: "), Some(""));
+    for value in ["s", "s:", "Se", "set", "s："] {
+        assert!(partial_settings_prefix(value));
+        assert_eq!(settings_query(value), None);
+    }
+    for value in ["foo/s::字体", "s:test", "noteset:文档", "设置", "s ::", ""] {
+        assert!(!partial_settings_prefix(value));
+        assert_eq!(settings_query(value), None);
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QuickJumpSearchText {
     pub title: String,

@@ -104,16 +104,28 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Double-click Edit path to select the full address. Type a path or keyword and pick a frequent folder. Press Esc or click the blank area to the right of + in the tab bar to cancel.",
             ),
             (
+                "鼠标侧键",
+                "Mouse side buttons",
+                "后退和前进作用于当前高亮的窗格。编辑地址、搜索或打开对话框时，侧键不会切换目录。",
+                "Back and Forward use the active pane’s history. They pause while editing a path, searching or using a dialog.",
+            ),
+            (
                 "快速前往",
                 "Quick jump",
-                "快速前往可搜索收藏、最近位置和已打开标签，也可输入绝对路径或 ~/ 路径。",
-                "Quick jump searches favorites, recent locations and open tabs, and accepts absolute or ~/ paths.",
+                "按 ⌘K 搜索收藏、最近位置和已打开的标签。要输入完整路径或 ~/ 路径，请按 ⌘L。",
+                "Press ⌘K to find favorites, recent locations and open tabs. Use ⌘L for absolute paths or paths starting with ~/.",
             ),
             (
                 "搜索和分类",
                 "Search and categories",
                 "工具栏搜索筛选当前目录；侧栏可按类型浏览。开启“显示隐藏文件”后，名称以点开头的文件和文件夹会淡显，选中后恢复正常对比度。",
                 "Search filters the current folder. Browse by type in the sidebar. With Show hidden files on, dot-prefixed items appear dimmed until selected.",
+            ),
+            (
+                "从文件窗口直达设置",
+                "Jump to settings from Files",
+                "按 ⌘F 或 ⌘K，输入 s::壁纸（也可用 s：： 或 set:）。用 ↑ ↓ 选择，按 Enter 定位并高亮，按 Esc 取消。输入 s::恢复误删 可直接查看操作指南。",
+                "Press ⌘F or ⌘K and type s::wallpaper. The prefixes s：： and set: also work. Choose with ↑ ↓ and press Enter to highlight the item, or Esc to cancel. Try s::restore deleted to open the guide.",
             ),
             (
                 "两种右键菜单",
@@ -133,6 +145,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "List",
                 "列表支持 10 种字段，包括序号和最近使用时间。设置中调整显隐和顺序，拖动表头边界调宽。除序号外，点击列标题切换升降序；没有记录时显示 —。",
                 "List supports ten fields, including No. and Last opened. Set visibility and order in settings. Drag column edges to resize. Click any header except No. to change sort direction. Missing values show —.",
+            ),
+            (
+                "显示序号",
+                "Show row numbers",
+                "搜索设置“序号”并启用这一列。序号从 1 开始，随筛选、排序更新，不计分组标题和展开的子行。不能按序号排序。",
+                "Search settings for row number and enable the column. Numbers start at 1 and follow sorting and filters, excluding group headings and expanded children. You cannot sort by number.",
             ),
             (
                 "网格与 Miller 分栏",
@@ -172,6 +190,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Home offers seven color tags, All tags, drive capacity and recent items. Successfully opened files and folders update recents.",
             ),
             (
+                "统计项目",
+                "Count items",
+                "在首页快捷目录下点“统计项目”。只数当前层，遵循隐藏文件设置。超过 10,000 项会提示超限；读取失败可重试。",
+                "Click Count items under a Home shortcut. Only the current level counts, respecting hidden-file settings. Over 10,000 entries triggers a limit notice. Retry if reading fails.",
+            ),
+            (
                 "收藏和标签",
                 "Favorites and tags",
                 "在文件菜单加入收藏、分配颜色或自定义标签；侧栏和首页提供对应集合入口。",
@@ -197,6 +221,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "New file, New folder, Rename and Compress offer editable names and inline validation. Duplicate keeps both copies automatically.",
             ),
             (
+                "插件批量改名与分组",
+                "Batch rename and group with a plugin",
+                "启用“批量添加前缀”示例，选 1–500 个本地普通文件，在插件工作台预览并确认。已有 sorted- 前缀的文件会跳过。“按整理进度分组”只看前缀，不改名。",
+                "Enable the prefix example, select 1–500 local files, then preview and confirm in the plugin workbench. Files starting with sorted- are skipped. Grouping by progress checks the prefix without renaming.",
+            ),
+            (
                 "复制与剪切粘贴",
                 "Copy, cut and paste",
                 "复制或剪切后到目标目录粘贴。纯文本（最多 8 MiB）可在本地目录空白处右键“粘贴为文本文件…”。在任务列表查看进度和最近结果，拖动左下角可放大，悬停查看完整文件名。多个任务可全部停止。",
@@ -220,6 +250,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "选中项目可压缩为 ZIP，压缩包可解压到当前目录；解压支持同时保留、跳过和替换。跨磁盘移动当前会复制并保留源，结果会说明。",
                 "Compress selected items to ZIP or extract an archive into the current folder with Keep both, Skip or Replace. Cross-volume moves currently copy and retain the source, as reported in the result.",
             ),
+            (
+                "不解压浏览 ZIP",
+                "Browse a ZIP without extracting",
+                "启用“ZIP 目录预览”，选中一个本地 ZIP，在插件工作台预览目录。点“浏览目录”只读查看，按 ⌘F 筛选表格，按 Enter 定位。压缩包有变化时重新预览。",
+                "Enable ZIP directory preview. Select one local ZIP and preview its directory in the plugin workbench. Browse read-only, or filter the table with ⌘F and locate a match with Enter. Refresh the preview if the ZIP changes.",
+            ),
         ],
     },
     Topic {
@@ -240,10 +276,22 @@ pub(super) const TOPICS: &[Topic] = &[
                 "History keeps file operation results. ⌘Z undoes the latest file operation, or text edits when a text field is focused. Wait for active tasks to finish first.",
             ),
             (
+                "按日期查操作历史",
+                "Filter history by date",
+                "日期选“自定义日期”。起止填同一天可查本地当天，也可只填一端。无效日期会保留上次结果并暂停删除记录。",
+                "Choose Custom date. Use the same date at both ends for one local day, or leave one end blank. Invalid dates keep the previous results and disable deletion of records.",
+            ),
+            (
                 "移到废纸篓",
                 "Move to Trash",
                 "移到废纸篓直接执行；带有效系统恢复回执的操作可撤销。原位置被占用或对象已变化时会说明失败，不覆盖现有文件。",
                 "Move to Trash runs directly. Operations with a valid system restore receipt can be undone; occupied paths or changed objects produce an error without overwriting files.",
+            ),
+            (
+                "恢复误删的文件",
+                "Restore deleted files",
+                "先看“操作历史”中对应记录能否撤销。原位置被占用时，先移开同名项目再重试。若失败提示给出保留路径，先核对该处的文件。永久删除不能撤销。",
+                "Check whether the operation can be undone in History. If the original name is taken, move the conflicting item aside before retrying. If an error gives a recovery path, inspect it first. Permanent deletion cannot be undone.",
             ),
             (
                 "永久删除与撤销限制",
@@ -315,6 +363,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Open the information panel from the toolbar. Scroll for path, size, type and dates. Copy buttons copy full values. For a single item, find Open and Add to tray below the details, above Copy to.",
             ),
             (
+                "代码预览与高亮",
+                "Code preview and highlighting",
+                "选中一个本地代码文件，按 ⌘I。Rust、Python、JavaScript 和 JSON 等文件会对开头最多 8 KiB 着色。",
+                "Select a local source file and press ⌘I. Highlighting covers the first 8 KiB at most, including Rust, Python, JavaScript and JSON.",
+            ),
+            (
                 "Quick Look 和打开方式",
                 "Quick Look and Open with",
                 "按空格、点击预览图片或完整预览打开系统 Quick Look。打开方式菜单选择应用，也可通过系统选择其他应用。",
@@ -344,6 +398,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Saved connections and other protocols",
                 "SMB 保留地址和用户名，密码由系统管理。SFTP、FTP 和 WebDAV 只支持浏览，可先点“测试连接”，再选择“连接并保存”将凭据存入钥匙串。",
                 "macOS manages SMB passwords. SFTP, FTP and WebDAV are read-only. Use Test connection before Connect and save to check access without saving credentials to Keychain.",
+            ),
+            (
+                "SFTP 密钥和清除凭据",
+                "SFTP keys and clearing credentials",
+                "可用密码、SSH Agent 或私钥绝对路径。编辑时留空沿用原凭据。切换身份前填新凭据或确认“清除已保存的凭据…”，清除不会连接或保存其他改动。",
+                "Use a password, SSH Agent or an absolute private key path. Blank fields keep saved credentials. Before switching identities, replace or clear the credentials. Clearing does not connect or save other edits.",
             ),
             (
                 "外置卷与容量",
@@ -388,6 +448,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "File plans",
                 "选中文件后打开“智能操作”，可在本机按类型归档或批量编号。勾选要执行的变更，点击铅笔修改目标名。仅“用 AI 描述”会将文件名、类型和完整路径发给模型。",
                 "Open Smart Actions to sort by type or number files locally. Select changes and use the pencil to edit names. Only Describe with AI sends file names, types and full paths to the model.",
+            ),
+            (
+                "核对 AI 跨目录移动与删除",
+                "Review AI moves and deletions",
+                "点跨目录移动行的箭头核对完整路径。移到废纸篓要单独确认数量，改选后再确认。检查撤销提示，部分操作可能无法自动撤销。",
+                "Expand a move to check both full paths. Confirm the Trash count separately and confirm again after changing your selection. Check undo warnings: some actions cannot be undone automatically.",
             ),
             (
                 "本地规则",
@@ -494,6 +560,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "New profiles use the original layout. Choose a preview in Settings → Appearance → Skins. After choosing icons, colors and window material, name and save the combination in Appearance presets. Applying it keeps your folders and shortcuts.",
             ),
             (
+                "皮肤工作室",
+                "Skin studio",
+                "在“外观 → 界面皮肤”点“编辑副本”，调整布局、配色和材质。导出 JSON 不会安装；点“安装并应用”保存独立副本。也可用“实时预览”打开自己的 JSON。",
+                "Choose Edit a copy under Appearance → Skins to adjust layout, colors and materials. Export JSON without installing, or install and apply a separate copy. Use Live preview to try your own JSON.",
+            ),
+            (
                 "查找设置",
                 "Find settings",
                 "展开分类查看子项，或搜“字号”“滚轮缩放”等词直接跳转。“常用”初次不显示。重复访问的分类会在下次打开设置时出现，最多显示 4 个。",
@@ -504,6 +576,12 @@ pub(super) const TOPICS: &[Topic] = &[
                 "Personalization",
                 "外观设置提供浅深模式、主题配色、材质、背景、字体、字号、字重和视图密度；界面支持中英文及导入语言包，动效遵循系统减少动态效果设置。",
                 "Appearance includes light and dark modes, palettes, materials, backgrounds, fonts, size, weight and view density. Use Chinese, English or an imported language pack; motion respects Reduce Motion.",
+            ),
+            (
+                "语言包与跟随系统",
+                "Language packs and system language",
+                "在官方插件中安装并启用语言包，再到“外观 → 文字与语言”选择，例如 Deutsch。开启“跟随系统语言”后，重新激活窗口会读取系统首选语言。",
+                "Install and enable an official language pack, then choose it under Appearance → Typography & language, for example Deutsch. With Follow system language on, Aether checks your preferred language each time the window becomes active.",
             ),
             (
                 "设置备份",

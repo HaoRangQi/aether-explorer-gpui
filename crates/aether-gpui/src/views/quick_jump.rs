@@ -1,9 +1,12 @@
 //! Keyboard-first navigation across saved, recent and currently open locations.
 use crate::{
     app::{Dialog, Explorer, location_display},
-    state::{location_title, quick_jump::QuickJumpSearchText},
+    state::{
+        location_title,
+        quick_jump::{QuickJumpSearchText, settings_query},
+    },
     theme,
-    views::{icon, native::Windows},
+    views::{icon, native::Windows, settings::search_catalog},
 };
 use aether_core::Location;
 use gpui_kit::{prelude::*, *};
@@ -51,7 +54,10 @@ impl QuickJumpState {
     }
     pub fn replace_entries(&mut self, entries: Vec<QuickJumpEntry>) {
         self.entries = entries;
-        self.refresh_visible();
+        // 收藏异步返回时不要重置用户刚选中的设置。
+        if settings_query(&self.query).is_none() {
+            self.refresh_visible();
+        }
     }
     pub fn set_query(&mut self, query: String) {
         if self.query != query {
@@ -60,13 +66,17 @@ impl QuickJumpState {
         }
     }
     fn refresh_visible(&mut self) {
+        self.selected = 0;
+        if settings_query(&self.query).is_some() {
+            self.visible.clear();
+            return;
+        }
         let texts = self
             .entries
             .iter()
             .map(|entry| entry.text.clone())
             .collect::<Vec<_>>();
         self.visible = crate::state::quick_jump::visible_indices(&texts, &self.query);
-        self.selected = 0;
     }
     pub fn move_selection(&mut self, direction: isize, visible_limit: usize) {
         let count = self.visible.len().min(visible_limit);
@@ -174,6 +184,15 @@ fn merge_source(existing: &str, extra: &str) -> String {
 
 impl Explorer {
     pub fn show_quick_jump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_quick_jump_with_query(String::new(), window, cx);
+    }
+
+    pub(crate) fn show_quick_jump_with_query(
+        &mut self,
+        query: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.dialog.is_some() {
             return;
         }
@@ -190,6 +209,7 @@ impl Explorer {
         });
         self.open_with_menu = None;
         let generation = self.quick_jump.begin();
+        self.quick_jump.set_query(query.clone());
         let current_window = window.window_handle();
         let current_window_id = current_window.window_id();
         let mut open_tabs = Vec::new();
@@ -257,7 +277,7 @@ impl Explorer {
             .collect::<std::collections::HashSet<_>>();
         self.quick_jump.replace_entries(open_tabs);
         self.quick_jump_input
-            .update(cx, |input, cx| input.set_value("", window, cx));
+            .update(cx, |input, cx| input.set_value(query, window, cx));
         let input_focus = self.quick_jump_input.focus_handle(cx).clone();
         cx.on_next_frame(window, move |this, window, cx| {
             if this.dialog == Some(Dialog::QuickJump) {
@@ -325,8 +345,24 @@ impl Explorer {
         cx.notify();
     }
 
+    fn quick_settings(&self) -> Option<Vec<search_catalog::Hit>> {
+        settings_query(&self.quick_jump.query)?;
+        Some(search_catalog::search(
+            &self.quick_jump.query,
+            &self.settings,
+            &self.assets.materials,
+        ))
+    }
+
     pub fn activate_quick_jump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.dialog != Some(Dialog::QuickJump) {
+            return;
+        }
+        if let Some(hits) = self.quick_settings() {
+            if let Some(&hit) = hits.get(self.quick_jump.selected) {
+                self.close_dialog(window, cx);
+                self.jump_to_setting(hit, window, cx);
+            }
             return;
         }
         let Some(entry) = self.quick_jump.selected_entry().cloned() else {
@@ -407,14 +443,8 @@ impl Explorer {
         } else {
             MAX_VISIBLE_LIMIT
         };
-        let rows = self
-            .quick_jump
-            .visible
-            .iter()
-            .take(visible_limit)
-            .copied()
-            .enumerate()
-            .collect::<Vec<_>>();
+        let settings = self.quick_settings();
+        let setting_count = settings.as_ref().map(Vec::len);
         let mut content = div()
             .id("quick-jump-content")
             .key_context("QuickJump")
@@ -426,10 +456,19 @@ impl Explorer {
                 if event.keystroke.modifiers.modified() || this.dialog != Some(Dialog::QuickJump) {
                     return;
                 }
-                match event.keystroke.key.as_str() {
-                    "up" => this.quick_jump.move_selection(-1, visible_limit),
-                    "down" => this.quick_jump.move_selection(1, visible_limit),
+                let direction = match event.keystroke.key.as_str() {
+                    "up" => -1,
+                    "down" => 1,
                     _ => return,
+                };
+                if let Some(count) = setting_count {
+                    this.quick_jump.selected = crate::state::quick_jump::move_selection(
+                        this.quick_jump.selected,
+                        count,
+                        direction,
+                    );
+                } else {
+                    this.quick_jump.move_selection(direction, visible_limit);
                 }
                 cx.stop_propagation();
                 cx.notify();
@@ -446,6 +485,113 @@ impl Explorer {
                     .border_color(color(ColorRole::OUTLINE))
                     .map(|field| crate::ui_test::probe("quick-jump-search-field", field)),
             );
+        content = if let Some(hits) = settings {
+            self.quick_setting_rows(content, &hits, visible_limit, cx)
+        } else {
+            self.quick_location_rows(content, visible_limit, cx)
+        };
+        content = content.child(
+            div()
+                .pt_1()
+                .text_size(px(11.))
+                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
+                .child(self.t(
+                    "↑ ↓ 选择 · Enter 前往 · Esc 关闭",
+                    "↑ ↓ Select · Enter Go · Esc Close",
+                ))
+                .when(setting_count.is_none(), |hint| {
+                    hint.child(format!("    s:: {}", self.t("搜索设置", "Search settings")))
+                })
+                .when_some(
+                    setting_count.filter(|n| *n > visible_limit),
+                    |hint, count| {
+                        hint.child(format!("    {} / {count}", self.quick_jump.selected + 1))
+                    },
+                ),
+        );
+        content.into_any_element()
+    }
+
+    fn quick_setting_rows(
+        &self,
+        mut content: Stateful<Div>,
+        hits: &[search_catalog::Hit],
+        visible_limit: usize,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let start = self
+            .quick_jump
+            .selected
+            .saturating_sub(visible_limit / 2)
+            .min(hits.len().saturating_sub(visible_limit));
+        if hits.is_empty() {
+            let hint = if settings_query(&self.quick_jump.query) == Some("") {
+                self.t(
+                    "试试“壁纸”“字体”或“快捷键”",
+                    "Try wallpaper, font or shortcuts",
+                )
+            } else {
+                self.t("没有匹配的结果", "No matching results")
+            };
+            content = content.child(div().py_5().text_size(px(13.)).child(hint));
+        }
+        for (row, hit) in hits.iter().enumerate().skip(start).take(visible_limit) {
+            let (_, zh, en) = super::settings::SECTIONS[hit.group.section];
+            let label = hit.label(&self.assets.materials);
+            let section = self.t(zh, en);
+            content = content.child(
+                MaterialButton::new(("quick-setting", row))
+                    .variant(if row == self.quick_jump.selected {
+                        ButtonVariant::Tonal
+                    } else {
+                        ButtonVariant::Text
+                    })
+                    .w_full()
+                    .min_w_0()
+                    .justify_start()
+                    .gap_3()
+                    .icon(icon(if hit.group.section == 7 {
+                        "menu_book"
+                    } else {
+                        "settings"
+                    }))
+                    .accessibility_label(format!("{label} · {section}"))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_ellipsis()
+                            .whitespace_nowrap()
+                            .child(label),
+                    )
+                    .child(div().text_size(px(12.)).child(section))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.quick_jump.selected = row;
+                        this.activate_quick_jump(window, cx);
+                    }))
+                    .map(|button| {
+                        crate::ui_test::probe(format!("quick-setting-{}", hit.key), button)
+                    }),
+            );
+        }
+
+        content
+    }
+
+    fn quick_location_rows(
+        &self,
+        mut content: Stateful<Div>,
+        visible_limit: usize,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let rows = self
+            .quick_jump
+            .visible
+            .iter()
+            .take(visible_limit)
+            .copied()
+            .enumerate()
+            .collect::<Vec<_>>();
         if self.quick_jump.loading {
             content = content.child(
                 div()
@@ -540,17 +686,7 @@ impl Explorer {
                     )),
             );
         }
-        content = content.child(
-            div()
-                .pt_1()
-                .text_size(px(11.))
-                .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                .child(self.t(
-                    "↑ ↓ 选择 · Enter 前往 · Esc 关闭",
-                    "↑ ↓ Select · Enter Go · Esc Close",
-                )),
-        );
-        content.into_any_element()
+        content
     }
 }
 

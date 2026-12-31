@@ -29,7 +29,7 @@ mod presentation;
 mod reorder;
 mod scripts;
 pub(crate) mod search;
-mod search_catalog;
+pub(super) mod search_catalog;
 #[cfg(all(feature = "visual-test", target_os = "macos"))]
 pub(crate) use search_catalog::rendered_search_targets;
 mod shortcuts;
@@ -43,7 +43,7 @@ mod theme_time;
 mod toolbar;
 mod zoom;
 
-const SECTIONS: [(&str, &str, &str); 10] = [
+pub(super) const SECTIONS: [(&str, &str, &str); 10] = [
     ("palette", "外观", "Appearance"),
     ("folder", "文件行为", "Files"),
     ("keyboard", "功能与快捷键", "Features"),
@@ -484,8 +484,8 @@ impl Explorer {
                             .text_size(crate::theme::text_size(12.))
                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
                             .child(self.t(
-                                "输入“壁纸”“快捷键”等词，可直接跳到具体设置。",
-                                "Search for “wallpaper” or “shortcuts” to jump to a setting.",
+                                "搜“壁纸”改设置，搜“恢复误删”看指南。",
+                                "Find “wallpaper” in settings or “restore deleted” in the guide.",
                             )),
                     )
                     .children(self.render_settings_quick_access(cx))

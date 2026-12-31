@@ -13,6 +13,7 @@ pub(super) enum Reveal {
     None,
     Advanced,
     Palettes,
+    Guide,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,12 +28,12 @@ enum Gate {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Group {
+pub(in crate::views) struct Group {
     pub section: usize,
     pub zh: &'static str,
     pub en: &'static str,
     pub target: Option<&'static str>,
-    pub reveal: Reveal,
+    pub(super) reveal: Reveal,
     gate: Gate,
     fields: &'static [Field],
 }
@@ -115,7 +116,7 @@ const GROUPS: &[Group] = &[
         ("fontFamily", "界面字体", "Interface font", "选择字体 搜索字体 font family"),
         ("fontSize", "字体大小", "Font size", "字号 text typography"),
         ("fontWeight", "字体粗细", "Font weight", "字重 text typography"),
-        ("language", "界面语言", "Interface language", "中文 英文 法文 俄文 跟随系统 followSystemLanguage language locale"),
+        ("language", "界面语言", "Interface language", "中文 英文 法文 俄文 日语 韩语 德语 Deutsch 跟随系统 followSystemLanguage language locale"),
     ]},
     Group { section: 0, zh: "表面材质", en: "Surface materials", target: None, reveal: Reveal::None, gate: Gate::Materials, fields: &[
         ("liquidGlassSource", "玻璃来源", "Glass source", "材质 material"),
@@ -147,7 +148,7 @@ const GROUPS: &[Group] = &[
         ("defaultHomePath", "默认首页", "Default home", "启动 默认文件夹 收藏 home startup favorites"),
     ]},
     Group { section: 1, zh: "列表列", en: "List columns", target: Some("listColumns"), reveal: Reveal::None, gate: Gate::Always, fields: &[
-        ("listColumns", "列表列与顺序", "List columns and order", "修改日期 创建日期 名称 标签 列宽 宽度 大小 类型 序号 columns order widths ordinal"),
+        ("listColumns", "列表列与顺序", "List columns and order", "修改日期 创建日期 名称 标签 列宽 宽度 大小 类型 序号 columns order widths ordinal row number"),
     ]},
     Group { section: 1, zh: "终端", en: "Terminal", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[
         ("terminalApp", "终端应用", "Terminal application", "Otty iTerm Rex 选择 terminal"),
@@ -215,8 +216,18 @@ const GROUPS: &[Group] = &[
 #[rustfmt::skip]
 const SHORTCUT_GROUP: Group = Group { section: 2, zh: "快捷键", en: "Keyboard shortcuts", target: None, reveal: Reveal::None, gate: Gate::Always, fields: &[] };
 
+const GUIDE_GROUP: Group = Group {
+    section: 7,
+    zh: "指南",
+    en: "Guide",
+    target: None,
+    reveal: Reveal::Guide,
+    gate: Gate::Always,
+    fields: &[],
+};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Hit {
+pub(in crate::views) struct Hit {
     pub key: &'static str,
     pub zh: &'static str,
     pub en: &'static str,
@@ -233,7 +244,7 @@ impl Hit {
         (self.zh, self.en)
     }
 
-    pub(super) fn label(self, registry: &MaterialRegistry) -> String {
+    pub(in crate::views) fn label(self, registry: &MaterialRegistry) -> String {
         let (zh, en) = self.labels(registry);
         crate::i18n::text(zh, en)
     }
@@ -243,7 +254,12 @@ impl Hit {
     }
 }
 
-pub(super) fn search(query: &str, settings: &Settings, materials: &MaterialRegistry) -> Vec<Hit> {
+pub(in crate::views) fn search(
+    query: &str,
+    settings: &Settings,
+    materials: &MaterialRegistry,
+) -> Vec<Hit> {
+    let query = crate::state::quick_jump::settings_query(query).unwrap_or(query);
     matching(query, settings, materials, false)
 }
 
@@ -334,7 +350,8 @@ fn matching(
             } else {
                 2
             };
-            ranked.push((rank, hit));
+            // 即使指南标题完全匹配，也把可以直接操作的设置排在前面。
+            ranked.push(((group.reveal == Reveal::Guide, rank), hit));
         }
     };
     for group in GROUPS {
@@ -372,6 +389,19 @@ fn matching(
             (command.id, command.zh, command.en, command.id),
             &command.keys(settings).join(" "),
         );
+    }
+    if !browse {
+        for (zh, en) in super::guide::entries() {
+            let aliases = match zh {
+                "恢复误删的文件" => "找回文件 撤销删除 恢复删除 recover trash",
+                "插件批量改名与分组" => "批量重命名 sorted-",
+                "切换皮肤与保存外观" => "更换皮肤 换肤 change skin",
+                "代码预览与高亮" => "代码高亮 syntax highlighting",
+                "从文件窗口直达设置" => "s:: set: 搜索设置",
+                _ => "",
+            };
+            add(&GUIDE_GROUP, (zh, zh, en, aliases), "");
+        }
     }
     ranked.sort_by_key(|(rank, _)| *rank);
     ranked.into_iter().map(|(_, hit)| hit).collect()
@@ -638,6 +668,30 @@ mod tests {
                 "{query}"
             );
         }
+    }
+
+    #[test]
+    fn guide_titles_are_unique_searchable_anchors_and_do_not_displace_settings() {
+        let settings = Settings::default();
+        let mut keys = std::collections::HashSet::new();
+        for (zh, en) in super::super::guide::entries() {
+            assert!(keys.insert(zh) && !zh.is_empty());
+            for title in [zh, en] {
+                assert!(!title.trim().is_empty());
+                assert!(
+                    search(title, &settings).iter().any(|h| h.target() == zh),
+                    "{title}"
+                );
+            }
+        }
+        assert_eq!(search("s::恢复误删", &settings)[0].group.section, 7);
+        assert_eq!(search("s：：壁纸 模糊", &settings)[0].key, "wallpaperBlur");
+        assert_eq!(search("set:font size", &settings)[0].key, "fontSize");
+        assert!(
+            section_items(7, &settings)
+                .iter()
+                .all(|hit| hit.key == "guide")
+        );
     }
 
     #[test]

@@ -37,6 +37,7 @@ impl Explorer {
         self.search_input
             .update(cx, |state, cx| state.set_value("", window, cx));
         // set_value 不发送 Change；查询与输入框必须一起清空。
+        self.directory_query_before_prefix = None;
         self.tab_mut().browser_mut().query.clear();
         self.search_input.focus_handle(cx).focus(window, cx);
         self.schedule_search(cx);
