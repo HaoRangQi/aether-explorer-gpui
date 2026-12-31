@@ -8,7 +8,7 @@
 
 ## 编写语言包
 
-保存以下内容为 UTF-8 JSON，使用“我的插件 → 安装插件…”导入。完整示例见[法语](../../plugins/languages/fr.json)、[俄语](../../plugins/languages/ru.json)、[日语](../../plugins/languages/ja.json)和[韩语](../../plugins/languages/ko.json)。
+保存以下内容为 UTF-8 JSON，使用“我的插件 → 安装插件…”导入。完整示例见[法语](../../plugins/languages/fr.json)、[俄语](../../plugins/languages/ru.json)、[日语](../../plugins/languages/ja.json)、[韩语](../../plugins/languages/ko.json)和[德语](../../plugins/languages/de.json)。
 
 ```json
 {
@@ -65,4 +65,4 @@ cargo test -p aether-core --locked --test language_plugins --test menu_plugins -
 cargo test -p aether-gpui --locked --lib i18n
 ```
 
-真实窗口验收使用 `localization`、`localization-reload`、`native-menus` 和 `plugin-bulk`。既有场景覆盖中、英、法、俄的文件冲突弹窗、安装、禁用回退、独立重启及原生菜单消费者；日语、韩语及新增文案还需在相应语言下检查实际布局和菜单。
+开发分支的 `localization` 在中、英、法、俄、日、韩、德七种语言下触发同名复制冲突，并验证安装、选择和禁用回退。`localization-reload` 检查重启后的选择，`language-update` 检查手动更新不会切换语言。原生菜单和批量操作分别用 `native-menus`、`plugin-bulk` 验证。
