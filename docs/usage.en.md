@@ -31,7 +31,8 @@ The steps below use the default macOS shortcuts. If you changed them, check **Se
 1. Choose a layout from the arrow next to the pane icon. Drag a divider, double-click to equalize that row or column, or press `Esc` during a drag to revert. Press `⌘4` to focus one pane and again to restore the split.
 2. Choose **New tab in this pane** or use the pane’s + button. Drag a spare tab to another pane without moving files. Each pane keeps 1–16 tabs.
 3. Choose **Save or open worksets**. Save up to 16 named arrangements, including proportions, local folders, views, active tabs and the active pane. Searches, selections and history stay out. Focus mode saves the whole split; explicitly choose Single pane to save only one pane.
-4. Reopen a workset under any skin in a new window tab. Only workset skins reopen the latest save automatically, and an explicit path takes precedence.
+4. Open the layout menu and choose a workset under **Recently saved**, or press its number (`1`–`3`). If it’s open in this window, you return to its tab with your temporary layout and selection intact. Otherwise it opens in a new tab. Your skin stays the same.
+5. To open a separate copy, use **Save or open worksets**. Only workset skins reopen the latest save automatically, and an explicit path takes precedence.
 
 ### Everyday tasks
 
@@ -149,9 +150,13 @@ To save space, turn on vertical tabs in **Appearance → Tab layout**, then coll
 ## Sort by date and check transfers
 
 - **Choose columns.** List offers nine fields. Drag headers to reorder them, drag edges to resize, and click a header to change the sort direction. Date sorting mixes folders and files. Last opened uses Aether’s own records and shows `—` when no record exists. Unknown sizes sort last.
+- **Read the full timestamp.** When Preview narrows the list, Modified and Created show the date first. Drag the bottom scrollbar to bring the column into view. If the column itself is too narrow, drag its header edge to widen it.
 - **Adjust the size.** Point at the file area, hold `⌘` and scroll to zoom in 10% steps. List, Grid, and Miller columns remember zoom independently. Turn off wheel zoom or reset a view’s zoom in Appearance. List density has four levels: Relaxed, Normal, Compact, and Dense.
 - **Choose a destination.** Copy to and Move to offer recent destinations, favorites, and open folders. Once you select a folder, you can leave the path field blank. Cross-window drops can default to Copy, Move, or Ask. Hold `Option` to copy or `Shift` to move. Cross-volume moves still keep the originals.
-- **Check the result.** Even quick tasks appear in Recently finished. When the total size is unknown, follow the completed items and transferred bytes. Failure reasons appear at the end of a notice. Hover over its close button to pause dismissal. If Paste is unavailable, check that you copied files rather than plain text.
+- **Check the transfer.** Review the source, destination and top-level counts. For “3 selected · 2 new · 1 existing,” choosing Skip on a move leaves one item in place. Source duplicates are incoming items competing for the same path. Keep both renames incoming items. **Replace overwrites existing contents and cannot be undone.**
+- **Confirm or cancel.** Copy to and Move to require confirmation after you choose a policy. Cancelling keeps any folders you explicitly created. For ordinary pastes and drops, choosing a conflict policy starts the operation immediately. If Paste is unavailable, check that you copied files rather than plain text.
+- **Check the result.** Notices and History count actual outcomes. Replacements are included in the completed count. Even quick tasks appear in Recently finished. When the total size is unknown, follow the completed items and transferred bytes. Failure reasons appear at the end of a notice. Hover over its close button to pause dismissal.
+- **Delete and undo.** Move to Trash runs immediately. Check History for undo availability. Permanent deletion is off by default. When enabled, review the selection count, total including folder contents, and size. Press `Esc` to cancel. Confirming bypasses Trash and cannot be undone.
 
 **If a restore fails**, check **History**. On macOS, build 5 verifies items and stages them on the same volume before moving them to Trash. If no safe location is available, it stops instead of deleting anything permanently. If a move to Trash fails and the original path is occupied, check History for a recovery location and inspect the file before moving it. If Undo hits a name conflict, save the conflicting file elsewhere before retrying. Keep the history entries you may still need for undo.
 

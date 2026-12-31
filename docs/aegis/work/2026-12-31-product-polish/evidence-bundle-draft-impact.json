@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "impact",
+  "type": "verification",
+  "source": "target/polish-final.7m0p9S/last/transfer-impact/report.json；target/polish-final.7m0p9S/supplement/permanent-delete/report.json",
+  "summary": "204e554：取消、两种跳过、保留两者、移动替换、选择前换目标共 6 项通过。暂存区 9+5、快捷传送 10、粘贴 9、结果与归属 6+5、目录工具 3、操作审阅 3、永久删除 4 均通过。",
+  "verifier": "隐藏窗口 GPUI 输入、AX、截图与隔离文件内容"
+}

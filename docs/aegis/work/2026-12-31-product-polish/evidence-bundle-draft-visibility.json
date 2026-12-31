@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "visibility",
+  "type": "verification",
+  "source": "target/polish-final.7m0p9S/{green/skin-scenes,time/skins}.json",
+  "summary": "11edae2：夜航轮廓 7.77:1、竹序与镜像 6.43:1，激活格均为 4.68:1。暮岚 900×600 日期从 131 px 缩为 72 px，在底部轨道横滚后显示完整时间，不写列宽。结构/重启 31+8、皮肤/重启 16+1、访达工具栏 6、多栏 9、双栏 13。",
+  "verifier": "check_plugin_ui.skins / smoke、截图 RGB 与 AX"
+}

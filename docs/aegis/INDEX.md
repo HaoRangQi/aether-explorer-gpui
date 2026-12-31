@@ -979,3 +979,7 @@
 | 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-review.json | 2026-12-31-product-polish evidence review |
 | 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/gate-input-pack.json | 2026-12-31-product-polish gate input pack |
 | 2026-12-31 | work | docs/aegis/work/2026-12-31-product-polish/proof-bundle.md | 2026-12-31-product-polish proof bundle |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-panes.json | 2026-12-31-product-polish evidence panes |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-visibility.json | 2026-12-31-product-polish evidence visibility |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-impact.json | 2026-12-31-product-polish evidence impact |
+| 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-regression.json | 2026-12-31-product-polish evidence regression |

@@ -1,10 +1,10 @@
 # P12–P15：交互、多栏、皮肤与操作后果
 
-<spec-entry category="quality" keywords="multi-pane,worksets,skins,transfer,operation-review" date="2026-12-31" source="1c262fa；crates/aether-gpui/src/ui_test/runner/multi_pane.rs:139；docs/aegis/work/2026-12-31-product-polish/90-evidence.md">
+<spec-entry category="quality" keywords="multi-pane,worksets,skins,transfer,operation-review" date="2026-12-31" source="1c262fa；005e5fa；11edae2；204e554；docs/aegis/work/2026-12-31-product-polish/90-evidence.md">
 
-**本轮只做准备。** P12 已提交 `1c262fa`；P13 有 6 个在途 Rust 文件，当前停在跨栏方向断言。P14、P15 尚未实施。用户放开后按 **P13 → P14 → P15** 继续：先定方向和焦点，再测真实布局，最后把操作影响放进同一确认区，不反复改弹窗。
+**已完成 P12–P15。** 交互一致性 `1c262fa`、多栏与工作集 `005e5fa`、图标与日期可见性 `11edae2`、传送与删除 `204e554`。见[验收与复跑](../work/2026-12-31-product-polish/90-evidence.md)和[架构复核](../work/2026-12-31-product-polish/99-reflection.md)。以下保留原计划及验收条件。
 
-## 恢复入口
+## 准备阶段的断点（历史记录，已解决）
 
 1. 在 `plugin` 根目录核对 `git status -sb -uall` 和 `git diff -- crates/aether-gpui/src`。对照[在途文件和复跑命令](../work/2026-12-31-product-polish/90-evidence.md)，保留当前修改。发现其他工作与本次重叠时停在冲突处，不重置、不重复应用补丁。
 2. 先做 **13.1**，保留 **13.2** 的失败断言。上次 GPUI 隐藏窗口已跑过 12 种布局、双向切栏与当前栏标签；第一个失败是选择 D 栏后，移动确认框没有完整方向。后续复制、拖放和最近工作集尚未跑到。

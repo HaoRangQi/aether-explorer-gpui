@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "panes",
+  "type": "verification",
+  "source": "target/polish-p13.oq2ajz/multi-pane/report.json",
+  "summary": "005e5fa：四栏、工作集 9 组，dual-pane 13 组，GPUI 定向 25、Core 工作集 3 通过。复查了移动取消、复制与拖放字节、完整路径、键盘焦点、窄窗 3 条最近记录。",
+  "verifier": "polish_ui p13、Cargo、实绘与 AX"
+}

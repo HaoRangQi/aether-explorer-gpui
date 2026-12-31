@@ -4,16 +4,11 @@
   "taskIntentRef": "docs/aegis/work/2026-12-31-product-polish/task-intent-draft.json",
   "baselineRefs": [
     "145427c",
-    "1c262fa",
-    "DESIGN.md",
-    "docs/usage.md",
-    "docs/STATUS.md"
+    "204e554"
   ],
-  "scopeStatus": "仅完成准备与证据复核，P13 在途，P14 和 P15 未实施。",
-  "compatStatus": "保留原版与独立皮肤、图标偏好，未变更产品源码、配置或运行中应用。",
-  "retirementStatus": "实施时去掉依靠候选文案判断栏位的做法；复用既有标签、预检、回执与焦点逻辑。",
-  "newRiskSignals": [
-    "最近工作集的空数据断言在有记录时也会触发；布局图标与选中底色接近；Abort 发生冲突时可能没有完整计划。"
-  ],
-  "decision": "pause-for-user"
+  "scopeStatus": "P12–P15 的本地实现与验收完成。",
+  "compatStatus": "不改变原版默认、配置格式、插件协议或 Core 执行规则。",
+  "retirementStatus": "栏位来源改用类型化候选，布局图标继承按钮前景，冲突提示共用只读影响统计。",
+  "newRiskSignals": [],
+  "decision": "continue"
 }

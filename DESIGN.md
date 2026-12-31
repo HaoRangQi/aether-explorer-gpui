@@ -69,6 +69,12 @@ UI 的 `repeat/source/template` 读取收藏、设备、标签、类型、位置
 `savedWorksets` 只记录用户主动保存的名称、布局、分隔点、各栏的本地标签与视图、当前标签及活动栏，独立于皮肤包。读取旧三路径快照时映射为一主两辅，保留原比例；只有主动写入时才保存新格式。工作集结构冷启动时优先恢复最近一次保存的快照，显式路径优先。目录扫描仍按栏独立执行，不恢复文件勾选、搜索、历史或操作。开发与验收见[皮肤指南](docs/plugins/skin-plugins.md)。
 </spec-entry>
 
+<spec-entry category="arch" keywords="worksets,active-pane,skin,contrast" date="2026-12-31" source="005e5fa；11edae2；crates/aether-gpui/src/views/tabs/worksets.rs:7">
+布局菜单展开时按保存顺序取最近 3 份工作集。数字键 1–3 只在菜单内生效。按工作集名称匹配本窗口标签，当前标签优先，其次取最靠后的同名标签；命中只切换焦点，不用快照重建正在浏览的内容。未命中才从快照开新标签。管理面板仍可另开副本。
+
+活动栏标记取可见栏位，按屏幕上的布局填格，镜像不改变键盘次序。工具栏布局图标在按钮内部取实际前景色，避免选中底色与图标同色；不按皮肤 ID 选颜色。
+</spec-entry>
+
 ## 主题绑定与配色
 
 <spec-entry category="arch" keywords="theme,hct,surface,contrast" date="2026-12-14" source="25fa9ae；crates/aether-gpui/src/theme/mod.rs::palette；crates/aether-gpui/src/theme/seed_tests.rs:4">
@@ -129,6 +135,10 @@ UI 的 `repeat/source/template` 读取收藏、设备、标签、类型、位置
 
 <spec-entry category="arch" keywords="list,columns,reorder,width,last-opened,selection" date="2026-12-10" source="crates/aether-gpui/src/state/list_columns.rs；crates/aether-gpui/src/views/files/list.rs；crates/aether-gpui/src/views/settings/list_columns.rs；crates/aether-gpui/src/views/settings/reorder.rs">
 列表默认带勾选框列，表头支持全选／取消、部分选择状态；文件菜单独立提供全选、取消选择与反选。表头字号和字重高于行内数据，分隔线拖动实时预览列宽，松手保存，Escape 撤回本次拖动。文件行为设置管理名称、修改日期、大小、类型、创建日期、扩展名、所在目录、标签、上次打开共 9 列的显示和顺序；上次打开读取应用已有记录，没有记录时显示 `—`。设置中的列手柄与文件表头共用重排入口，上下箭头和专属移动函数已退役；顺序写回原 `listColumns`，列宽沿 `listColumnWidths` 保存，不另建布局状态。名称可移动但始终保留，宽度按 100% 缩放保存，重启恢复；“恢复默认列与宽度”需双击确认。网格卡片与 Miller 复用同一勾选框偏好和 Pane 选区。每侧浏览区独立横向滚动，双栏及 Miller 不共用横滚位置。列表和 Miller 内容区只消费纵向滚轮分量，到达顶部或底部也不向横向容器传播；横向滚动仅在指针位于底部 10dp 轨道时接受滚轮，或直接拖动滑块。
+</spec-entry>
+
+<spec-entry category="arch" keywords="list,viewport,date,scroll" date="2026-12-31" source="11edae2；crates/aether-gpui/src/views/files/list/columns.rs:308">
+修改日期和创建日期按当前浏览器的列宽、视口余宽及缩放选择显示精度。右边缘空间不足时先显示年月日，横滚至空间足够时恢复时分秒。显示精度不写回列宽，也不改变排序依据或滚轮归属。
 </spec-entry>
 
 <spec-entry category="arch" keywords="tabs,windows,menu,dock,creation" date="2026-12-27" source="crates/aether-core/src/settings.rs；crates/aether-gpui/src/views/tabs/strip.rs；crates/aether-gpui/src/views/native.rs；docs/aegis/plans/2026-12-09-feedback-usability.md">
@@ -389,6 +399,14 @@ Core 拥有格式和排序规则，GPUI 从原导航目录做唯一投影。折�
 操作历史是可查询的紧凑列表：直接显示操作类别、文件名／来源与目标、数量和结果，支持搜索、状态与操作类型组合筛选及分页；详情继续展示完整路径和逐项结果。中文界面将状态、数量和已知不可撤销原因转为中文，保留用户文件名与自定义文本。
 
 ## 任务、文件操作与恢复
+
+<spec-entry category="arch" keywords="transfer,preflight,identity,conflict,receipt,delete" date="2026-12-31" source="005e5fa；204e554；crates/aether-gpui/src/views/transfer_target.rs:22；crates/aether-gpui/src/views/operations.rs:305">
+传送方向取发起时的来源和所选候选的类型，不从路径反推栏号。多目录暂存区按实际来源展示；相同末级目录向上补到可区分的父级。显示名称不参与执行。
+
+两条入口共用 `TransferImpact`：按顶层项目的目标路径和对象身份区分新增、目标已有、来源重名和原地移动。快捷传送遇到 `Abort` 冲突时，用 `Skip` 取只读清单，草稿只留摘要与目标身份。换目标撤销替换选择，切策略重新预检，核对来源、目标目录和同名对象后仍需确认。普通粘贴和拖放遇到冲突时冻结清单，选择策略后复核再执行。两条入口均禁止自覆盖和多来源互相覆盖。
+
+通知与历史按执行回执统计，替换计入成功数，撤销另读恢复结果。移到废纸篓仍直接执行；永久删除确认同时列出所选数、含子项总数及字节容量，沿用原有清单校验。
+</spec-entry>
 
 <spec-entry category="arch" keywords="tasks,cancellation,volume-recovery,history-deletion" date="2026-12-31" source="63df78c；crates/aether-gpui/src/views/tasks.rs；用户任务面板与历史删除要求；crates/aether-core/src/transfer.rs；crates/aether-gpui/src/services/task_execution.rs；crates/aether-core/src/history/deletion.rs">
 工具栏列表图标打开 504dp 宽任务面板，默认有任务高 488dp、空态高 234dp。拖动左下角可调整宽高，上限受视口约束，尺寸仅当前窗口记忆。长标题最多两行，悬停查看全文，路径中间省略。面板显示活动数量、排队／执行／停止、进度和涉及路径；列表在面板内滚动，保留全部活动任务和最近 10 条已完成、失败或取消任务。复制显示真实累计字节和已确认总量；目录总量未知时只显示已传字节／条目，同卷移动明确为元数据移动，不伪造百分比。左下操作历史入口保留。TransferManager 是任务事实的唯一 owner；AppServices 保留共享双槽执行限制，每个文件操作使用专属线程。Queued 取消立即完成且不调用操作；运行中保持 Cancelling 并占有槽位，直到真实读写和清理返回。Windows 通过线程句柄请求 CancelSynchronousIo，无待取消 I/O 时有界间隔重试，一旦请求接受即停止重试以免重复打断清理。目录枚举和详情统计继续由原 Pane 请求拥有，未合并到文件操作队列。

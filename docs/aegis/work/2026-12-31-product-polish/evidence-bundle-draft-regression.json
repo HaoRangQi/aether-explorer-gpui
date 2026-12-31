@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "regression",
+  "type": "verification",
+  "source": "target/polish-final.7m0p9S/optimized.log；target/polish-final.7m0p9S/core.log；target/polish-final.7m0p9S/clippy.log；target/polish-final.7m0p9S/changed-coverage.json",
+  "summary": "GPUI 默认优化 472/472，Core 文件操作 76/76。22 份隐藏报告共 169 条完成记录。格式和严格 Clippy 通过。145427c 至 204e554 的改动生产行命中 880/911（96.60%）。",
+  "verifier": "Cargo、LLVM、隐藏窗口报告与日志"
+}

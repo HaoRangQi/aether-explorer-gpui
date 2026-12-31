@@ -2,17 +2,18 @@
   "schemaVersion": "aegis.schema.v0",
   "baselineRefs": [
     "145427c",
-    "1c262fa",
-    "DESIGN.md",
-    "docs/usage.md",
-    "docs/STATUS.md"
+    "204e554"
   ],
   "impactStatement": "docs/aegis/work/2026-12-31-product-polish/impact-statement-draft.json",
   "compatPlan": "只在 plugin；不推送、不重启现有应用；不改变插件协议和用户数据",
-  "retirementPlan": "实施时去掉依靠候选文案判断栏位的做法；复用既有标签、预检、回执与焦点逻辑。",
+  "retirementPlan": "栏位来源改用类型化候选，布局图标继承按钮前景，冲突提示共用只读影响统计。",
   "evidenceBundle": [
+    "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-impact.json",
     "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-interaction.json",
+    "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-panes.json",
+    "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-regression.json",
     "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-review.json",
-    "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-route.json"
+    "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-route.json",
+    "docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-visibility.json"
   ]
 }
