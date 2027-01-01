@@ -200,11 +200,21 @@ pub const SHORTCUTS: &[Shortcut] = &[
         ["enter", "cmd-down"]
     ),
     command!(rename, Rename, "重命名", "Rename", "FilePane", ["f2"]),
+    #[cfg(not(windows))]
     command!(
         quickLook,
         QuickLook,
         "快速查看",
         "Quick Look",
+        "FilePane",
+        ["space"]
+    ),
+    #[cfg(windows)]
+    command!(
+        quickLook,
+        QuickLook,
+        "用默认应用打开",
+        "Open with default app",
         "FilePane",
         ["space"]
     ),
@@ -322,7 +332,7 @@ impl Shortcut {
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 #[path = "shortcuts_windows.rs"]
 mod windows;
 

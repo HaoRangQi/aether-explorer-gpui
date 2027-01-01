@@ -35,14 +35,18 @@ impl Explorer {
             ),
             (
                 "enableSpacePreview",
-                "空格快速查看",
-                "使用 macOS Quick Look 预览文件",
+                if cfg!(windows) {
+                    "空格打开文件"
+                } else {
+                    "空格快速查看"
+                },
+                if cfg!(windows) {
+                    SPACE_OPEN_HELP
+                } else {
+                    "使用 macOS Quick Look 预览文件"
+                },
             ),
-            (
-                "enableMultiWindow",
-                "多窗口模式",
-                "新安装默认开启。按 ⌘／Ctrl+N 时新建独立窗口；关闭后新建标签。顶栏 ＋ 单击仍新建标签，双击仍新建窗口；Dock 图标右键也可新建窗口。",
-            ),
+            ("enableMultiWindow", "多窗口模式", MULTI_WINDOW_HELP),
         ] {
             preview = preview.child(self.connected_setting_switch(key, label, description, cx));
         }

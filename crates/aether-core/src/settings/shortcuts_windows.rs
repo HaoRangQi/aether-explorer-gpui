@@ -7,3 +7,18 @@ pub(super) fn defaults(keys: &[&str]) -> Vec<String> {
         })
         .collect()
 }
+
+#[test]
+fn windows_navigation_and_guide_shortcuts_match_the_command_table() {
+    for (id, key) in [
+        ("focusSearch", "ctrl-f"),
+        ("quickJump", "ctrl-k"),
+        ("focusPath", "ctrl-l"),
+        ("info", "ctrl-i"),
+        ("dualPane", "ctrl-4"),
+        ("quickLook", "space"),
+    ] {
+        let command = super::SHORTCUTS.iter().find(|cmd| cmd.id == id).unwrap();
+        assert_eq!(defaults(command.defaults), [key], "{id}");
+    }
+}

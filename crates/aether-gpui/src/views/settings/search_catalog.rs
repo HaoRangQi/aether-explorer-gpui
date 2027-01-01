@@ -140,7 +140,10 @@ const GROUPS: &[Group] = &[
         ("showHiddenFiles", "显示隐藏文件", "Show hidden files", "隐藏文件夹 dotfiles"),
         ("showFolderSizeInList", "估算文件夹大小", "Estimate folder sizes", "统计 文件大小 folder size"),
         ("showPreviewPanel", "显示预览面板", "Show preview panel", "信息 元数据 inspector metadata"),
+        #[cfg(not(windows))]
         ("enableSpacePreview", "空格快速查看", "Space Quick Look", "预览 系统 preview"),
+        #[cfg(windows)]
+        ("enableSpacePreview", "空格打开文件", "Space to open files", "快速查看 预览 系统 默认应用 preview default app"),
         ("enableMultiWindow", "多窗口模式", "Multiple windows", "独立 新建 窗口 new window"),
         ("enablePermanentDelete", "允许永久删除", "Allow permanent deletion", "保护 删除 确认 安全 delete safeguard"),
     ]},
@@ -236,6 +239,9 @@ pub(in crate::views) struct Hit {
 
 impl Hit {
     fn labels(self, registry: &MaterialRegistry) -> (&str, &str) {
+        if self.group.reveal == Reveal::Guide {
+            return super::guide::heading(self.zh, self.en);
+        }
         if self.key == "liquidGlassRange"
             && let Some(field) = registry.surface_field()
         {
@@ -400,7 +406,7 @@ fn matching(
                 "从文件窗口直达设置" => "s:: set: 搜索设置",
                 _ => "",
             };
-            add(&GUIDE_GROUP, (zh, zh, en, aliases), "");
+            add(&GUIDE_GROUP, (zh, zh, en, aliases), en);
         }
     }
     ranked.sort_by_key(|(rank, _)| *rank);
@@ -685,6 +691,15 @@ mod tests {
             }
         }
         assert_eq!(search("s::恢复误删", &settings)[0].group.section, 7);
+        if cfg!(windows) {
+            for (query, key) in [
+                ("s::Ctrl + 单击目录", "⌘ + 单击目录"),
+                ("s::Ctrl + double-click a folder", "⌘ + 双击目录"),
+                ("s::回收站", "移到废纸篓"),
+            ] {
+                assert!(search(query, &settings).iter().any(|h| h.target() == key));
+            }
+        }
         assert_eq!(search("s：：壁纸 模糊", &settings)[0].key, "wallpaperBlur");
         assert_eq!(search("set:font size", &settings)[0].key, "fontSize");
         assert!(

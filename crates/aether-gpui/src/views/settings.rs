@@ -14,6 +14,14 @@ mod colors;
 mod context_menu;
 pub(crate) mod diagnostics;
 mod files;
+
+const MULTI_WINDOW_HELP: &str = if cfg!(windows) {
+    "默认开启。按 Ctrl+N 新建独立窗口，关闭后新建标签。顶栏 ＋ 单击新建标签，双击新建窗口。"
+} else {
+    "新安装默认开启。按 ⌘／Ctrl+N 时新建独立窗口；关闭后新建标签。顶栏 ＋ 单击仍新建标签，双击仍新建窗口；Dock 图标右键也可新建窗口。"
+};
+const SPACE_OPEN_HELP: &str =
+    "按空格会用默认应用逐个打开所选文件。只想查看内容时，请使用详情面板。";
 #[cfg(target_os = "macos")]
 mod finder_services;
 mod glass;
@@ -100,14 +108,22 @@ impl Explorer {
                     .settings_group("keyboard", "工作台功能", "Workspace features")
                     .child(self.setting_switch(
                         "enableSpacePreview",
-                        "快速查看",
-                        "空格打开系统预览",
+                        if cfg!(windows) {
+                            "空格打开文件"
+                        } else {
+                            "快速查看"
+                        },
+                        if cfg!(windows) {
+                            SPACE_OPEN_HELP
+                        } else {
+                            "空格打开系统预览"
+                        },
                         cx,
                     ))
                     .child(self.setting_switch(
                         "enableMultiWindow",
                         "多窗口",
-                        "新安装默认开启。按 ⌘／Ctrl+N 时新建独立窗口；关闭后新建标签。顶栏 ＋ 单击仍新建标签，双击仍新建窗口；Dock 图标右键也可新建窗口。",
+                        MULTI_WINDOW_HELP,
                         cx,
                     ));
                 let scripts = MaterialButton::new("open-terminal-settings")

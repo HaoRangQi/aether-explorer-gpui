@@ -200,14 +200,12 @@ fn original_skin_packages_remain_valid_without_surface_roles() {
 #[test]
 fn documented_standalone_example_is_a_valid_package() {
     let guide = include_str!("../../../docs/plugins/skin-plugins.md");
-    let example = guide
+    let package = guide
         .split("```json\n")
-        .nth(1)
-        .unwrap()
-        .split("```")
-        .next()
-        .unwrap();
-    let package = SkinPackage::parse(example.as_bytes()).unwrap();
+        .skip(1)
+        .filter_map(|block| SkinPackage::parse(block.split("```").next()?.as_bytes()).ok())
+        .find(|package| package.id == "new.my-skin")
+        .expect("the guide must contain a valid standalone new.my-skin package");
     assert_eq!(package.id, "new.my-skin");
 }
 
@@ -248,7 +246,9 @@ fn typed_bulk_disable_falls_back_without_changing_original_preferences() {
 
 #[test]
 fn old_packages_default_to_classic_shell_and_explicit_shells_round_trip() {
-    let mut value = package();
+    // 使用真正没有画布与按布局样式的旧包，不把当前暮岚降格成旧布局。
+    let mut value: Value =
+        serde_json::from_slice(include_bytes!("fixtures/legacy-skin-v1.json")).unwrap();
     value["contributes"]["skin"]["layout"]
         .as_object_mut()
         .unwrap()
@@ -263,7 +263,7 @@ fn old_packages_default_to_classic_shell_and_explicit_shells_round_trip() {
     registry
         .install(&serde_json::to_vec(&value).unwrap())
         .unwrap();
-    registry.select("new.mulan").unwrap();
+    registry.select("new.simple").unwrap();
     let saved = registry.clone();
     value["contributes"]["skin"]["layout"]["shell"] = json!("unknown");
     assert!(

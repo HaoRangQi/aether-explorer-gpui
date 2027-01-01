@@ -98,7 +98,11 @@ impl Explorer {
                             "inspector-trash",
                             FileAction::Trash,
                             "delete",
-                            self.t("废纸篓", "Trash"),
+                            if cfg!(windows) {
+                                self.t("回收站", "Recycle Bin")
+                            } else {
+                                self.t("废纸篓", "Trash")
+                            },
                             &enabled_actions,
                             cx,
                         )
@@ -115,7 +119,11 @@ impl Explorer {
                             "inspector-quicklook",
                             FileAction::QuickLook,
                             "visibility",
-                            "Quick Look".into(),
+                            if cfg!(windows) {
+                                self.t("默认应用", "Default app")
+                            } else {
+                                "Quick Look".into()
+                            },
                             &enabled_actions,
                             cx,
                         )
@@ -126,7 +134,11 @@ impl Explorer {
                             "inspector-finder",
                             FileAction::Reveal,
                             "folder_open",
-                            "Finder".into(),
+                            if cfg!(windows) {
+                                self.t("资源管理器", "File Explorer")
+                            } else {
+                                "Finder".into()
+                            },
                             &enabled_actions,
                             cx,
                         )

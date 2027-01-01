@@ -2,6 +2,15 @@ use super::*;
 use aether_core::settings::shortcuts::SHORTCUTS;
 use std::collections::BTreeSet;
 mod content;
+mod windows;
+
+pub(super) fn heading<'a>(zh: &'a str, en: &'a str) -> (&'a str, &'a str) {
+    if cfg!(windows) {
+        windows::heading(zh, en)
+    } else {
+        (zh, en)
+    }
+}
 
 pub(super) fn entries() -> impl Iterator<Item = (&'static str, &'static str)> {
     content::TOPICS
@@ -81,7 +90,8 @@ impl Explorer {
             let open = expanded.read(cx).contains(&index);
             let state = expanded.clone();
             let (symbol, title) = if let Some(topic) = content::TOPICS.get(index) {
-                (topic.symbol, self.t(topic.zh, topic.en))
+                let (zh, en) = heading(topic.zh, topic.en);
+                (topic.symbol, self.t(zh, en))
             } else {
                 ("keyboard", self.t("当前快捷键", "Current shortcuts"))
             };
@@ -130,6 +140,13 @@ impl Explorer {
                     .pb_3();
                 if let Some(topic) = content::TOPICS.get(index) {
                     for &(zh, en, description_zh, description_en) in topic.rows {
+                        let (label_zh, label_en) = heading(zh, en);
+                        let title = self.t(label_zh, label_en);
+                        let body = if cfg!(windows) {
+                            windows::description(zh, description_zh, description_en)
+                        } else {
+                            self.t(description_zh, description_en)
+                        };
                         rows = rows.child(
                             self.setting_anchor(
                                 zh,
@@ -144,16 +161,16 @@ impl Explorer {
                                         div()
                                             .id(format!("guide-entry-{zh}"))
                                             .role(accesskit::Role::Label)
-                                            .aria_label(self.t(zh, en))
+                                            .aria_label(title.clone())
                                             .text_size(theme::text_size(14.))
                                             .font_weight(theme::font_weight(FontWeight::MEDIUM))
-                                            .child(self.t(zh, en)),
+                                            .child(title),
                                     )
                                     .child(
                                         div()
                                             .text_size(theme::text_size(14.))
                                             .text_color(color(ColorRole::ON_SURFACE_VARIANT))
-                                            .child(self.t(description_zh, description_en)),
+                                            .child(body),
                                     ),
                             ),
                         );

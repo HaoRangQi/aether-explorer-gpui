@@ -301,7 +301,11 @@ impl Explorer {
             (Tag, self.t("文件标签…", "File tags…"), "label", persistent),
             (
                 QuickLook,
-                self.t("快速查看", "Quick Look"),
+                if cfg!(windows) {
+                    self.t("用默认应用打开", "Open with default app")
+                } else {
+                    self.t("快速查看", "Quick Look")
+                },
                 "visibility",
                 local && selected.previewable && self.settings.bool("enableSpacePreview"),
             ),
@@ -313,7 +317,11 @@ impl Explorer {
             ),
             (
                 Reveal,
-                self.t("在 Finder 中显示", "Reveal in Finder"),
+                if cfg!(windows) {
+                    self.t("在文件资源管理器中显示", "Show in File Explorer")
+                } else {
+                    self.t("在 Finder 中显示", "Reveal in Finder")
+                },
                 "folder_open",
                 local,
             ),
@@ -341,10 +349,19 @@ impl Explorer {
                 Trash,
                 if selected.indices.len() > 1 {
                     let n = selected.indices.len();
-                    self.language.text(
-                        &format!("将 {n} 项移到废纸篓"),
-                        &format!("Move {n} items to Trash"),
-                    )
+                    if cfg!(windows) {
+                        self.language.text(
+                            &format!("将 {n} 项移到回收站"),
+                            &format!("Move {n} items to Recycle Bin"),
+                        )
+                    } else {
+                        self.language.text(
+                            &format!("将 {n} 项移到废纸篓"),
+                            &format!("Move {n} items to Trash"),
+                        )
+                    }
+                } else if cfg!(windows) {
+                    self.t("移到回收站", "Move to Recycle Bin")
                 } else {
                     self.t("移到废纸篓", "Move to Trash")
                 },
