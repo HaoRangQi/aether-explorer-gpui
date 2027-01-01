@@ -1,7 +1,7 @@
 use super::*;
 
-fn command_click(modifiers: Modifiers) -> bool {
-    modifiers.platform && !modifiers.shift && !modifiers.alt && !modifiers.control
+fn command_click(modifiers: Modifiers, cx: &App) -> bool {
+    modifiers.secondary(cx) && modifiers.number_of_modifiers() == 1
 }
 
 impl Explorer {
@@ -21,7 +21,7 @@ impl Explorer {
     ) {
         // 第二击按下即取消首击，即使第二击长按也不会多开标签。
         self.press_directory_click();
-        if directory && command_click(event.modifiers) {
+        if directory && command_click(event.modifiers, cx) {
             self.activate_file_pane(pane_index, window, cx);
             self.focus.focus(window, cx);
         } else if self.settings.bool("listCheckboxes") {
@@ -30,7 +30,7 @@ impl Explorer {
             self.select_entry(
                 pane_index,
                 key,
-                event.modifiers.platform,
+                event.modifiers.secondary(cx),
                 event.modifiers.shift,
                 window,
                 cx,
@@ -86,7 +86,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        if event.is_keyboard() || !command_click(event.modifiers()) {
+        if event.is_keyboard() || !command_click(event.modifiers(), cx) {
             return false;
         }
         self.press_directory_click();

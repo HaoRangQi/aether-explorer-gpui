@@ -276,7 +276,7 @@ impl Explorer {
                                 pane.selection.click(
                                     key.clone(),
                                     &pane.projected.keys,
-                                    event.modifiers().platform,
+                                    event.modifiers().secondary(cx),
                                     true,
                                 );
                             } else {

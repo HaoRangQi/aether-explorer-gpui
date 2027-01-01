@@ -57,8 +57,11 @@ impl Explorer {
         if self.page != Page::Files
             || self.dialog.is_some()
             || !self.settings.bool("wheelZoomEnabled")
-            || !event.modifiers.platform
-            || event.modifiers.control
+            || !event.modifiers.secondary(cx)
+            || !crate::views::interaction::zoom_modifiers(
+                event.modifiers,
+                cx.platform_info().is_mac(),
+            )
             || event.modifiers.alt
             || event.source != ScrollSource::Pointer
         {

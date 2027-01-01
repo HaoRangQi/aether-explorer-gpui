@@ -150,12 +150,11 @@ impl Explorer {
             return;
         }
         let modifiers = window.modifiers();
-        let intent = crate::state::interaction::drop_intent(
+        let intent = file_drop_intent(
             drag.source != cx.entity_id(),
             self.settings.string("crossWindowDropDefault"),
-            modifiers.alt,
-            modifiers.platform,
-            modifiers.shift,
+            modifiers,
+            cfg!(windows),
         );
         self.conflict = ConflictStrategy::Abort;
         match intent {
@@ -226,7 +225,7 @@ impl Explorer {
         self.activate_file_pane(pane, window, cx);
         let state = self.tab().pane();
         let content_start = event.position - state.scroll_viewport().origin - state.scroll_offset();
-        let base = if event.modifiers.platform || event.modifiers.shift {
+        let base = if event.modifiers.secondary(cx) || event.modifiers.shift {
             self.tab().pane().selection.selected.clone()
         } else {
             Arc::default()
@@ -361,7 +360,10 @@ impl Explorer {
             return;
         }
         let modifiers = event.keystroke.modifiers;
-        if modifiers.control || modifiers.alt || modifiers.function {
+        if modifiers.alt
+            || modifiers.function
+            || !zoom_modifiers(modifiers, cx.platform_info().is_mac())
+        {
             return;
         }
         if let Some(steps) = crate::state::view_zoom::key_step(key, modifiers.shift) {
@@ -370,7 +372,7 @@ impl Explorer {
             cx.stop_propagation();
             return;
         }
-        if modifiers.platform {
+        if modifiers.secondary(cx) {
             return;
         }
         if self.handle_tree_key(key, modifiers.shift, window, cx) {
@@ -553,9 +555,76 @@ impl Explorer {
     }
 }
 
+// Windows 的 Ctrl 拖放始终复制，不能把跨窗的默认复制反转成移动。
+fn file_drop_intent(
+    cross_window: bool,
+    preference: &str,
+    modifiers: Modifiers,
+    windows: bool,
+) -> crate::state::interaction::DropIntent {
+    crate::state::interaction::drop_intent(
+        cross_window,
+        preference,
+        modifiers.alt || (windows && modifiers.control),
+        !windows && modifiers.platform,
+        modifiers.shift,
+    )
+}
+
+// GPUI 在 Windows 上把 Win 键记作 platform；缩放只接受 Ctrl 或无主修饰键。
+pub(super) fn zoom_modifiers(modifiers: Modifiers, mac: bool) -> bool {
+    if mac {
+        !modifiers.control
+    } else {
+        !modifiers.platform
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Arc, DragItems, FileEntry, Location, Pane, Rc};
+
+    #[test]
+    fn windows_ctrl_drag_always_copies_and_win_does_not_toggle_move() {
+        use crate::state::interaction::DropIntent::{Ask, Copy, Move};
+        use gpui_kit::Modifiers;
+        for preference in ["ask", "copy", "move"] {
+            assert_eq!(
+                super::file_drop_intent(true, preference, Modifiers::control(), true),
+                Copy
+            );
+        }
+        assert_eq!(
+            super::file_drop_intent(false, "move", Modifiers::control(), true),
+            Copy
+        );
+        assert_eq!(
+            super::file_drop_intent(true, "ask", Modifiers::windows(), true),
+            Ask
+        );
+        assert_eq!(
+            super::file_drop_intent(true, "copy", Modifiers::command(), false),
+            Move
+        );
+    }
+
+    #[test]
+    fn zoom_keeps_the_other_platform_key_out_of_the_file_handler() {
+        use gpui_kit::Modifiers;
+        for mac in [false, true] {
+            assert!(super::zoom_modifiers(Modifiers::none(), mac));
+            assert_eq!(super::zoom_modifiers(Modifiers::control(), mac), !mac);
+            assert_eq!(super::zoom_modifiers(Modifiers::command(), mac), mac);
+            assert!(!super::zoom_modifiers(
+                Modifiers {
+                    control: true,
+                    platform: true,
+                    ..Default::default()
+                },
+                mac
+            ));
+        }
+    }
 
     #[test]
     fn drag_keeps_copyable_paths_and_directory_flags_from_the_originating_selection() {
