@@ -203,6 +203,25 @@ pub fn storage(path: &Path) -> Result<VolumeInfo> {
     })
 }
 
+pub fn eject(path: &Path) -> Result<()> {
+    eject_confirmed(&storage(path)?)
+}
+pub fn eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
+    Err(AppError::new(
+        AppErrorKind::Unsupported,
+        "Use Windows Safely Remove Hardware to eject this volume",
+    ))
+}
+pub fn can_force_eject(_volume: &VolumeInfo) -> bool {
+    false
+}
+pub fn force_eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
+    Err(AppError::new(
+        AppErrorKind::Unsupported,
+        "Use Windows Safely Remove Hardware to eject this volume",
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,22 +303,4 @@ mod tests {
             assert_eq!(drive_root_label(Path::new(path)), None, "{path}");
         }
     }
-}
-pub fn eject(path: &Path) -> Result<()> {
-    eject_confirmed(&storage(path)?)
-}
-pub fn eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
-    Err(AppError::new(
-        AppErrorKind::Unsupported,
-        "Use Windows Safely Remove Hardware to eject this volume",
-    ))
-}
-pub fn can_force_eject(_volume: &VolumeInfo) -> bool {
-    false
-}
-pub fn force_eject_confirmed(_expected: &VolumeInfo) -> Result<()> {
-    Err(AppError::new(
-        AppErrorKind::Unsupported,
-        "Use Windows Safely Remove Hardware to eject this volume",
-    ))
 }

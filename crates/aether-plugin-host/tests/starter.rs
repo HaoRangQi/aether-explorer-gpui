@@ -22,7 +22,7 @@ fn standalone_summary_prelinks_and_runs_without_read_permission() {
             .success()
     );
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(Store::open(&dir.path().join("profile.db")).unwrap());
+    let store = Arc::new(Store::open(dir.path().join("profile.db")).unwrap());
     let service = PluginService::new(store.clone(), dir.path().join("extensions"), host.into());
     let plan = service
         .review_install_enabled(&bytes, PluginSource::Local)

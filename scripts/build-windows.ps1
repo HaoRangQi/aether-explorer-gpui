@@ -106,6 +106,10 @@ try {
         $skin = Join-Path (Join-Path $repositoryRoot "plugins/skins") $name
         Copy-Item -LiteralPath $skin -Destination $skins
     }
+    $discover = Join-Path $plugins "Discover"
+    New-Item -ItemType Directory -Path $discover -Force | Out-Null
+    $finderClassic = Join-Path $repositoryRoot "examples/skins/finder-classic.json"
+    Copy-Item -LiteralPath $finderClassic -Destination $discover
     $catalogFile = Join-Path (Join-Path $repositoryRoot "plugins/code") "catalog.json"
     if (-not (Test-Path -LiteralPath $catalogFile -PathType Leaf)) { throw "Built plugin package not found: $catalogFile" }
     $catalog = Get-Content -LiteralPath $catalogFile -Raw -Encoding UTF8 | ConvertFrom-Json

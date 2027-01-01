@@ -13,8 +13,7 @@ impl Explorer {
     pub(super) fn styled_control(
         &mut self,
         element: &aether_core::skin_plugins::canvas::Element,
-        block: Div,
-        path: u128,
+        (block, path): (Div, u128),
         tools: bool,
         feedback: Option<std::rc::Rc<crate::views::glass::integration::MaterialFeedback>>,
         window: &mut Window,

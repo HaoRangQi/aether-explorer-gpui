@@ -164,12 +164,12 @@ impl Explorer {
                 |item, cx: &mut Context<Self>| self.render_toolbar_action(item, false, None, cx);
             Some(match node {
                 Node::Element(element) => {
-                    let (block, path) = block?;
+                    let block = block?;
                     let feedback = selection
                         .as_ref()
                         .filter(|(e, _)| std::ptr::eq(*e, element.as_ref()))
                         .map(|(_, feedback)| feedback.clone());
-                    self.styled_control(element, block, path, tools, feedback, window, cx)
+                    self.styled_control(element, block, tools, feedback, window, cx)
                 }
                 Node::Graphic(graphic) => self.canvas_graphic(graphic),
                 Node::Repeat(repeat)

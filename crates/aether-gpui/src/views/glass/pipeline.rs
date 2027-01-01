@@ -725,13 +725,13 @@ impl Work {
                 #[cfg(feature = "visual-test")]
                 self.check.trace(&format!("slot-{i}-contrasts-{candidate}"));
                 if let Some(image) = image {
-                    if slot.foregrounds.auto_contrast {
-                        if let Err(error) = validate_minima(&minima, slot.foregrounds) {
-                            if i < super::HOST_SLOTS {
-                                return Err(error);
-                            }
-                            break;
+                    if slot.foregrounds.auto_contrast
+                        && let Err(error) = validate_minima(&minima, slot.foregrounds)
+                    {
+                        if i < super::HOST_SLOTS {
+                            return Err(error);
                         }
+                        break;
                     }
                     accepted = Some((image, grade, minima));
                     break;

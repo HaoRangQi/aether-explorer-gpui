@@ -49,7 +49,7 @@ fn incremental_plan_only_adds_reviewed_items_and_can_be_undone_across_folders() 
         .unwrap();
     assert_eq!(plan.conflict_strategy(), ConflictStrategy::Abort);
     assert!(!b.join("file").exists());
-    let store = Store::open(&tmp.path().join("db")).unwrap();
+    let store = Store::open(tmp.path().join("db")).unwrap();
     let trash = TestTrash::new();
     let result = execute_recorded_operation(
         &store,

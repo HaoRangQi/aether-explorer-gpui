@@ -23,6 +23,7 @@ PLUGIN_PACKAGES = {
 }
 PLUGIN_PACKAGES["catalog.json"] = json.dumps({"schemaVersion": 1, "packages": [{"file": name} for name in PLUGIN_PACKAGES]}).encode()
 THEME_PACKAGES = {"chinese-elegance-v2.json": (ROOT / "plugins/themes/chinese-elegance-v2.json").read_bytes()}
+DISCOVERY_SKIN = ROOT / "examples/skins/finder-classic.json"
 SKIN_PACKAGES = {
     name: (ROOT / "plugins/skins" / name).read_bytes()
     for name in ("mulan.json", "qingyu.json", "yehang.json", "zhuxu.json")
@@ -106,6 +107,14 @@ class WindowsBuildContract(unittest.TestCase):
             for name in SKIN_PACKAGES:
                 self.assertIn(name, script)
 
+    def test_discovery_is_packaged_separately_from_preinstalled_skins(self):
+        self.assertEqual(json.loads(DISCOVERY_SKIN.read_bytes())["id"], "indie.finder-classic")
+        script = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('Join-Path $plugins "Discover"', script)
+        self.assertIn('"examples/skins/finder-classic.json"', script)
+        self.assertIn('Copy-Item -LiteralPath $finderClassic -Destination $discover', script)
+        self.assertNotIn("finder-classic.json", SKIN_PACKAGES)
+
     def test_ci_runs_windows_native_checks(self):
         self.assertTrue(WORKFLOW.is_file(), "Windows native CI is missing")
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -167,6 +176,9 @@ class WindowsBuildExecution(unittest.TestCase):
         for name, data in SKIN_PACKAGES.items():
             (skins / name).write_bytes(data)
         (skins / "default.json").write_bytes(b"embedded only")
+        self.discovery = self.root / "examples/skins/finder-classic.json"
+        self.discovery.parent.mkdir(parents=True)
+        shutil.copy2(DISCOVERY_SKIN, self.discovery)
         self.bin = self.root / "fake tools"
         self.bin.mkdir()
         (self.bin / "rustc.cmd").write_text(
@@ -252,6 +264,7 @@ class WindowsBuildExecution(unittest.TestCase):
             **{f"plugins/Themes/{name}": data for name, data in THEME_PACKAGES.items()},
             **{f"plugins/Materials/{name}": data for name, data in MATERIAL_PACKAGES.items()},
             **{f"plugins/Skins/{name}": data for name, data in SKIN_PACKAGES.items()},
+            "plugins/Discover/finder-classic.json": DISCOVERY_SKIN.read_bytes(),
         }
         self.assertEqual({path.relative_to(package).as_posix()
                           for path in package.rglob("*") if path.is_file()}, set(expected))
@@ -271,6 +284,14 @@ class WindowsBuildExecution(unittest.TestCase):
             for name, data in expected.items():
                 self.assertEqual(archive.read(entries[f"{package.name}/{name}"]), data, name)
         self.assertEqual(len(list(self.output.iterdir())), 2)
+
+    def test_missing_discovery_skin_does_not_publish_a_partial_package(self):
+        self.discovery.unlink()
+        result = self.run_build()
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("finder-classic.json", result.stdout)
+        self.assertFalse(self.build.exists())
+        self.assertFalse(self.output.exists())
 
     def test_failed_plugin_build_does_not_publish_a_package(self):
         unrelated = self.seed_old_artifacts()
