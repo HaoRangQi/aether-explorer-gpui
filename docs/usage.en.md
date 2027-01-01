@@ -201,11 +201,13 @@ To save space, turn on vertical tabs in **Appearance → Tab layout**, then coll
 
 ## Jump to settings from Files (development branch)
 
-1. Press `⌘F` or `⌘K` in Files and type `s::wallpaper`. For a specific control, try `s::wallpaper blur`. You can also use `s：：wallpaper` or `set:wallpaper`.
+1. Press `⌘F` or `⌘K` in Files (`Ctrl+F` / `Ctrl+K` on Windows) and type `s::wallpaper`. For a specific control, try `s::wallpaper blur`. You can also use `s：：wallpaper` or `set:wallpaper`.
 2. Choose with `↑` `↓` and press `Enter`, or click a result. Aether opens the section, scrolls to the control and highlights it for about three seconds without changing its value. Press `Esc` to cancel and keep your folder filter.
 3. Looking for instructions? Try `s::restore deleted`. Results with a book icon open the matching entry in the operation guide. In Settings, search for “restore deleted” without a prefix.
 
 Without a prefix, `⌘F` filters the current folder and `⌘K` searches favorites, recent locations and open tabs. In a plugin table, `⌘F` still filters the table. Use `⌘L` to enter a full path.
+
+On Windows, use `Ctrl+F`, `Ctrl+K` and `Ctrl+L`. Use `Ctrl+scroll` to zoom, hold `Ctrl` while dropping to copy or `Shift` to move. Space opens files in their default apps rather than macOS Quick Look. Restore recycled files through the system menu in **Locations → Recycle Bin**; Aether cannot undo Windows recycling. See [Windows notes](windows.md) for platform limits and build coverage.
 
 ## Find settings and change colors or languages
 

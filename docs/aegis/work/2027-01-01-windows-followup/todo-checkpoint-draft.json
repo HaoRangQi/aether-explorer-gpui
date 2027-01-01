@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2027-01-01-windows-followup",
+  "currentTodo": "本地源码与回归完成；归档文档、同步 Windows 工作区；原生 ZIP 等待 CI 授权",
+  "completedTodos": [
+    "cfd6f8d：发现页皮肤与全目标兼容修复",
+    "4863cf1：Ctrl 目录、选区、缩放与拖放",
+    "63f0e7f：Windows 指南与五语、快捷键标点和皮肤回归"
+  ],
+  "activeSlice": "文档、快进同步与专用缓存清理",
+  "evidenceRefs": [
+    "docs/windows.md",
+    "docs/aegis/work/2027-01-01-windows-followup/90-evidence.md"
+  ],
+  "blockedOn": "原生 release ZIP 需 Windows runner；远端推送和 CI 授权已向用户询问",
+  "nextStep": "授权后推送当前 plugin 开发分支，运行现有 Windows workflow，检查原生 ZIP；不运行 GUI 实机验收",
+  "updatedAt": "2027-01-01"
+}

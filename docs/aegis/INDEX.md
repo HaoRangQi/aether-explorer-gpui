@@ -983,3 +983,16 @@
 | 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-visibility.json | 2026-12-31-product-polish evidence visibility |
 | 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-impact.json | 2026-12-31-product-polish evidence impact |
 | 2026-12-31 | artifact | docs/aegis/work/2026-12-31-product-polish/evidence-bundle-draft-regression.json | 2026-12-31-product-polish evidence regression |
+| 2027-01-01 | work | docs/aegis/work/2027-01-01-windows-followup/10-intent.md | Windows 功能跟进，不做实机测试 intent |
+| 2027-01-01 | work | docs/aegis/work/2027-01-01-windows-followup/20-checkpoint.md | Windows 功能跟进，不做实机测试 checkpoint |
+| 2027-01-01 | work | docs/aegis/work/2027-01-01-windows-followup/90-evidence.md | Windows 功能跟进，不做实机测试 evidence |
+| 2027-01-01 | work | docs/aegis/work/2027-01-01-windows-followup/99-reflection.md | Windows 功能跟进，不做实机测试 reflection |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/task-intent-draft.json | Windows 功能跟进，不做实机测试 task intent draft |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/baseline-read-set-hint.json | Windows 功能跟进，不做实机测试 baseline read-set hint |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/impact-statement-draft.json | Windows 功能跟进，不做实机测试 impact statement draft |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/todo-checkpoint-draft.json | Windows 功能跟进，不做实机测试 todo checkpoint draft |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/drift-check-draft.json | Windows 功能跟进，不做实机测试 drift check draft |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/evidence-bundle-draft-windows-local-followup.json | 2027-01-01-windows-followup evidence windows-local-followup |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/resume-state-hint.json | 2027-01-01-windows-followup resume state hint |
+| 2027-01-01 | artifact | docs/aegis/work/2027-01-01-windows-followup/gate-input-pack.json | 2027-01-01-windows-followup gate input pack |
+| 2027-01-01 | work | docs/aegis/work/2027-01-01-windows-followup/proof-bundle.md | 2027-01-01-windows-followup proof bundle |

@@ -10,6 +10,17 @@ Windows 使用现有共享 GPUI UI，由 `aether-platform` 选择 `aether-platfo
 
 [1.0.1-beta 发行说明与校验值](releases/1.0.1-beta.md)对应 `a313ed9`。完整解压后运行 `aether-gpui.exe`；数据与程序目录分离，默认保存在 `%LOCALAPPDATA%\com.aether.explorer.gpui`。共享源码和原生包的验证范围见[交付状态](STATUS.md)，不含独立桌面 GUI 验收。
 
+## 2027-01-01 开发分支跟进
+
+**Windows 功能、兼容性和打包流程继续跟进，仅不做 Windows GUI 实机测试；Intel Mac 继续暂停。** 本节对应本地开发源码，不是公开版 `1.0.1-beta` 的更新公告。
+
+- **共享新功能**：12 种窗格布局与可恢复工作集、目录对比／去重／智能文件夹、本地整理规则、插件发现与组合包、JSON 皮肤与皮肤工作室、通用材质与壁纸折射、列表序号、历史日期筛选、代码高亮、SFTP 凭据管理、内置指南与多语言均沿用同一套共享实现。Apple 原生玻璃、macOS 服务与嵌入式媒体预览仍按平台能力区分。
+- **Windows 输入**：`Ctrl+F`／`Ctrl+K` 输入 `s::壁纸 模糊` 定位设置，`s::恢复误删` 打开指南；兼容 `set:` 与全角冒号。`Ctrl+L` 输入路径，`Ctrl+单击`／`Ctrl+双击` 保持目录打开规则，`Ctrl+滚轮` 缩放，`Ctrl` 拖放强制复制，`Shift` 强制移动。默认快捷键映射到 `Ctrl`，不改用户自定义绑定。
+- **平台文案**：空格按实际行为写为“用默认应用打开”，不称为 Quick Look；菜单使用文件资源管理器和回收站。指南说明 Windows 回收站需在系统中还原、SMB 共享名与端口 445、Windows 凭据管理器及安全删除硬件。中文、英文和五个随附语言包使用相同平台语义，搜索仍保留原来的稳定锚点。
+- **打包资源**：Windows 包增加 `plugins/Discover/finder-classic.json`，供发现页按需安装；不混入四套随包皮肤，也不默认启用。11 个官方代码插件继续由公开 SDK 重建并校验。语言与轻彩图标等数据仍嵌入程序。
+
+本轮编译、回归与缓存清理记录见[跟进证据](aegis/work/2027-01-01-windows-followup/90-evidence.md)。本机可以检查 Windows 全目标并交叉链接 PE，但没有原生 Windows PowerShell 与 SDK `fxc.exe`。**新的可分发 release ZIP 尚未生成**；需要将本提交送到 Windows runner，通过现有工作流原生制包。本轮没有推送、触发 CI 或发布，也不把 GUI 测试列为制包前置条件。
+
 ## 两个平台能做什么
 
 - **共用**：列表、网格、Miller 分栏、双栏、暂存区、智能操作、地址补全、设置搜索和最近使用。公开版 `1.0.1-beta` 首次使用不会启用任何插件；升级保留已有选择。
@@ -55,9 +66,11 @@ Aether Explorer GPUI/
     Materials/
     Skins/
     Themes/
+    Discover/
+      finder-classic.json
 ```
 
-`Skins/` 是开发分支新增的[皮肤目录](plugins/skin-plugins.md)，不在公开版 `1.0.1-beta` 中。构建时复制 `mulan.json`、`qingyu.json`、`yehang.json`、`zhuxu.json`。原版嵌在主程序里，不依赖这四个文件。
+`Skins/` 是开发分支新增的[皮肤目录](plugins/skin-plugins.md)，不在公开版 `1.0.1-beta` 中。构建时复制 `mulan.json`、`qingyu.json`、`yehang.json`、`zhuxu.json`。原版嵌在主程序里，不依赖这四个文件。`Discover/` 的访达 · 经典只提供给发现页，用户确认安装后才应用。
 
 `catalog.json` 列出的 `.aether-plugin` 文件是“官方提供”分类的可选安装源，使用同一公开包格式与权限流程。用户在设置中审阅后启用。helper、目录或所列包缺失时构建失败，旧目录中未列出的包不会混入。插件开发流程见[代码插件指南](plugins/code-plugins.md)。
 
@@ -95,6 +108,8 @@ cargo clippy --workspace --exclude aether-platform-macos --all-targets --locked 
 手动触发的 `workflow_dispatch` 在打包前运行平台、文档、格式检查和 core、Windows 库测试，另测目录锁释放与重命名后的原对象定位。它不代替 push／PR 的全工作区测试或 Clippy。原生 ZIP 保留 14 天，不自动创建 Release。文档维护使用[离线检查](README.md)。
 
 ## GUI 实机验收
+
+**本轮按用户要求不执行以下 GUI 检查。** 清单供将来恢复桌面验收时使用，不阻塞当前功能跟进或原生 release 制包；未执行不记作通过。
 
 原生回归还覆盖父目录重命名后的句柄定位、临时路径锁、私有 stage 清理、Shell 回收站交接，以及绝对符号链接和 dangling 目录链接的复制。Windows watcher 的同步回调合同可在 macOS 用同一源码单独运行；这只能验证锁顺序和注册／回滚规则，不能替代 Windows notify 后端的实际事件验证。
 

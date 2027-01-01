@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2027-01-01-windows-followup",
+  "taskIntentRef": "docs/aegis/work/2027-01-01-windows-followup/task-intent-draft.json",
+  "baselineRefs": [
+    "docs/windows.md",
+    "docs/STATUS.md"
+  ],
+  "scopeStatus": "Windows 功能与本地回归结束；新的原生可分发 ZIP 尚未生成",
+  "compatStatus": "保留 macOS 行为、用户快捷键覆盖和稳定指南锚点；默认不启用发现皮肤",
+  "retirementStatus": "删除 Windows 继续显示 Quick Look/Finder/钥匙串及误导撤销说明的呈现；不引入新平台后端或校验回退",
+  "newRiskSignals": [
+    "缺少 Windows runner 与推送/CI 授权；已询问用户；仅此项阻塞原生制包，不包含用户明确排除的 GUI 实机测试"
+  ],
+  "decision": "blocked"
+}

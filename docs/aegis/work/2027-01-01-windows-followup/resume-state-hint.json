@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "taskId": "2027-01-01-windows-followup",
+  "lastCheckpointRef": "docs/aegis/work/2027-01-01-windows-followup/todo-checkpoint-draft.json",
+  "resumeInstruction": "从当前 HEAD 与 Windows 跟进工作表恢复；保留旧 dist 和 profile；不重复运行已清理缓存的有效本地检查",
+  "knownPartialWork": [
+    "cfd6f8d：发现页皮肤与全目标兼容修复",
+    "4863cf1：Ctrl 目录、选区、缩放与拖放",
+    "63f0e7f：Windows 指南与五语、快捷键标点和皮肤回归"
+  ],
+  "mustReadBeforeContinuing": [
+    "docs/aegis/work/2027-01-01-windows-followup/10-intent.md",
+    "docs/aegis/work/2027-01-01-windows-followup/20-checkpoint.md",
+    "docs/aegis/work/2027-01-01-windows-followup/todo-checkpoint-draft.json"
+  ],
+  "unsafeToAssume": []
+}

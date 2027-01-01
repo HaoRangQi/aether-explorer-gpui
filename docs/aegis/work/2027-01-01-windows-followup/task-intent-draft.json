@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "requestedOutcome": "共享功能、Windows 输入与指南、构建打包同步，不做 Windows 桌面测试",
+  "goal": "共享功能、Windows 输入与指南、构建打包同步，不做 Windows 桌面测试",
+  "successEvidence": [
+    "Windows 全目标严格 Clippy、PE 链接、共享回归和插件包校验、文档一致；原生 release ZIP 若缺目标 runner 如实保留待制包"
+  ],
+  "stopCondition": "本地功能与检查完成后交付；原生制包外部依赖单独登记",
+  "nonGoals": [
+    "Windows 实机测试、Intel macOS、发布和触发远端 CI"
+  ],
+  "scope": "当前 plugin 与干净的 Windows detached 工作区；共享 UI 文案、官方插件与原生打包入口、文档和回归",
+  "changeKinds": [
+    "跨平台兼容修复"
+  ],
+  "riskHints": []
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "affectedLayers": ["aether-core", "aether-gpui", "Windows packaging", "bundled language packages"],
+  "owners": ["existing platform shortcuts and Windows system services", "guide platform presentation"],
+  "invariants": ["preserve macOS behavior and user shortcut overrides", "preserve guide anchors and plugin protocols", "never present cross-linked debug EXEs as a distributable release"],
+  "compatBoundary": "保留 macOS 行为、用户快捷键覆盖、稳定指南锚点和插件协议；不推送或发布",
+  "nonGoals": [
+    "Windows 实机测试、Intel macOS、发布和触发远端 CI"
+  ]
+}

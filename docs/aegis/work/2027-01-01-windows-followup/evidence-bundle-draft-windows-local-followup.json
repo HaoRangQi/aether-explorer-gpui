@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "aegis.schema.v0",
+  "artifactKey": "windows-local-followup",
+  "type": "regression",
+  "source": "/tmp/aether-winfollow.mrHvXtcT",
+  "summary": "63f0e7f：GPUI 487 通过、官方菜单宿主补跑 1 通过；Core 与 Windows 可移植 543 通过；Windows 全目标严格 Clippy 和两个 PE 链接通过；11 个官方插件重建验证。原生 Windows release ZIP 需要 runner，GUI 实机按要求不做。",
+  "verifier": "root；本机命令日志与退出码"
+}

@@ -38,7 +38,9 @@
 
 ## 开发分支，未发布
 
-**[从文件窗口直达设置](usage.md#从文件窗口直达设置开发分支)**：按 `⌘F` 或 `⌘K`，输入 `s::壁纸 模糊` 定位控件，或用 `s::恢复误删` 展开对应指南。选中结果才跳转，按 `Esc` 保留原目录筛选。
+**[从文件窗口直达设置](usage.md#从文件窗口直达设置开发分支)**：按 `⌘F` 或 `⌘K`（Windows 使用 `Ctrl+F`／`Ctrl+K`），输入 `s::壁纸 模糊` 定位控件，或用 `s::恢复误删` 展开对应指南。选中结果才跳转，按 `Esc` 保留原目录筛选。
+
+**[Windows 功能跟进](windows.md#2027-01-01-开发分支跟进)**：共享新功能继续同步，已适配 Ctrl 目录手势、选区、缩放与拖放，并补齐 Windows 指南、五语文案和发现页皮肤资源。Windows 全目标检查与交叉链接不等于原生 release 制包；新 ZIP 仍需 Windows runner，本轮未推送或触发 CI。只跳过 Windows GUI 实机测试，Intel Mac 继续暂停。
 
 Apple Silicon 阶段一：[文件保护与撤销](evidence/core-security-rereview.md) · [大目录响应与四栏窗口回收](evidence/directory-responsiveness.md) · [设置定位、界面与双语指南](evidence/documentation-governance.md)。
 
@@ -57,7 +59,7 @@ Apple Silicon 阶段一：[文件保护与撤销](evidence/core-security-rerevie
 - [批量改名建议 API 0.7](plugins/rename.md) 的本地示例还支持[按整理进度分组](usage.md#按整理进度分组开发分支)，不计入随附插件。
 - [ZIP 目录预览](usage.md#不解压浏览-zip开发分支) 随附包更新到 `0.1.2`。可在原生文件区浏览本次结果的只读快照，从原表定位到文件，再返回核对同一行。已经安装的包需要手动更新。
 
-改名和 ZIP 的 macOS 验收覆盖独立 Wasm 组件；皮肤和图标使用独立 JSON。Windows 暂缓；各项实际验收范围见对应指南与证据。
+改名和 ZIP 的 macOS 验收覆盖独立 Wasm 组件；皮肤和图标使用独立 JSON。Windows 功能与构建继续跟进，GUI 实机测试按用户要求不做；各项实际验收范围见对应指南与证据。
 
 ## 原迁移范围还有哪些差异
 
